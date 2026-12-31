@@ -96,7 +96,7 @@ test('Group window and strip name what was checked; other loud pairs are pointed
   assert.match(all, /Checked Kick \u2192 Bass: [a-z, ]+/);                              // 1.2.2: only the checks judged now
   assert.match(all, /mono sub on \d tracks? with sub/);
   assert.match(all, /Also loud together in the same range \(matrix\): [^.]*Pad/);
-  assert.doesNotMatch(all, /WHAT TO FIX \u00b7 NOTHING FOUND(?! FOR)/);
+  assert.doesNotMatch(all, /NOTHING FOUND(?! FOR)/);
   assert.doesNotMatch(st, /tracks checked: overlap, tuning, phase, layers, mono sub, headroom/);
   if (!strip.c.A.fix.length) assert.match(st, /Kick \u2192 Bass: [a-z, ]+ OK|NOTHING FOUND, PARTLY CHECKED/);
 });

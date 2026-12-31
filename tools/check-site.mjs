@@ -1,16 +1,20 @@
 // Serves site/ under /spektra/ (as GitHub Pages does) and opens every page in headless Chrome
 // at desktop and phone width. Fails on console errors, failed requests, pages wider than the
 // phone, and links, anchors, images or downloads that don't exist. Links to files in the
-// repository on GitHub are checked against the working tree. Other sites are not contacted.
+// repository on GitHub are checked against the working tree, or against the tag they name if it's
+// an older version. Other sites are not contacted.
 // usage: node tools/check-site.mjs [--shots <folder>]
-import { spawn } from 'node:child_process';
+import { execFileSync, spawn } from 'node:child_process';
 import { createServer } from 'node:http';
-import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs';
 import { extname, join, relative, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { tmpdir } from 'node:os';
+import { closeChrome } from './close-chrome.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..'), site = join(root, 'site');
+const { version } = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8'));
+const git = (...args) => { try { return execFileSync('git', ['-C', root, ...args], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'], maxBuffer: 1 << 28 }); } catch { return null; } };
 const shots = process.argv[2] === '--shots' ? process.argv[3] : null;
 if (shots) mkdirSync(shots, { recursive: true });
 const TYPES = { '.html': 'text/html; charset=utf-8', '.css': 'text/css', '.png': 'image/png', '.mid': 'audio/midi', '.js': 'text/javascript' };
@@ -93,7 +97,7 @@ try {
       if (shots) writeFileSync(join(shots, `${file.replaceAll('/', '_').replace('.html', '')}-${name}.png`), Buffer.from((await send('Page.captureScreenshot', { format: 'png' })).data, 'base64'));
     }
   }
-  const slugs = (md) => new Set(readFileSync(md, 'utf8').split('\n').filter((l) => /^#+ /.test(l))
+  const slugs = (md) => new Set(md.split('\n').filter((l) => /^#+ /.test(l))
     .map((l) => l.replace(/^#+ /, '').toLowerCase().replace(/[^\p{L}\p{N}\s_-]/gu, '').trim().replace(/ /g, '-')));
   for (const [from, link] of found) {
     if (/^(data|blob|javascript|mailto):/.test(link)) continue;
@@ -105,19 +109,21 @@ try {
       else if (anchor && file.endsWith('.html') && !ids.get(relative(site, file)).has(anchor)) problems.push(`${from}: no anchor ${u.pathname}#${anchor}`);
       continue;
     }
-    const repo = /^\/RawDataLabs\/spektra\/(?:blob|tree)\/[^/]+\/(.+)$/.exec(u.pathname);
+    const repo = /^\/RawDataLabs\/spektra\/(?:blob|tree)\/([^/]+)\/(.+)$/.exec(u.pathname);
     if (u.host === 'github.com' && repo) {
-      const file = join(root, decodeURIComponent(repo[1]));
-      if (!existsSync(file)) problems.push(`${from}: not in the repository: ${repo[1]}`);
-      else if (anchor && !slugs(file).has(anchor)) problems.push(`${from}: no heading ${repo[1]}#${anchor}`);
+      // A frozen guide links to its own version's tag, where files can differ from today's. CI's shallow clone has no tags.
+      const [, ref, path] = repo, old = /^v\d/.test(ref) && ref !== `v${version}`;
+      if (old && git('rev-parse', '-q', '--verify', `refs/tags/${ref}`) === null) { external.add(link); continue; }
+      const file = join(root, decodeURIComponent(path));
+      const text = old ? git('show', `${ref}:${decodeURIComponent(path)}`) : !existsSync(file) ? null : anchor ? readFileSync(file, 'utf8') : '';
+      if (text === null) problems.push(`${from}: not in the repository${old ? ` at ${ref}` : ''}: ${path}`);
+      else if (anchor && !slugs(text).has(anchor)) problems.push(`${from}: no heading ${path}#${anchor}`);
     } else external.add(link);
   }
   ws.close();
 } finally {
-  const gone = new Promise((r) => chrome.once('exit', r));
-  chrome.kill(); await Promise.race([gone, sleep(5000)]);
   server.close(); server.closeAllConnections();
-  rmSync(profile, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
+  await closeChrome(chrome, profile);
 }
 console.log(`${pages} page views, ${links} links checked, ${external.size} links to other sites not checked`);
 for (const p of new Set(problems)) console.log(`✗ ${p}`);

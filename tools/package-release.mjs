@@ -1,5 +1,5 @@
 // Makes the zip of a release in release/ (git-ignored) from built devices.
-// usage: node tools/package-release.mjs v1.2.3 | alien-v1.1.0
+// usage: node tools/package-release.mjs v1.3.0 | alien-v1.1.0
 // Fails when the tag's version is not the version written in the built devices.
 import { execFileSync } from 'node:child_process';
 import { mkdirSync, readFileSync, rmSync } from 'node:fs';

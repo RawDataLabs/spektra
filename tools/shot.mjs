@@ -6,6 +6,7 @@ import { mkdirSync, writeFileSync, existsSync } from 'node:fs';
 import { join, dirname, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { tmpdir } from 'node:os';
+import { closeChrome } from './close-chrome.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const args = process.argv.slice(2), opt = { page: 'site/guide/mockup/analyzer.html', w: 1460, h: 600, query: 'big=1&demo=1', prefix: 'spektra-mockup', wait: 4200 };
@@ -27,37 +28,41 @@ const chrome = spawn(CHROME, ['--headless=new', `--remote-debugging-port=${port}
   { stdio: 'ignore' });
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
-let target;
-for (let i = 0; i < 50 && !target; i++) {
-  await sleep(200);
-  try { target = (await (await fetch(`http://127.0.0.1:${port}/json`)).json()).find((t) => t.type === 'page'); } catch {}
-}
-if (!target) { chrome.kill(); throw new Error('Chrome did not start'); }
+const shots = [], errors = [];
+try {
+  let target;
+  for (let i = 0; i < 50 && !target; i++) {
+    await sleep(200);
+    try { target = (await (await fetch(`http://127.0.0.1:${port}/json`)).json()).find((t) => t.type === 'page'); } catch {}
+  }
+  if (!target) throw new Error('Chrome did not start');
 
-const ws = new WebSocket(target.webSocketDebuggerUrl);
-await new Promise((r) => ws.addEventListener('open', r, { once: true }));
-let id = 0; const pending = new Map(); const errors = [];
-ws.addEventListener('message', (ev) => {
-  const m = JSON.parse(ev.data);
-  if (m.id && pending.has(m.id)) { pending.get(m.id)(m); pending.delete(m.id); }
-  if (m.method === 'Runtime.exceptionThrown') errors.push(m.params.exceptionDetails.exception?.description || m.params.exceptionDetails.text);
-  if (m.method === 'Runtime.consoleAPICalled' && m.params.type === 'error') errors.push(m.params.args.map((a) => a.value ?? a.description).join(' '));
-});
-const send = (method, params = {}) => new Promise((r) => { const i = ++id; pending.set(i, r); ws.send(JSON.stringify({ id: i, method, params })); });
+  const ws = new WebSocket(target.webSocketDebuggerUrl);
+  await new Promise((r) => ws.addEventListener('open', r, { once: true }));
+  let id = 0; const pending = new Map();
+  ws.addEventListener('message', (ev) => {
+    const m = JSON.parse(ev.data);
+    if (m.id && pending.has(m.id)) { pending.get(m.id)(m); pending.delete(m.id); }
+    if (m.method === 'Runtime.exceptionThrown') errors.push(m.params.exceptionDetails.exception?.description || m.params.exceptionDetails.text);
+    if (m.method === 'Runtime.consoleAPICalled' && m.params.type === 'error') errors.push(m.params.args.map((a) => a.value ?? a.description).join(' '));
+  });
+  const send = (method, params = {}) => new Promise((r) => { const i = ++id; pending.set(i, r); ws.send(JSON.stringify({ id: i, method, params })); });
 
-await send('Runtime.enable');
-await send('Page.enable');
-await send('Emulation.setDeviceMetricsOverride', { width: +opt.w, height: +opt.h, deviceScaleFactor: 2, mobile: false });
-const page = pathToFileURL(join(root, opt.page)).href;
-const shots = [];
-for (const v of variants) {
-  await send('Page.navigate', { url: `${page}?variant=${v}&${opt.query}` });
-  await sleep(+opt.wait);
-  const res = await send('Page.captureScreenshot', { format: 'png' });
-  const file = join(outDir, `${opt.prefix}-${v}.png`);
-  writeFileSync(file, Buffer.from(res.result.data, 'base64'));
-  shots.push(file);
+  await send('Runtime.enable');
+  await send('Page.enable');
+  await send('Emulation.setDeviceMetricsOverride', { width: +opt.w, height: +opt.h, deviceScaleFactor: 2, mobile: false });
+  const page = pathToFileURL(join(root, opt.page)).href;
+  for (const v of variants) {
+    await send('Page.navigate', { url: `${page}?variant=${v}&${opt.query}` });
+    await sleep(+opt.wait);
+    const res = await send('Page.captureScreenshot', { format: 'png' });
+    const file = join(outDir, `${opt.prefix}-${v}.png`);
+    writeFileSync(file, Buffer.from(res.result.data, 'base64'));
+    shots.push(file);
+  }
+  ws.close();
+} finally {
+  await closeChrome(chrome, profile);
 }
-ws.close(); chrome.kill();
 console.log(JSON.stringify({ shots, errors }, null, 2));
 if (errors.length) process.exit(1);

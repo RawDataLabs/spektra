@@ -26,7 +26,9 @@ test('a clean, quiet pair has nothing to fix; a long kick tail is the top proble
   const A = an([K(0.12), Bs()]), p = A.fix[0];
   assert.equal(p.kind, 'overlap'); assert.equal(p.severity, 'bad');
   assert.match(p.value, /^\d+ ms$/); assert.equal(p.target, '\u2264 5 ms');
-  assert.match(p.fix, /Shorten Kick's decay .*DS Kick Decay.*Spektra Pump on Bass: Follow \u2192 Kick, Psy roll/);
+  // 1.3.0: the bass starts at 25 % of the beat, where Pump's curves are back to 0 dB: shape the kick, no Pump advice
+  assert.match(p.fix, /Shorten Kick's decay .*DS Kick Decay.*Gate on Kick/);
+  assert.doesNotMatch(p.fix, /Pump/);
   for (const q of A.fix) for (const f of ['title', 'value', 'target', 'fix', 'short']) assert.ok(q[f], `${q.kind}.${f}`);
 });
 
@@ -91,7 +93,8 @@ async function groupWorld() {
 test('Group window: "What to fix" is the first tab; capture shows before values and lists fixed problems', async () => {
   const { W, v } = await groupWorld();
   let f = (await W.run(0.3)).at(-1).view0, all = f.texts.join('\n');
-  assert.match(all, /WHAT TO FIX \u00b7 /);
+  assert.match(all, /^WHAT TO FIX$/m);                                           // the tab (1.3.0: the title no longer repeats it)
+  assert.match(all, /^(\d+ PROBLEMS?, WORST FIRST|NOTHING FOUND .*)$/m);
   assert.match(f.texts.join(' '), /Headroom \(faders at 0 dB, nothing after Spektra\): together \u2248 [\u2212+][\d.]+ dBFS, a low estimate/);
   const A = v.c.A;
   assert.ok(A.fix.length >= 1, 'something to fix in this world');

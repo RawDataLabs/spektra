@@ -1,0 +1,670 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark light">
+<title>Psy, psytech, tekno and acid: genres, tempos and kick + bass MIDI</title>
+<style>
+:root, [data-theme="dark"]{
+  --bg:#0e1013; --bg2:#14171c; --panel:#191d23; --line:#262b33; --text:#dbe1e8; --dim:#9aa4b1; --faint:#6b7480; --head:#f2f5f8;
+  --ice:#4ddbf2; --violet:#8c73ff; --amber:#ffb847; --red:#ff5a4d; --green:#5fd38d; --code:#11151a;
+  --kick:#4ddbf2; --bass:#b38cff; --sum:#ffb847; --grid:#262b33; --plot:#0b0d10;
+}
+[data-theme="light"]{
+  --bg:#f6f7f9; --bg2:#eceff3; --panel:#ffffff; --line:#d5dbe3; --text:#1d232b; --dim:#56606d; --faint:#8a94a1; --head:#0d1117;
+  --ice:#0a7fa3; --violet:#5b43d6; --amber:#b86e00; --red:#c8321f; --green:#1d8a4e; --code:#eef1f5;
+  --kick:#0a84b0; --bass:#6a3fd1; --sum:#c46f00; --grid:#dde2e9; --plot:#fbfcfd;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:16px}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/1.62 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
+a{color:var(--ice);text-decoration:none} a:hover{text-decoration:underline}
+code,kbd,pre{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:.88em}
+code{background:var(--code);border:1px solid var(--line);border-radius:4px;padding:.05em .35em}
+pre{background:var(--code);border:1px solid var(--line);border-radius:8px;padding:12px 14px;overflow:auto;line-height:1.45}
+pre code{border:0;padding:0;background:none}
+h1,h2,h3,h4{line-height:1.25;color:var(--head)}
+h1{font-size:2.05rem;margin:.2em 0 .3em}
+h2{font-size:1.55rem;margin:2.4em 0 .6em;padding-top:.6em;border-top:1px solid var(--line)}
+h3{font-size:1.18rem;margin:1.8em 0 .5em;color:var(--ice)}
+h4{font-size:1.02rem;margin:1.3em 0 .4em;color:var(--amber)}
+p,ul,ol{margin:.55em 0 .9em} li{margin:.25em 0}
+.dim{color:var(--dim)} small{color:var(--dim)}
+.layout{display:flex;align-items:flex-start;max-width:1440px;margin:0 auto}
+nav.toc{position:sticky;top:0;flex:0 0 260px;height:100vh;overflow:auto;padding:20px 14px 40px 18px;border-right:1px solid var(--line);background:var(--bg2);font-size:.88rem}
+nav.toc .brand{font-weight:700;color:var(--ice);letter-spacing:.06em;font-size:.92rem;margin-bottom:6px}
+nav.toc ol{list-style:none;padding:0;margin:0}
+nav.toc a{display:block;color:var(--dim);padding:2px 6px;border-radius:4px}
+nav.toc a:hover{color:var(--text);text-decoration:none;background:var(--panel)}
+nav.toc a.active{color:var(--bg);background:var(--ice);font-weight:600}
+main{flex:1;min-width:0;padding:26px 40px 120px;max-width:1120px}
+.lead{font-size:1.08rem;color:var(--dim)}
+.topbar{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;margin-bottom:6px}
+button,.btn{font:inherit;font-size:.9rem;background:var(--panel);color:var(--text);border:1px solid var(--line);border-radius:6px;padding:5px 11px;cursor:pointer}
+button:hover{border-color:var(--ice)}
+button.play{border-color:var(--green);color:var(--green)}
+button.play.on{background:var(--green);color:var(--bg)}
+.badge{display:inline-block;font-size:.72rem;font-weight:700;letter-spacing:.05em;text-transform:uppercase;border-radius:4px;padding:.1em .5em;vertical-align:middle;border:1px solid}
+.b-fact{color:var(--green);border-color:var(--green)}
+.b-conv{color:var(--violet);border-color:var(--violet)}
+.b-meas{color:var(--ice);border-color:var(--ice)}
+.b-gap{color:var(--amber);border-color:var(--amber)}
+.b-bug{color:var(--red);border-color:var(--red)}
+.callout{border:1px solid var(--line);border-left:4px solid var(--ice);background:var(--panel);border-radius:8px;padding:12px 16px;margin:1.1em 0}
+.callout.warn{border-left-color:var(--amber)} .callout.tip{border-left-color:var(--green)} .callout.bad{border-left-color:var(--red)}
+.callout > :first-child{margin-top:0} .callout > :last-child{margin-bottom:0}
+table{border-collapse:collapse;width:100%;margin:.8em 0 1.3em;font-size:.92rem}
+th,td{border:1px solid var(--line);padding:7px 10px;vertical-align:top;text-align:left}
+th{background:var(--bg2);color:var(--head);font-weight:600}
+td.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.tablewrap{overflow-x:auto}
+.lab{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px 16px;margin:1.2em 0}
+.lab h4{margin-top:0}
+.ctrls{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:8px 18px;margin:8px 0 10px}
+.ctrls label{display:flex;flex-direction:column;font-size:.82rem;color:var(--dim)}
+.ctrls label span.v{color:var(--text);font-variant-numeric:tabular-nums}
+.ctrls input[type=range]{width:100%;accent-color:var(--ice)}
+.ctrls select{font:inherit;font-size:.88rem;background:var(--code);color:var(--text);border:1px solid var(--line);border-radius:6px;padding:3px 6px}
+.ctrls .chk{flex-direction:row;align-items:center;gap:6px;color:var(--text)}
+canvas.plot{display:block;width:100%;background:var(--plot);border:1px solid var(--line);border-radius:8px}
+.readout{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:.9rem;margin:8px 0 2px}
+.readout b{font-variant-numeric:tabular-nums}
+.legend{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:.82rem;color:var(--dim);margin-top:4px}
+.sw{display:inline-block;width:12px;height:3px;border-radius:2px;vertical-align:middle;margin-right:5px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px 16px}
+.card h4{margin-top:0}
+.svgbox{background:var(--plot);border:1px solid var(--line);border-radius:10px;padding:8px;overflow-x:auto}
+.svgbox svg{display:block;width:100%;height:auto;min-width:620px}
+.steps{counter-reset:s;list-style:none;padding-left:0}
+.steps > li{counter-increment:s;position:relative;padding-left:38px;margin:.8em 0}
+.steps > li::before{content:counter(s);position:absolute;left:0;top:.1em;width:26px;height:26px;border-radius:50%;background:var(--bg2);border:1px solid var(--line);color:var(--ice);font-weight:700;font-size:.85rem;display:flex;align-items:center;justify-content:center}
+.gap{border:1px solid var(--line);border-radius:10px;padding:12px 16px;margin:1em 0;background:var(--panel)}
+.gap h4{margin:0 0 .4em;color:var(--head)}
+.gap dl{display:grid;grid-template-columns:150px 1fr;gap:4px 14px;margin:.4em 0 0;font-size:.93rem}
+.gap dt{color:var(--dim)} .gap dd{margin:0}
+@media (max-width:1000px){
+  nav.toc{display:none} main{padding:18px 16px 80px}
+  .grid2{grid-template-columns:1fr}
+  .gap dl{grid-template-columns:1fr}
+}
+
+.genrecards{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:14px;margin:1em 0}
+.gcard{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px 14px;display:flex;flex-direction:column;gap:6px}
+.gcard h4{margin:0;color:var(--head)}
+.gcard .bpm{font-variant-numeric:tabular-nums;color:var(--ice);font-weight:600}
+.gcard canvas{width:100%;height:56px;background:var(--plot);border:1px solid var(--line);border-radius:6px;cursor:pointer}
+.gcard .row{display:flex;flex-wrap:wrap;gap:6px}
+.seq{display:grid;gap:2px;margin:8px 0;user-select:none}
+.seq .rl{font-size:.78rem;color:var(--dim);display:flex;align-items:center}
+.seq .cell{height:34px;border-radius:4px;border:1px solid var(--line);background:var(--plot);position:relative;cursor:pointer;font-size:.7rem;color:var(--text);display:flex;align-items:flex-end;justify-content:center;padding-bottom:2px}
+.seq .cell.beat{border-color:var(--faint)}
+.seq .cell.on.k{background:var(--kick)}
+.seq .cell.on.b{background:var(--bass)}
+.seq .cell.acc::before{content:"";position:absolute;top:3px;left:50%;width:6px;height:6px;margin-left:-3px;border-radius:50%;background:var(--amber)}
+.seq .cell.sld::after{content:"";position:absolute;right:-4px;top:50%;width:8px;height:3px;background:var(--amber);z-index:2}
+.seq .cell.play{outline:2px solid var(--amber);outline-offset:-2px}
+.seq .num{font-size:.68rem;color:var(--faint);text-align:center}
+.vel{height:22px;display:flex;align-items:flex-end;justify-content:center}
+.vel i{display:block;width:60%;background:var(--violet);opacity:.7;border-radius:2px 2px 0 0}
+.tags{font-size:.8rem;color:var(--dim)}
+.labguide{margin:.2em 0 1.4em;border:1px solid var(--line);border-radius:10px;background:var(--panel)}
+.labguide summary{cursor:pointer;padding:8px 12px;font-weight:600;color:var(--ice)}
+.labguide .tablewrap{margin:0;padding:0 8px 8px}
+table.lgt{font-size:.85rem;margin:0}
+table.lgt td{transition:background .3s}
+table.lgt tr.hot td{background:color-mix(in srgb,var(--amber) 22%,transparent)}
+.b-bi{color:var(--dim);border-color:var(--dim)} .b-m4l{color:var(--violet);border-color:var(--violet)} .b-own{color:var(--bg);background:var(--violet);border-color:var(--violet)} .b-midi{color:var(--text);border-color:var(--line)}
+@media (max-width:700px){table.lgt thead{display:none} table.lgt tr{display:block;border-bottom:2px solid var(--line);padding:4px 0} table.lgt td{display:block;border:0;padding:3px 6px} table.lgt td::before{content:attr(data-th);display:block;font-size:.68rem;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--dim)}}
+</style>
+</head>
+<body>
+<!-- sitebar -->
+<style>
+.sitebar{display:flex;flex-wrap:wrap;gap:4px 18px;align-items:center;padding:9px 20px;background:#14171c;border-bottom:1px solid #262b33;color:#9aa4b1;font:14px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
+.sitebar a{color:#4ddbf2;text-decoration:none} .sitebar a:hover{text-decoration:underline}
+.sitebar b{color:#f2f5f8}
+</style>
+<nav class="sitebar" aria-label="Site">
+<a href="../../index.html"><b>Spektra</b></a>
+<span>Guide for <a href="../../releases/index.html#v1.3.0">release 1.3.0</a></span>
+<a href="../../releases/index.html">Releases</a>
+<a href="https://github.com/RawDataLabs/spektra">GitHub</a>
+<span>Frozen copy · <a href="../../guide/genres.html">current version</a></span>
+</nav>
+<!-- /sitebar -->
+<div class="layout">
+<nav class="toc" aria-label="Contents">
+  <div class="brand">GENRES · BPM · MIDI</div>
+  <p style="margin:0 0 4px"><a href="index.html">← Spektra guide</a></p>
+  <p style="margin:0 0 10px"><a href="kick-bass.html">← Kick, bass, phase</a></p>
+  <ol>
+    <li><a href="#start">0. Read this first</a></li>
+    <li><a href="#bpm">1. Tempo map</a></li>
+    <li><a href="#genres">2. The genres</a></li>
+    <li><a href="#lab">3. Pattern lab + MIDI</a></li>
+    <li><a href="#psytech">4. Psytech and five artists</a></li>
+    <li><a href="#live">5. Entering it in Live 12</a></li>
+    <li><a href="#dbbpm">6. Why database BPMs lie</a></li>
+    <li><a href="#sources">7. Sources</a></li>
+  </ol>
+</nav>
+
+<main>
+<header>
+  <div class="topbar">
+    <a href="kick-bass.html">← Kick, bass and sub</a>
+    <span class="dim">Spektra 1.3.0 · Live 12.4 Suite · written 30 Dec 2026, updated for 1.3.0 on 31 Dec 2026</span>
+    <button id="themeBtn" type="button" aria-label="Toggle light or dark theme">◐ Theme</button>
+  </div>
+  <h1>Psy, psytech, tekno and acid: tempos, and kick + bass MIDI that fits them</h1>
+  <p class="lead">What defines progressive psy, full-on, psytech, dark psy, forest, hi-tech, free tekno, hardtekk and acid techno; their tempo ranges and where sources disagree; and playable, editable 16-step kick and bass patterns for each, with .mid files you can drag into Live. Ends with what I could and couldn't confirm about La Kajofol, Molec(c), Dekel, Loud and Headroom (SA).</p>
+</header>
+
+<section id="start">
+<h2>0. Read this first</h2>
+<ul>
+  <li><span class="badge b-fact">Physics</span> follows from arithmetic (e.g. a 16th note lasts 15 000 ÷ BPM ms).</li>
+  <li><span class="badge b-conv">Convention</span> is what a cited producer or genre guide says. Genre borders overlap and the sources below often disagree; both sides are shown.</li>
+  <li><span class="badge b-meas">Measured</span> here means a value I read myself on a store or label page (mostly Beatport track BPMs, read 30 Dec 2026).</li>
+  <li><span class="badge b-gap">My construction</span> marks every MIDI pattern on this page. They are original, genre-typical starting points built from the conventions cited next to them. <strong>None is a transcription of any track or artist</strong>; I can't listen to the tracks, and nothing here describes an artist's actual bassline.</li>
+</ul>
+<div class="callout warn">
+  <p><strong>Note names:</strong> Live calls middle C (MIDI 60) "C3"; Spektra and most acoustics sources call it C4. The kick is written on <strong>MIDI 36</strong>, which Live shows as <strong>C1</strong> (General MIDI also puts a bass drum on 36). Bass roots are written in the lowest octave Live shows as E0–D♯1 (MIDI 28–39, 41.2–77.8 Hz); your synth's octave/transpose decides what actually sounds.</p>
+  <p><strong>Play buttons</strong> start sound only when clicked, at a moderate level. Laptop speakers barely reproduce sub-bass.</p>
+</div>
+</section>
+
+<section id="bpm">
+<h2>1. Tempo map</h2>
+<p>Bars are ranges as stated by each source; two bars on one row mean two sources disagree. On the psytech row, <span style="color:var(--amber)">filled dots</span> are psy-tagged track BPMs I read on Beatport for Molecc, Dekel, Loud and Headroom (SA), and <span style="color:var(--red)">open circles</span> are La Kajofol's techno-tagged tracks (section <a href="#psytech">4</a>; doubtful half-time values left out). The top scale shows how long one 16th note lasts, which is the time a psy kick has before the first rolling-bass note (see <a href="kick-bass.html#builder">the kick + bass lab</a>).</p>
+<canvas class="plot" id="c_map" height="470" aria-label="Genre tempo ranges"></canvas>
+<div class="tablewrap"><table>
+<thead><tr><th>Genre</th><th>Tempo per source</th><th class="num">16th at the middle</th><th>Disagreement</th></tr></thead>
+<tbody id="t_map"></tbody>
+</table></div>
+<p class="dim" style="font-size:.88rem">16th note length = 60 000 ÷ BPM ÷ 4 ms <span class="badge b-fact">Physics</span>: 103.4 ms at 145, 100 ms at 150, 83.3 ms at 180.</p>
+</section>
+
+<section id="genres">
+<h2>2. The genres</h2>
+<p>Each card says what the cited sources say defines the style, gives its tempo, shows the patterns for it (click a mini grid to load it into the <a href="#lab">lab</a>) and one thing to check in Spektra 1.3.0. The notes about "Repeats?", pitch and phase advice come from running each pattern, rendered as a simple synthetic kick and sine bass, through the Spektra analysis code (1.1.1; the pitch, phase and repeat analysis is unchanged in 1.3.0). Real sounds will give different numbers. Production-side detail (track layout, arrangement, FX) is in the main guide's <a href="index.html#genres">genre playbooks</a>; kick design and the kick/bass handover are in <a href="kick-bass.html#kick">Kick, bass and sub</a>.</p>
+<div class="genrecards">
+
+<div class="gcard">
+  <h4>Progressive psy</h4>
+  <div class="bpm">≈ 132–138 BPM</div>
+  <p class="tags">tipworld: "typically 132–138", a rolling, hypnotic bassline "that needs room to breathe"; Psychedelic Island: "often in the low to mid 130s".</p>
+  <p class="tags"><b>Kick + bass:</b> the rolling K-B-B-B (kick on the first 16th of each beat, bass on the other three: WTF Plugins, Myloops). Myloops suggests dropping just one note per bar so "the missing note pulls the ear forward". The gallop (K-·-B-B) is my variant.</p>
+  <canvas data-pat="prog-roll"></canvas><canvas data-pat="prog-gallop"></canvas>
+  <p class="tags"><b>Spektra:</b> Group window, LEAD kick, COMPARE bass, BAND Sub: <b>envelope r</b> "take turns" <em>and</em> <b>Handover</b> "clean" (≤ 5 ms), and "Sum vs parts" at the handover not negative. One root every beat, so "Repeats?" stays quiet and Pitch reads one note on both (F♯1 in our tests). Headroom: <a href="kick-bass.html#headroom">where it goes</a>.</p>
+</div>
+
+<div class="gcard">
+  <h4>Full-on</h4>
+  <div class="bpm">≈ 138–148 BPM</div>
+  <p class="tags">Wikipedia: high energy for peak moments, "melodic, energetic, and crisp basslines", usually 140–148. tipworld: 138–144.</p>
+  <p class="tags"><b>Kick + bass:</b> K-B-B-B on every beat, notes short with zero sustain (Myloops); Myloops' "root swaps" (hold the root for 8 bars, then the 5th or minor 3rd for 2) is how the bass changes, not busier patterns.</p>
+  <canvas data-pat="fullon-roll"></canvas>
+  <p class="tags"><b>Spektra:</b> Pair card "Pitch": kick and bass on the same note (≤ 15 c apart). The kick's note comes from its pitch curve (Waveforms › PITCH, 0 ms = the kick's hit): "still falling" means it never settles, so lengthen the tail or tune it on the spectrum. Then "Handover phase" and the "2nd harmonic" row ("worse there, a trade-off" means choose; <a href="kick-bass.html#fix-h2">fix</a>).</p>
+</div>
+
+<div class="gcard">
+  <h4>Psytech / psy-techno</h4>
+  <div class="bpm">128–138 (Beatport) · 140–155 (trance.com.br)</div>
+  <p class="tags">Beatport made Psy-Techno a sub-genre of Techno (Peak Time / Driving) in Jan 2026: techno's "hypnotic pulse" with psytrance sound design and "driving basslines"; early style "often settling between 128–138 BPM" (Beatportal). trance.com.br (Portuguese, my translation): 140–155, "dry, extremely percussive" kicks, few melodic elements, texture over big drops.</p>
+  <p class="tags"><b>Kick + bass:</b> techno's four-on-the-floor kick (steps 1, 5, 9, 13: Zynthion) with a bass in the gaps: either rolling 16ths ("the bass plays the three 16ths after each kick", EASY RAVE) or the off-beat 8th Myloops describes. Both patterns are my construction from those descriptions.</p>
+  <canvas data-pat="psytech-roll"></canvas><canvas data-pat="psytech-offbeat"></canvas>
+  <p class="tags"><b>Spektra:</b> Pump in Follow on the kick (Psy roll or Fit to groove), then "Under the lead": dip and "% back a 16th later". The octave-jump pattern reads "mostly A1" with its notes listed "A1 / A2 (changes)", and phase advice is still given. With the bass written an octave above the kick, phase is checked at the shared frequency, or Spektra says the kick "has little energy at 110 Hz (−35 dB), they barely interact" (our tests).</p>
+</div>
+
+<div class="gcard">
+  <h4>Dark psy and forest</h4>
+  <div class="bpm">forest ≈ 145–155 · dark from ≈ 150</div>
+  <p class="tags">Wikipedia: dark psy is "the heavier end", "tempos starting from around 150 bpm, but may often go faster". tipworld: dark and hi-tech "150–170". Trance Nexus: 145–155 for dark/forest.</p>
+  <p class="tags"><b>Kick + bass:</b> the same rolling grid, shorter notes because the 16th is shorter (100 ms at 150, 91 ms at 165); my pattern adds one dissonant colour note per bar as an option.</p>
+  <canvas data-pat="dark-roll"></canvas>
+  <p class="tags"><b>Spektra:</b> OVERLAP shrinks with tempo; at 150+ BPM aim for "clean" before anything else. Short, low bass notes at this tempo may read "—" for the bass pitch (about 2–3 cycles per note: this E1 roll at 152 BPM did in our test, colour note included); check the bass on its own spectrum. Written an octave up, the same roll read "E2 / F2 (changes)" with the pitch still given. A colour note once per bar on longer notes reads "mostly" plus the root (my F1 test: "mostly F1 −1 c") and keeps the phase advice.</p>
+</div>
+
+<div class="gcard">
+  <h4>Hi-tech</h4>
+  <div class="bpm">155–170 (tipworld) · 175–200 (DJ Kaden)</div>
+  <p class="tags">tipworld: hitech "155–170 BPM, where the kick drum becomes a machine-gun"; DJ Kaden (pt): "between 175 and 200 BPM", short kick, synthetic bassline. They disagree by a whole tempo band.</p>
+  <p class="tags"><b>Kick + bass:</b> rolling 16ths again; at 180 BPM a 16th is 83 ms, so kick tail and bass notes must be very short (my pattern uses half-16th notes).</p>
+  <canvas data-pat="hitech-roll"></canvas>
+  <p class="tags"><b>Spektra:</b> at 180 BPM a 16th is 83 ms. The kick's pitch is now read from its pitch curve (my G1 kick read G1 +1 c), but a very short kick may say "still falling". A short bass in the kick's octave read "—" in our test, so phase advice shows grey "n/a"; check the bass on its own spectrum and keep the overlap "clean".</p>
+</div>
+
+<div class="gcard">
+  <h4>Free tekno (tribe) and hardtekk</h4>
+  <div class="bpm">150–185 (free tekno) · 150–170 core (hardtekk)</div>
+  <p class="tags">Wikipedia: free tekno "can vary between 150 and 185 bpm", "a pounding repetitive kick drum"; spelt tekno to differ from techno. Note the naming clash: Wikipedia redirects "Hardtek" to free tekno, while Maxim Schunk's "Hardtekk" guide describes a German tekk lineage at 150–170 where the kick is "the lead voice" and there is "usually no separate bassline". Seedj says the same for hard techno (145–160).</p>
+  <p class="tags"><b>Kick + bass:</b> kick-as-bass (tune the kick, no bass clip), an off-beat bass under a short kick, or an acid line. All three are my constructions; I found no producer source specific to free-tekno basslines.</p>
+  <canvas data-pat="tekno-kick"></canvas><canvas data-pat="tekno-offbeat"></canvas><canvas data-pat="tekno-acid"></canvas>
+  <p class="tags"><b>Spektra:</b> kick-as-bass is one track: Spektra on it, FFT 16384, Smooth Off, Slope 0, hover the lowest peak for its note; S/M at the floor (Channel S). With an off-beat bass, the F1/F2 jumps read "mostly F1" and phase advice is given.</p>
+</div>
+
+<div class="gcard">
+  <h4>Acid techno (and 303 basics)</h4>
+  <div class="bpm">≈ 130–145 · London 90s ≈ 138–150</div>
+  <p class="tags">TechnoThings: "about 130 to 145 BPM, though there is no official range" (Mixgraph estimates 130–140, Techno Airlines 130–145). Classic Trance: London acid techno (Stay Up Forever, from 1993) "~138–150", raw distorted 303 riffs over 4/4 percussion.</p>
+  <p class="tags"><b>303 line:</b> one bar of 16ths around one root, octave jumps, rests, 3–5 accents (velocity ≥ 100 in most 303 emulations) and a few slides written as overlapping notes (Plugg Supply, Oscillate Audio). "Acidcore" / "acid tekno": I found no reliable source defining them, so they are only covered as the tekno acid pattern.</p>
+  <canvas data-pat="acid-303"></canvas>
+  <p class="tags"><b>Spektra:</b> BAND Low (an acid line lives above 120 Hz): Clash › TIME-FREQ to see the line under the kick, the Clash card and the matrix cell (red = loud together in the same range). Pitch lists the notes, e.g. "A1 / A2 / C2 / E2 (changes)", and phase advice is withheld ("notes change"); that's expected for acid. "Repeats?" also warns in the Low band (−3.2 to −3.6 dB in our tests). Slides overlap by design, so expect overlap in "Transitions".</p>
+</div>
+
+</div>
+</section>
+
+<section id="lab">
+<h2>3. Pattern lab and MIDI files</h2>
+<div class="lab" id="plab">
+  <h4>16-step kick + bass</h4>
+  <div class="ctrls">
+    <label>Pattern <select id="pat"></select></label>
+    <label>Tempo <span class="v" id="v_tempo"></span><input type="range" id="tempo" min="120" max="200" step="1" value="145"></label>
+    <label>Root note <select id="root"></select></label>
+    <label>Click on a bass step to <select id="mode">
+      <option value="toggle">add / remove note</option>
+      <option value="acc">toggle accent</option>
+      <option value="sld">toggle slide into next</option>
+      <option value="up">pitch +1 semitone</option>
+      <option value="down">pitch −1 semitone</option>
+      <option value="oct">octave up / down</option>
+      <option value="vel">velocity (cycle)</option>
+      <option value="len">length (cycle)</option>
+    </select></label>
+  </div>
+  <div id="seq" class="seq" aria-label="Step sequencer"></div>
+  <div class="readout" id="r_pat"></div>
+  <p id="pat_note" class="dim" style="font-size:.9rem"></p>
+  <p>
+    <button type="button" class="play" id="playBtn">▶ Play (loops)</button>
+    <button type="button" id="resetBtn">↺ Reset pattern</button>
+    <button type="button" id="dlKick">⬇ kick .mid</button>
+    <button type="button" id="dlBass">⬇ bass .mid</button>
+  </p>
+  <p class="dim" style="font-size:.85rem">Downloads are made in your browser from the grid as it is now (tempo and root included). The unedited patterns are also here as files: <span id="midiList"></span>.</p>
+</div>
+<details class="labguide" open id="lgp"><summary>In Live: what each control is, and what Spektra 1.3.0 shows</summary>
+<div class="tablewrap"><table class="lgt"><thead><tr><th>Lab control</th><th>What it changes</th><th>Device in Live</th><th>Control and conversion</th><th>Watch in Spektra 1.3.0</th></tr></thead><tbody>
+<tr data-ctl="pat" id="lgp-pat"><td data-th="Lab control"><b>Pattern</b></td><td data-th="What it changes">The whole kick and bass rhythm.</td><td data-th="Device in Live"><span class="badge b-midi">MIDI clip</span> clip: the <b>⬇ kick .mid</b> and <b>⬇ bass .mid</b> buttons</td><td data-th="Control and conversion">Drag each file onto its own MIDI track (kick into a Drum Rack, bass into the synth): <a href="#live">step 1</a>.</td><td data-th="Watch in Spektra 1.3.0">The whole Pair card; envelope r "take turns" for rolling lines.</td></tr>
+<tr data-ctl="tempo" id="lgp-tempo"><td data-th="Lab control"><b>Tempo</b></td><td data-th="What it changes">Length of a 16th, so how long the kick tail can be.</td><td data-th="Device in Live"><span class="badge b-midi">Live</span> tempo field</td><td data-th="Control and conversion">Same BPM. The .mid files carry the tempo; Live uses the Set's tempo.</td><td data-th="Watch in Spektra 1.3.0">Header "BPM · 16th x ms".</td></tr>
+<tr data-ctl="root" id="lgp-root"><td data-th="Lab control"><b>Root note</b></td><td data-th="What it changes">Transposes the bassline (the kick stays on C1).</td><td data-th="Device in Live"><span class="badge b-midi">MIDI clip</span> select all bass notes, then the up/down arrow keys (manual: Editing MIDI). Retune the kick to match: <a href="kick-bass.html#dev-dskick">DS Kick</a> <b>Pitch</b> in Hz.</td><td data-th="Control and conversion">The readout shows Live's name (one octave lower than Spektra's) and the Hz to type into DS Kick.</td><td data-th="Watch in Spektra 1.3.0">Pair card <b>Pitch</b>, "x c apart".</td></tr>
+<tr data-ctl="kick" id="lgp-kick"><td data-th="Lab control"><b>Kick lane step</b></td><td data-th="What it changes">Adds or removes a kick.</td><td data-th="Device in Live"><span class="badge b-midi">MIDI clip</span> note on the Drum Rack's C1 pad (MIDI 36)</td><td data-th="Control and conversion">Draw Mode (B), grid 1/16.</td><td data-th="Watch in Spektra 1.3.0">Groove Lens.</td></tr>
+<tr data-ctl="toggle" id="lgp-toggle"><td data-th="Lab control"><b>Add / remove bass note</b></td><td data-th="What it changes">One 16th more or less in the bassline.</td><td data-th="Device in Live"><span class="badge b-midi">MIDI clip</span> Draw Mode (B)</td><td data-th="Control and conversion">—</td><td data-th="Watch in Spektra 1.3.0"><b>Transitions</b>; envelope r.</td></tr>
+<tr data-ctl="acc" id="lgp-acc"><td data-th="Lab control"><b>Accent</b></td><td data-th="What it changes">Velocity 112–120 instead of 80–100.</td><td data-th="Device in Live"><span class="badge b-midi">MIDI clip</span> Velocity Editor, plus the synth must respond: <a href="kick-bass.html#dev-drift">Drift</a> <b>Vel Vol</b> and Velocity as a modulation source; <a href="kick-bass.html#dev-operator">Operator</a> <b>Vel</b> in each envelope and filter <b>Freq Vel</b>; Analog <b>Env Vel</b>; <a href="kick-bass.html#dev-simpler">Simpler</a> Velocity Volume and filter <b>Vel</b> <span class="badge b-bi">Built-in</span></td><td data-th="Control and conversion">A 303-style accent is usually copied by sending velocity to both volume and the filter envelope <span class="badge b-conv">Convention</span>. With nothing routed, accents do nothing.</td><td data-th="Watch in Spektra 1.3.0">Spektra doesn't show accents: it averages the beat. Listen.</td></tr>
+<tr data-ctl="sld" id="lgp-sld"><td data-th="Lab control"><b>Slide</b></td><td data-th="What it changes">The note overlaps the next one, so a mono synth glides instead of restarting.</td><td data-th="Device in Live"><span class="badge b-midi">MIDI clip</span> overlapping notes, plus: Drift Voice Mode <b>Mono</b> + <b>Legato</b> + <b>Glide</b>; Operator <b>Voices</b> 1 + <b>Glide</b>; Simpler <b>Glide</b> mode (monophonic) <span class="badge b-bi">Built-in</span></td><td data-th="Control and conversion">The lab overlaps by a 1/64 note and glides for 60 ms: set Glide by ear.</td><td data-th="Watch in Spektra 1.3.0"><b>Transitions</b> show the overlap; changing notes read "(changes)" and phase advice is withheld (normal for acid).</td></tr>
+<tr data-ctl="up down" id="lgp-up"><td data-th="Lab control"><b>Pitch ±1 semitone</b></td><td data-th="What it changes">Moves one note.</td><td data-th="Device in Live"><span class="badge b-midi">MIDI clip</span> up/down arrow keys on the selected note</td><td data-th="Control and conversion">—</td><td data-th="Watch in Spektra 1.3.0"><b>Notes</b> list, Pitch "(changes)" or "mostly F1".</td></tr>
+<tr data-ctl="oct" id="lgp-oct"><td data-th="Lab control"><b>Octave up / down</b></td><td data-th="What it changes">Moves one note 12 semitones.</td><td data-th="Device in Live"><span class="badge b-midi">MIDI clip</span> drag the note up or down an octave</td><td data-th="Control and conversion">—</td><td data-th="Watch in Spektra 1.3.0">"mostly A1" with "A1 / A2 (changes)"; phase is checked at the shared frequency.</td></tr>
+<tr data-ctl="vel" id="lgp-vel"><td data-th="Lab control"><b>Velocity</b></td><td data-th="What it changes">Note loudness.</td><td data-th="Device in Live"><span class="badge b-midi">MIDI clip</span> Velocity Editor</td><td data-th="Control and conversion">Same values (MIDI 1–127).</td><td data-th="Watch in Spektra 1.3.0">No direct reading.</td></tr>
+<tr data-ctl="len" id="lgp-len"><td data-th="Lab control"><b>Length</b></td><td data-th="What it changes">How long each note is, in 16ths.</td><td data-th="Device in Live"><span class="badge b-midi">MIDI clip</span> drag the note end; the synth's amp Decay/Release also matters</td><td data-th="Control and conversion">0.5–0.8 of a 16th for rolling psy <span class="badge b-conv">Convention</span>.</td><td data-th="Watch in Spektra 1.3.0"><b>Transitions</b> "previous note x dB at the next".</td></tr>
+</tbody></table></div></details>
+
+<ul>
+  <li><strong>Accent</strong> (amber dot) = velocity 112–120; normal notes 80–100. <strong>Slide</strong> (amber bar) = the note is lengthened 1/64 note past the next one's start, so a mono synth in legato/glide mode slides instead of retriggering (section <a href="#live">5</a>). The lab's own synth plays a slide as a 60 ms glide without a new envelope.</li>
+  <li>The kick lane is one-shot (MIDI 36, a 32nd note long). Bass note length is in 16ths: 0.5–0.8 for rolling psy, longer for off-beats.</li>
+  <li>The readout shows how long the kick has before the first bass note at this tempo; compare with the kick's tail in <a href="kick-bass.html#builder">the kick + bass lab</a>.</li>
+</ul>
+</section>
+
+<section id="psytech">
+<h2>4. Psytech and the five artists</h2>
+<p>"Psytech" is a scene label more than a store category: Beatport only added <em>Psy-Techno</em> in January 2026, under Techno, and almost every psy track by these artists that I opened is tagged <em>Psy-Trance</em> or <em>Progressive Psy</em> on Beatport. What I could confirm for each name is below. BPMs are Beatport's numbers as I read them on 30 Dec 2026; values in the "doubtful" column are almost certainly half-time or wrong metadata (section <a href="#dbbpm">6</a>). Style descriptions are quoted from the linked pages; I haven't heard the tracks.</p>
+<div class="tablewrap"><table>
+<thead><tr><th>Name as given</th><th>Who it is (confirmed from)</th><th>Track BPMs read on Beatport</th><th>Doubtful</th><th>How sources describe the style</th></tr></thead>
+<tbody>
+<tr><td><strong>La Kajofol</strong></td><td>French producer and DJ; label NŸX (Mystical) Records (<a href="https://www.sncmag.co.uk/music/la-kajofol/">SNCMAG interview</a>, <a href="https://www.beatport.com/artist/la-kajofol/772441/tracks">Beatport</a>; one 2026 release also credits Marion Di Napoli). <span class="badge b-fact">confirmed</span></td><td>Karma Queen 130 (Techno, Peak Time) · Wild Child 147 · My Ghost 150 (<a href="https://www.beatport.com/release/my-ghost/3754632">release text: "Mystical Techno BPM 150"</a>) · Mayem Tales, Gate 53, Kombat (with Square One) 150 · Black Rhapsody 153 · The Rave Warriors 155 · Bipolar 160 · Salazar 162</td><td>Madness 83 · Rave or Die 100</td><td>SNCMAG: "mystical brand of techno", "Mixing psytrance, techno, and ambient soundscapes". Beatport tags her tracks Hard Techno, Neo Rave and Techno, not psy.</td></tr>
+<tr><td><strong>Molec</strong></td><td><strong>Not confirmed.</strong> I found no artist spelt "Molec". The closest match is <strong>Molecc</strong>, a Germany-based psytrance project on Zenon Records (<a href="https://www.trance.com.br/dj/molecc">trance.com.br</a>, <a href="https://www.beatport.com/artist/molecc/1221785/tracks">Beatport</a>); a 2026 <a href="https://www.youtube.com/watch?v=BaXqe52zGsw">live mix</a> is titled "zenonesque | psytechno | darkprog". <span class="badge b-gap">likely, unconfirmed</span></td><td>Primordial 132 · Evolution 136 · Dystophian Progressive 137 · Reflections 140 · Broken String Theory 142 (Dark &amp; Forest) · Particelzz, Glasperlenspiel 147 · Reduktion 150 · Irrlycht 156 · Spotlights 159</td><td>Imperfektionismus 68 · We Wired Up The Temple 74 · Delirium Delivery 85 · Fragmenzz 107 · Patterns 114 · Grainy Souls 123</td><td>trance.com.br (pt): dark, psychedelic atmospheres with precise glitchy rhythms, field recordings and modular synthesis.</td></tr>
+<tr><td><strong>Dekel</strong></td><td>Dekel Kamiosky, Israeli psytrance producer; debut 2017 on HOMmega; own label Deepnotic (<a href="https://www.trance.com.br/dj/dekel">trance.com.br</a>, <a href="https://set79.com/dj/DEKEL">set79</a>, <a href="https://www.beatport.com/artist/dekel/608654/tracks">Beatport</a>). <span class="badge b-fact">confirmed</span></td><td>Shade (with SHTUBY) 133 · Goa Mission (with Sandman, Goa Trance) 140 · <a href="https://www.beatport.com/track/dracula-original-mix/9104191">Dracula (with Gorovich, Progressive Psy) 143</a> · Luna 153</td><td>Bear Line 68 · Floyd 70 · Milford 105</td><td>set79: tracks that "blend psychedelic trance with techno". The same Beatport profile also lists Nu Disco and Drum &amp; Bass releases; I can't tell whether that is the same Dekel.</td></tr>
+<tr><td><strong>Loud</strong></td><td>Israeli duo Eitan Reiter and Kobi Toledano (<a href="https://mastersofpsytrance.bandcamp.com/album/masters-of-psytrance-vol-12">Masters of Psytrance Bandcamp</a>); Kobi now also releases solo with "techno elements" (<a href="https://kobitoledano.bandcamp.com/album/collision">Kobi Bandcamp</a>). <span class="badge b-fact">confirmed</span></td><td><a href="https://www.beatport.com/track/africa-101/14706920">Africa 101 (Iboga) 143</a> · If (Shulman &amp; Loud, Psy-Trance) 135 (probably the duo; not confirmed)</td><td>—</td><td>Masters of Psytrance: "stretching the boundaries of the genre", "adhering to no trends or fashions". Beatport's <a href="https://www.beatport.com/artist/loud/21812/tracks">Loud profile</a> mixes the duo with unrelated hip-hop and pop artists also called Loud.</td></tr>
+<tr><td><strong>Headroom SA</strong></td><td>Headroom (SA) = Adam Metcalfe, South African, Iboga Records (<a href="https://headroomusic.com/">headroomusic.com</a>, <a href="https://festival101.co.za/artist/headroom-festival101-artist-profile/">Festival101</a>, <a href="https://www.beatport.com/artist/headroom-sa/241778/tracks">Beatport</a>). <span class="badge b-fact">confirmed</span></td><td>Headbanger Boogie (Miles From Mars remix) 138 · The Terrible Twos, Alligator Man, 16Bit Masterchef (Dead Head edit) 140 · <a href="https://www.beatport.com/track/origin-and-tonic/22394482">Origin and Tonic 141</a> · The Big Banger 142</td><td>Way out West Africa 104 · Acid Trip Advisor (Talpa remix) 110</td><td>headroomusic.com: "an evolving and distinctive tech-psy style", "a warm gateway into the world Psytrance".</td></tr>
+</tbody></table></div>
+<div class="callout tip"><p><strong>What the numbers suggest</strong> <span class="badge b-meas">Measured</span>: the psy-tagged tracks I read from Dekel, Loud, Headroom and Molecc mostly sit between 138 and 147 BPM. That is above Beatport's "early psy-techno" 128–138 and at the bottom of trance.com.br's 140–155, so <strong>140–143 BPM</strong> is a sensible place to start a psytech sketch. La Kajofol's techno-tagged tracks run faster (147–162). This is a small sample from one store, not a survey.</p></div>
+<p>Beatport's Beatportal article names Sensient, Beat Bizarre, Luis M and Miles From Mars as defining the early psy-techno sound, and quotes Iboga's Michael Banel saying IbogaTech is "embracing" psy-tech.</p>
+</section>
+
+<section id="live">
+<h2>5. Entering it in Live 12</h2>
+<ol class="steps">
+  <li><strong>Two tracks</strong>, matching your Set: a MIDI track with a Drum Rack (kick sample or DS Kick on the C1 pad, MIDI 36) and a MIDI track with the bass synth. Kick and bass .mid files are separate so each lands on its own track. Drag a .mid from Finder or the download onto the track to make a clip (Live manual: <em>MIDI Clips and MIDI Files</em>).</li>
+  <li><strong>Grid 1/16:</strong> the current grid setting is on the right of the Clip View header; grid snapping can be toggled with ⌘4. Draw notes with <strong>Draw Mode</strong> (press <kbd>B</kbd>) or double-click (<a href="https://www.ableton.com/en/live-manual/12/editing-midi/">Editing MIDI</a>).</li>
+  <li><strong>Velocity</strong> in the <strong>Velocity Editor</strong> under the notes: accents 110–127, the rest 80–100. Make sure your synth responds to velocity (e.g. route velocity to filter envelope or volume) or accents do nothing.</li>
+  <li><strong>Length:</strong> drag note ends. Rolling psy notes: half to three-quarters of a 16th; the amp envelope should also end before the next note (Myloops: zero sustain).</li>
+  <li><strong>Slides (303-style):</strong> overlap two notes. In <strong>Drift</strong> set Voice Mode to Mono and enable <strong>Legato</strong> (a new note "will change its pitch without resetting its envelopes") and set <strong>Glide</strong>. In <strong>Operator</strong> set Voices to 1 ("overlapping voices will be played legato") and turn on Glide with Glide Time (<a href="https://www.ableton.com/en/live-manual/12/live-instrument-reference/">Instrument Reference</a>).</li>
+  <li><strong>MIDI Tools</strong> (<a href="https://www.ableton.com/en/live-manual/12/midi-tools/">manual</a>): the <strong>Rhythm</strong> generator makes a note pattern for one pitch or Drum Rack pad, useful for a quick kick or off-beat bass; transformations such as <strong>Connect</strong> fill gaps between notes with new, partly random notes. Treat both as idea generators, then edit by hand.</li>
+  <li><strong>Tune</strong> the kick to the bass root: see <a href="kick-bass.html#recipes">Recipes in Live 12 Suite</a> and the <a href="kick-bass.html#workflow">Spektra workflow</a>. In Spektra 1.3.0, read the Pair card's <strong>Pitch</strong> (both on the root), <strong>Sum vs parts</strong> (the handover figure shouldn't go negative) and <strong>Handover phase</strong> with its <strong>2nd harmonic</strong> row; a shift is right at the note, so check it by ear. Grey "n/a" gives the reason there's no advice (<a href="kick-bass.html#spektra">how to read it</a>). Fixes and devices: <a href="kick-bass.html#fixes">by problem</a> · <a href="kick-bass.html#devices">device compendium</a>.</li>
+</ol>
+</section>
+
+<section id="dbbpm">
+<h2>6. Why database BPMs lie</h2>
+<ul>
+  <li><strong>Half time:</strong> a 140 BPM psy track can be tagged 70 if the detector locks onto every other kick. Molecc's 68/74, Dekel's 68/70 and La Kajofol's 83 fit that pattern (×2 = 136–166).</li>
+  <li><strong>Other errors:</strong> 104, 105, 107, 110, 114 or 123 on psy-tagged tracks fit neither 1× nor 2×; they could be intros, beatless edits or detector mistakes. I can't tell which without listening.</li>
+  <li><strong>Same name, different artists:</strong> Beatport's "Loud" profile mixes the psy duo with hip-hop and pop acts; "Dekel"'s includes Nu Disco and Drum &amp; Bass. Check label and genre before trusting a number.</li>
+  <li><strong>Check yourself:</strong> drop the track into Live (warp markers / tap tempo), or count kicks over 15 s and multiply by 4.</li>
+</ul>
+</section>
+
+<section id="sources">
+<h2>7. Sources</h2>
+<p>All opened 30 Dec 2026 and checked for the quoted passage. Beatport pages block scripted checks; they were read with a browser-like fetch and show HTTP 403 to plain scripts.</p>
+<div class="tablewrap"><table class="src">
+<thead><tr><th>Source</th><th>Used for</th></tr></thead>
+<tbody>
+<tr><td><a href="https://en.wikipedia.org/wiki/Psychedelic_trance">Psychedelic trance (Wikipedia)</a></td><td>Full-on 140–148, dark psy from ~150</td></tr>
+<tr><td><a href="https://en.wikipedia.org/wiki/Goa_trance">Goa trance (Wikipedia)</a></td><td>130–150 reference</td></tr>
+<tr><td><a href="https://en.wikipedia.org/wiki/Free_tekno">Free tekno (Wikipedia)</a></td><td>150–185, pounding kick, tekno vs techno</td></tr>
+<tr><td><a href="https://tipworld.co.uk/psytrance-bpm">tipworld: Psytrance BPM explained</a></td><td>Progressive 132–138, full-on 138–144, dark/hitech 150–170, hitech 155–170</td></tr>
+<tr><td><a href="https://psychedelicisland.com/en/articles/what-is-psytrance">Psychedelic Island: What is psytrance?</a></td><td>Progressive "low to mid 130s", full-on 140–148</td></tr>
+<tr><td><a href="https://trance-nexus.com/blog/what-is-psytrance">Trance Nexus: What is psytrance?</a></td><td>Dark/forest 145–155; calls the bass a "rolling triplet"</td></tr>
+<tr><td><a href="https://djkaden.com.br/blog/hi-tech-psytrance-guia/">DJ Kaden: Hi-Tech Psytrance (pt)</a></td><td>Hi-tech 175–200</td></tr>
+<tr><td><a href="https://www.beatportal.com/articles/1257068-beatport-launches-new-sub-genre-psy-techno">Beatportal: Beatport launches Psy-Techno</a></td><td>Definition, 128–138, early artists, IbogaTech quote</td></tr>
+<tr><td><a href="https://doubleclap.dance/what-is-psy-techno/">Doubleclap: What is psy-techno?</a></td><td>"Also called psytech"</td></tr>
+<tr><td><a href="https://www.trance.com.br/estilo/psytech">trance.com.br: Psytech (pt)</a></td><td>140–155, percussive kicks, texture over drops</td></tr>
+<tr><td><a href="https://www.zynthion.com/guides/how-to-make-techno">Zynthion: How to make techno</a></td><td>Kick on steps 1, 5, 9, 13; techno 125–140</td></tr>
+<tr><td><a href="https://easyrave.com/make-techno-online">EASY RAVE: Make techno online</a></td><td>Bass plays the three 16ths after each kick</td></tr>
+<tr><td><a href="https://www.seedj.com/learn/hard-techno-production-guide">Seedj: Hard techno production guide</a></td><td>145–160; kick replaces the bassline</td></tr>
+<tr><td><a href="https://maximschunk.com/news/how-to-make-hardtekk-guide">Maxim Schunk: How to make Hardtekk</a></td><td>150–170 core, kick as lead, no separate bass, pitch drop 40–80 ms</td></tr>
+<tr><td><a href="https://techno-things.com/guides/acid-techno">TechnoThings: Acid techno</a></td><td>130–145, "no official range"</td></tr>
+<tr><td><a href="https://www.classictrance.com/blog/acid-trance-vs-acid-techno">Classic Trance: Acid trance vs acid techno</a></td><td>London acid techno ~138–150, Stay Up Forever</td></tr>
+<tr><td><a href="https://plugg-supply.net/articles/how-to-program-an-acid-bassline">Plugg Supply: Program an acid bassline</a></td><td>3–5 accents, velocity ≥ 100 = accent, slides as overlaps, ~60 ms glide</td></tr>
+<tr><td><a href="https://oscillateaudio.com/guides/how-to-make-an-acid-bassline">Oscillate Audio: Acid bassline</a></td><td>Octave jumps, rests, 2–3 slides, Drift Legato</td></tr>
+<tr><td><a href="https://www.myloops.net/how-to-make-a-psytrance-rolling-bassline">Myloops: Psytrance rolling bassline</a></td><td>K-B-B-B steps, zero sustain, missing note, root swaps</td></tr>
+<tr><td><a href="https://www.myloops.net/how-to-make-psytrance-kick-and-bass-work-together">Myloops: Kick and bass lock-in</a></td><td>Off-beat eighth bass</td></tr>
+<tr><td><a href="https://wtfplugins.com/en/learn/how-to-make-psytrance-bass/">WTF Plugins: Psytrance bass</a></td><td>Kick and bass take turns</td></tr>
+<tr><td><a href="https://en.wikipedia.org/wiki/General_MIDI">General MIDI (Wikipedia)</a></td><td>Note 36 = bass drum</td></tr>
+<tr><td><a href="https://www.ableton.com/en/live-manual/12/editing-midi/">Live 12: Editing MIDI</a></td><td>Grid, Draw Mode, Velocity Editor</td></tr>
+<tr><td><a href="https://www.ableton.com/en/live-manual/12/midi-tools/">Live 12: MIDI Tools</a></td><td>Rhythm, Connect</td></tr>
+<tr><td><a href="https://www.ableton.com/en/live-manual/12/live-instrument-reference/">Live 12: Instrument Reference</a></td><td>Drift Legato/Glide, Operator Voices/Glide</td></tr>
+<tr><td>Artist pages: <a href="https://www.sncmag.co.uk/music/la-kajofol/">SNCMAG</a>, <a href="https://headroomusic.com/">headroomusic.com</a>, <a href="https://festival101.co.za/artist/headroom-festival101-artist-profile/">Festival101</a>, <a href="https://set79.com/dj/DEKEL">set79</a>, <a href="https://www.trance.com.br/dj/dekel">trance.com.br Dekel</a>, <a href="https://www.trance.com.br/dj/molecc">trance.com.br Molecc</a>, <a href="https://mastersofpsytrance.bandcamp.com/album/masters-of-psytrance-vol-12">Masters of Psytrance</a>, <a href="https://kobitoledano.bandcamp.com/album/collision">Kobi Bandcamp</a>, <a href="https://www.youtube.com/watch?v=BaXqe52zGsw">Molecc live mix</a></td><td>Identities and style quotes (section 4)</td></tr>
+<tr><td>Beatport: <a href="https://www.beatport.com/artist/la-kajofol/772441/tracks">La Kajofol</a>, <a href="https://www.beatport.com/artist/molecc/1221785/tracks">Molecc</a>, <a href="https://www.beatport.com/artist/dekel/608654/tracks">Dekel</a>, <a href="https://www.beatport.com/artist/loud/21812/tracks">Loud</a>, <a href="https://www.beatport.com/artist/headroom-sa/241778/tracks">Headroom (SA)</a>, plus the track pages linked in section 4</td><td>Track BPMs, labels, tags</td></tr>
+</tbody></table></div>
+</section>
+
+<footer style="margin-top:3em;padding-top:1em;border-top:1px solid var(--line)" class="dim">
+  <p>Patterns, synth and MIDI export run locally in your browser. <a href="kick-bass.html">← Kick, bass and sub</a> · <a href="index.html">Spektra guide</a> · <a href="#start">Top ↑</a></p>
+</footer>
+</main>
+</div>
+
+<script id="genre-data">
+/* Pattern data + Standard MIDI File writer (also used by the build script that writes site/guide/midi/). */
+(function (root) {
+  "use strict";
+  // bass step: [step, semitones from root, velocity, length in 16ths, flags]  flags: "a" accent, "s" slide into next
+  function roll(vels, len, skip) { var o = []; for (var b = 0; b < 4; b++) for (var q = 1; q <= 3; q++) { var s = b * 4 + q; if (skip && skip.indexOf(s) >= 0) continue; o.push([s, 0, vels[q - 1], len, ""]); } return o; }
+  var K4 = [[0, 110], [4, 110], [8, 110], [12, 110]];
+  var P = [
+    { id: "prog-roll", name: "Progressive psy · rolling K-B-B-B", bpm: 138, root: 30, kick: K4, bass: roll([96, 84, 90], 0.75, [15]),
+      note: "Kick on 1, 5, 9, 13; bass on the other three 16ths of each beat (WTF Plugins, Myloops). The last 16th is left out, after Myloops' \"missing note\". Velocities are my construction." },
+    { id: "prog-gallop", name: "Progressive psy · gallop K-·-B-B", bpm: 136, root: 30, kick: K4, bass: (function () { var o = []; for (var b = 0; b < 4; b++) { o.push([b * 4 + 2, 0, 92, 0.75, ""]); o.push([b * 4 + 3, 0, 86, 0.75, ""]); } return o; })(),
+      note: "My construction: two bass notes per beat, leaving the 16th after the kick empty so a longer kick tail has room." },
+    { id: "fullon-roll", name: "Full-on · rolling K-B-B-B", bpm: 145, root: 29, kick: K4, bass: roll([100, 88, 94], 0.7),
+      note: "All twelve bass 16ths on the root, short notes (Myloops: zero sustain). Change notes every few bars (Myloops' \"root swaps\"), not inside the bar. Velocities are my construction." },
+    { id: "psytech-roll", name: "Psytech · rolling 16ths in the gaps", bpm: 141, root: 33, kick: [[0, 120], [4, 120], [8, 120], [12, 120]], bass: (function () { var o = roll([88, 80, 104], 0.55); o[o.length - 1][4] = "a"; o[o.length - 1][2] = 112; return o; })(),
+      note: "My construction from \"the bass plays the three 16ths after each kick\" (EASY RAVE) and Beatport's psy-techno description; harder kick, shorter notes, a push on the 16th before each kick and an accent into the next bar." },
+    { id: "psytech-offbeat", name: "Psytech · off-beat 8th bass", bpm: 140, root: 33, kick: [[0, 120], [4, 120], [8, 120], [12, 120]], bass: [[2, 0, 100, 1.5, ""], [6, 0, 96, 1.5, ""], [10, 0, 100, 1.5, ""], [14, 12, 104, 1.5, ""]],
+      note: "My construction of the off-beat 8th bass Myloops describes; the last off-beat jumps an octave for movement." },
+    { id: "dark-roll", name: "Dark psy / forest · rolling, one colour note", bpm: 152, root: 28, kick: K4, bass: (function () { var o = roll([100, 86, 92], 0.6); o[10][1] = 1; return o; })(),
+      note: "My construction: K-B-B-B with short notes for 150+ BPM and one minor-second colour note in the last beat (remove it for a straight roll)." },
+    { id: "hitech-roll", name: "Hi-tech · rolling at 180", bpm: 180, root: 31, kick: K4, bass: roll([104, 90, 96], 0.5),
+      note: "My construction: the same roll with half-16th notes, because a 16th is only 83 ms at 180 BPM." },
+    { id: "tekno-kick", name: "Tekno · kick is the bass", bpm: 172, root: 29, kick: [[0, 127], [4, 127], [8, 127], [12, 127]], bass: [],
+      note: "No bass clip: the tuned, distorted kick carries the low end (Maxim Schunk on hardtekk, Seedj on hard techno). Applying it to free tekno is my construction." },
+    { id: "tekno-offbeat", name: "Tekno · short kick + off-beat bass", bpm: 175, root: 29, kick: [[0, 124], [4, 124], [8, 124], [12, 124]], bass: [[2, 0, 104, 1.4, ""], [6, 0, 98, 1.4, ""], [10, 0, 104, 1.4, ""], [14, 0, 98, 1, ""], [15, 12, 110, 0.6, "a"]],
+      note: "My construction: off-beat 8ths with a pickup octave on the last 16th." },
+    { id: "tekno-acid", name: "Tekno · acid line between kicks", bpm: 175, root: 29, kick: [[0, 124], [4, 124], [8, 124], [12, 124]],
+      bass: [[1, 0, 84, 1, ""], [2, 12, 116, 1, "as"], [3, 0, 84, 1, ""], [6, 3, 84, 1, "s"], [7, 0, 112, 1, "a"], [9, 0, 84, 1, ""], [10, 12, 84, 1, "s"], [11, 7, 116, 1, "a"], [14, 0, 84, 1, ""], [15, 12, 84, 0.8, ""]],
+      note: "My construction: a 303-style line that avoids the kick steps, at tekno tempo. \"Acid tekno\" may not be an established style name." },
+    { id: "acid-303", name: "Acid techno · 303 line", bpm: 138, root: 33, kick: K4,
+      bass: [[0, 0, 116, 1, "a"], [2, 12, 84, 1, "s"], [3, 0, 84, 1, ""], [5, 0, 112, 1, "a"], [6, 3, 84, 1, "s"], [7, 0, 84, 1, ""], [8, 12, 116, 1, "a"], [10, 0, 84, 1, ""], [11, 7, 84, 1, "s"], [12, 12, 84, 1, ""], [14, 0, 112, 1, "a"], [15, 0, 84, 1, ""]],
+      note: "My construction following Plugg Supply and Oscillate Audio: one bar of 16ths around one root, 3 octave jumps, 4 rests, 4 accents, 3 slides, two colour notes (minor third, fifth)." }
+  ];
+
+  var PPQ = 96, T16 = PPQ / 4, BAR = 16 * T16, KICK = 36;
+  function vlq(n) { var b = [n & 0x7f]; n >>= 7; while (n) { b.unshift((n & 0x7f) | 0x80); n >>= 7; } return b; }
+  function str(s) { var o = []; for (var i = 0; i < s.length; i++) o.push(s.charCodeAt(i) & 0x7f); return o; }
+  // lane: "kick" | "bass"; returns Uint8Array of a format-0 SMF, one bar, ending exactly at the bar line
+  function toMidi(p, lane, opts) {
+    opts = opts || {};
+    var bpm = opts.bpm || p.bpm, rootN = opts.root === undefined ? p.root : opts.root, ev = [];
+    if (lane === "kick") p.kick.forEach(function (k) { ev.push([k[0] * T16, 0x90, KICK, k[1]]); ev.push([k[0] * T16 + T16 / 2, 0x80, KICK, 0]); });
+    else {
+      var steps = p.bass.slice().sort(function (a, b) { return a[0] - b[0]; });
+      steps.forEach(function (s, i) {
+        var t = s[0] * T16, len = Math.max(1, Math.round(s[3] * T16)), nx = steps[i + 1];
+        if (s[4].indexOf("s") >= 0 && nx) len = (nx[0] - s[0]) * T16 + T16 / 4;        // overlap 1/64 into the next note
+        else if (nx && t + len > nx[0] * T16) len = nx[0] * T16 - t;                     // no accidental overlaps
+        if (t + len > BAR) len = BAR - t;                                                  // loop cleanly
+        var n = Math.max(0, Math.min(127, rootN + s[1]));
+        ev.push([t, 0x90, n, Math.max(1, Math.min(127, s[2]))]); ev.push([t + len, 0x80, n, 0]);
+      });
+    }
+    ev.sort(function (a, b) { return a[0] - b[0] || (a[1] === 0x80 ? -1 : 1); });          // note-offs first at equal times
+    var tr = [], last = 0, us = Math.round(60000000 / bpm);
+    tr = tr.concat([0, 0xff, 0x03], vlq(str(p.name + " - " + lane).length), str(p.name + " - " + lane));
+    tr = tr.concat([0, 0xff, 0x51, 3, (us >> 16) & 255, (us >> 8) & 255, us & 255]);
+    tr = tr.concat([0, 0xff, 0x58, 4, 4, 2, 24, 8]);
+    ev.forEach(function (e) { tr = tr.concat(vlq(e[0] - last), [e[1], e[2], e[3]]); last = e[0]; });
+    tr = tr.concat(vlq(BAR - last), [0xff, 0x2f, 0]);
+    var hd = [0x4d, 0x54, 0x68, 0x64, 0, 0, 0, 6, 0, 0, 0, 1, (PPQ >> 8) & 255, PPQ & 255];
+    var L = tr.length, tk = [0x4d, 0x54, 0x72, 0x6b, (L >>> 24) & 255, (L >> 16) & 255, (L >> 8) & 255, L & 255];
+    return new Uint8Array(hd.concat(tk, tr));
+  }
+  root.GenreMIDI = { patterns: P, toMidi: toMidi, PPQ: PPQ, BAR: BAR, KICK: KICK };
+})(typeof window !== "undefined" ? window : globalThis);
+</script>
+<script>
+(function () {
+  "use strict";
+  var G = window.GenreMIDI, $ = function (id) { return document.getElementById(id); };
+  var NAMES = ["C", "C♯", "D", "D♯", "E", "F", "F♯", "G", "G♯", "A", "A♯", "B"];
+  function css(n) { return getComputedStyle(document.documentElement).getPropertyValue(n).trim(); }
+  function hz(m) { return 440 * Math.pow(2, (m - 69) / 12); }
+  function liveName(m) { return NAMES[m % 12] + (Math.floor(m / 12) - 2); }
+  function sciName(m) { return NAMES[m % 12] + (Math.floor(m / 12) - 1); }
+  function clone(p) { return JSON.parse(JSON.stringify(p)); }
+
+  // ------------------------------------------------ theme
+  var rootEl = document.documentElement;
+  (function () { var q = /[?&]theme=(dark|light)/.exec(location.search), t = q ? q[1] : null; if (!t) { try { t = localStorage.getItem("kb-theme"); } catch (e) {} } if (!t) t = window.matchMedia && matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark"; rootEl.setAttribute("data-theme", t); })();
+  $("themeBtn").addEventListener("click", function () { var t = rootEl.getAttribute("data-theme") === "light" ? "dark" : "light"; rootEl.setAttribute("data-theme", t); try { localStorage.setItem("kb-theme", t); } catch (e) {} drawAll(); });
+
+  function prep(c) {
+    var H = c._h || (c._h = +c.getAttribute("height") || c.clientHeight || 56), dpr = window.devicePixelRatio || 1, W = c.clientWidth || 300;
+    if (c.getAttribute("height")) c.style.height = H + "px";
+    c.width = Math.round(W * dpr); c.height = Math.round(H * dpr);
+    var g = c.getContext("2d"); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, W, H);
+    g.font = "11px -apple-system,Segoe UI,Helvetica,Arial,sans-serif"; return { g: g, W: W, H: H };
+  }
+  function txt(g, s, x, y, c, al) { g.fillStyle = c; g.textAlign = al || "left"; g.fillText(s, x, y); }
+
+  // ------------------------------------------------ tempo map
+  var MAP = [
+    { g: "Techno (reference)", r: [[125, 140, "Zynthion"]] },
+    { g: "Goa trance (reference)", r: [[130, 150, "Wikipedia"]] },
+    { g: "Progressive psy", r: [[132, 138, "tipworld"]], d: "Psychedelic Island: \"low to mid 130s\"" },
+    { g: "Full-on", r: [[140, 148, "Wikipedia"], [138, 144, "tipworld"]], d: "≈ 2–4 BPM apart" },
+    { g: "Psytech / psy-techno", r: [[128, 138, "Beatport (early style)"], [140, 155, "trance.com.br"]], dots: [132, 136, 137, 140, 142, 147, 147, 150, 156, 159, 133, 140, 143, 153, 143, 135, 138, 140, 140, 140, 141, 142], dots2: [130, 147, 150, 150, 150, 150, 153, 155, 160, 162], d: "Sources barely overlap; the artist tracks I read cluster at 138–147" },
+    { g: "Forest", r: [[145, 155, "Trance Nexus (dark/forest)"]] },
+    { g: "Dark psy", r: [[150, 170, "tipworld (dark + hitech)"]], d: "Wikipedia: \"from around 150 bpm, but may often go faster\"" },
+    { g: "Hi-tech", r: [[155, 170, "tipworld"], [175, 200, "DJ Kaden"]], d: "No overlap: 155–170 vs 175–200" },
+    { g: "Acid techno", r: [[130, 145, "TechnoThings"], [138, 150, "Classic Trance (London 90s)"]], d: "\"No official range\" (TechnoThings)" },
+    { g: "Hard techno", r: [[145, 160, "Seedj"]] },
+    { g: "Hardtekk (German tekk)", r: [[150, 170, "Maxim Schunk (core)"]] },
+    { g: "Free tekno", r: [[150, 185, "Wikipedia"]] }
+  ];
+  function drawMap() {
+    var c = $("c_map"), o = prep(c), g = o.g, W = o.W, H = o.H, L = Math.min(190, W * 0.34), R = 12, top = 40, units = MAP.reduce(function (a, m) { return a + (m.dots ? 2 : 1); }, 0), rh = (H - top - 14) / units, yAcc = top;
+    var lo = 115, hi = 205, X = function (b) { return L + (W - L - R) * (b - lo) / (hi - lo); };
+    var cGrid = css("--grid"), cDim = css("--dim"), cols = [css("--ice"), css("--violet")];
+    for (var b = 120; b <= 200; b += 10) { g.strokeStyle = cGrid; g.beginPath(); g.moveTo(X(b), top - 6); g.lineTo(X(b), H - 12); g.stroke(); txt(g, b + "", X(b), top - 22, cDim, "center"); txt(g, (15000 / b).toFixed(0), X(b), top - 9, cDim, "center"); }
+    txt(g, "BPM", 4, top - 22, cDim); txt(g, "16th (ms)", 4, top - 9, cDim);
+    MAP.forEach(function (m, i) {
+      var y = yAcc, n = m.r.length; yAcc += rh * (m.dots ? 2 : 1);
+      txt(g, m.g, 4, y + rh / 2 + 4, css("--text"));
+      m.r.forEach(function (r, j) {
+        var h = Math.max(6, (rh - 8) / n), yy = y + 4 + j * h;
+        g.fillStyle = cols[j % 2]; g.globalAlpha = 0.55; g.fillRect(X(r[0]), yy, Math.max(2, X(r[1]) - X(r[0])), h - 2); g.globalAlpha = 1;
+        if (W > 560) txt(g, r[2], X(r[1]) + 4, yy + h / 2 + 3, cDim);
+      });
+      if (m.dots) { txt(g, "tracks read", 4, y + rh * 1.5 + 4, cDim); g.fillStyle = css("--amber"); m.dots.forEach(function (d, k) { g.beginPath(); g.arc(X(d), y + rh * 1.35 + (k % 3) * 4, 2.6, 0, 7); g.fill(); }); }
+      if (m.dots2) { g.strokeStyle = css("--red"); m.dots2.forEach(function (d, k) { g.beginPath(); g.arc(X(d), y + rh * 1.75 + (k % 3) * 4, 2.6, 0, 7); g.stroke(); }); }
+    });
+  }
+  (function () {
+    var rows = MAP.map(function (m) {
+      var all = m.r.map(function (r) { return r[0] + "–" + r[1] + " (" + r[2] + ")"; }).join("<br>");
+      var mids = m.r.map(function (r) { var b = (r[0] + r[1]) / 2; return (15000 / b).toFixed(0) + " ms @ " + b; }).join("<br>");
+      return "<tr><td>" + m.g + "</td><td>" + all + "</td><td class=\"num\">" + mids + "</td><td>" + (m.d || "") + "</td></tr>";
+    });
+    $("t_map").innerHTML = rows.join("");
+  })();
+
+  // ------------------------------------------------ mini grids
+  function drawMini(c, p) {
+    var o = prep(c), g = o.g, W = o.W, H = o.H, cw = (W - 8) / 16, top = 16;
+    txt(g, p.name.split(" · ")[1] || p.name, 4, 11, css("--dim"));
+    for (var s = 0; s < 16; s++) { g.strokeStyle = s % 4 ? css("--grid") : css("--faint"); g.strokeRect(4 + s * cw + 0.5, top + 0.5, cw - 2, H - top - 4); }
+    p.kick.forEach(function (k) { g.fillStyle = css("--kick"); g.fillRect(4 + k[0] * cw + 1, H - 12, cw - 4, 8); });
+    var lo = 0, hi = 12; p.bass.forEach(function (b) { lo = Math.min(lo, b[1]); hi = Math.max(hi, b[1]); });
+    p.bass.forEach(function (b) {
+      var y = top + 2 + (H - top - 20) * (1 - (b[1] - lo) / Math.max(1, hi - lo));
+      g.fillStyle = css("--bass"); g.globalAlpha = 0.5 + 0.5 * (b[2] / 127); g.fillRect(4 + b[0] * cw + 1, y, Math.max(3, cw * b[3] - 3), 5); g.globalAlpha = 1;
+      if (b[4].indexOf("a") >= 0) { g.fillStyle = css("--amber"); g.beginPath(); g.arc(4 + b[0] * cw + 4, y - 3, 2.2, 0, 7); g.fill(); }
+    });
+  }
+  var byId = {}; G.patterns.forEach(function (p) { byId[p.id] = p; });
+  var minis = Array.prototype.slice.call(document.querySelectorAll("canvas[data-pat]"));
+  minis.forEach(function (c) { c.title = "Load into the pattern lab"; c.addEventListener("click", function () { load(c.getAttribute("data-pat")); document.getElementById("lab").scrollIntoView(); }); });
+
+  // ------------------------------------------------ lab state + UI
+  var cur = null, sel = $("pat"), rootSel = $("root");
+  G.patterns.forEach(function (p) { var o = document.createElement("option"); o.value = p.id; o.textContent = p.name; sel.appendChild(o); });
+  for (var m = 28; m <= 39; m++) { var o2 = document.createElement("option"); o2.value = m; o2.textContent = NAMES[m % 12] + " · Live " + liveName(m) + " / " + sciName(m) + " · " + hz(m).toFixed(2) + " Hz"; rootSel.appendChild(o2); }
+  function load(id) { var p = byId[id]; cur = clone(p); sel.value = id; $("tempo").value = p.bpm; rootSel.value = p.root; render(); }
+  function bassAt(s) { for (var i = 0; i < cur.bass.length; i++) if (cur.bass[i][0] === s) return cur.bass[i]; return null; }
+  function kickAt(s) { for (var i = 0; i < cur.kick.length; i++) if (cur.kick[i][0] === s) return i; return -1; }
+  var LENS = [0.5, 0.6, 0.75, 1, 1.5, 2], VELS = [80, 90, 100, 112, 120];
+  function interval(n) { var t = { 0: "R", 1: "♭2", 3: "m3", 5: "4", 7: "5", 10: "♭7", 12: "+8", 15: "+m3", 19: "+5", 24: "+15" }; return t[n] !== undefined ? t[n] : (n > 0 ? "+" + n : n); }
+  function render() {
+    cur.root = +rootSel.value; cur.bpm = +$("tempo").value;
+    var seq = $("seq"), narrow = (seq.clientWidth || 600) < 560;
+    seq.style.gridTemplateColumns = (narrow ? "34px" : "54px") + " repeat(16, 1fr)";
+    var h = "<div class=rl></div>"; for (var s = 0; s < 16; s++) h += "<div class=num>" + (s + 1) + "</div>";
+    h += "<div class=rl>Kick</div>"; for (s = 0; s < 16; s++) h += "<div class=\"cell k" + (s % 4 ? "" : " beat") + (kickAt(s) >= 0 ? " on" : "") + "\" data-k=\"" + s + "\"></div>";
+    h += "<div class=rl>Bass</div>";
+    for (s = 0; s < 16; s++) { var b = bassAt(s); h += "<div class=\"cell b" + (s % 4 ? "" : " beat") + (b ? " on" : "") + (b && b[4].indexOf("a") >= 0 ? " acc" : "") + (b && b[4].indexOf("s") >= 0 ? " sld" : "") + "\" data-b=\"" + s + "\">" + (b ? interval(b[1]) : "") + "</div>"; }
+    h += "<div class=rl>Vel</div>"; for (s = 0; s < 16; s++) { b = bassAt(s); h += "<div class=vel>" + (b ? "<i style=\"height:" + Math.round(b[2] / 127 * 20) + "px\"></i>" : "") + "</div>"; }
+    seq.innerHTML = h;
+    var s16 = 15000 / cur.bpm, firstB = cur.bass.length ? Math.min.apply(null, cur.bass.map(function (x) { return x[0]; })) : -1;
+    var acc = cur.bass.filter(function (x) { return x[4].indexOf("a") >= 0; }).length, sld = cur.bass.filter(function (x) { return x[4].indexOf("s") >= 0; }).length;
+    $("v_tempo").textContent = cur.bpm + " BPM";
+    $("r_pat").innerHTML = ["16th: <b>" + s16.toFixed(1) + " ms</b>", "root: <b>" + NAMES[cur.root % 12] + "</b> (Live " + liveName(cur.root) + ", " + hz(cur.root).toFixed(2) + " Hz)",
+      !cur.bass.length ? "no bass clip: the kick is the bass" : (cur.bass.some(function (x) { return kickAt(x[0]) >= 0; }) ? "bass also plays on kick steps: <b>layered</b>, so kick and bass must share pitch and phase" : "kick → first bass note: <b>" + (firstB * s16).toFixed(0) + " ms</b>"),
+      "bass notes/bar: <b>" + cur.bass.length + "</b> · accents <b>" + acc + "</b> · slides <b>" + sld + "</b>"].map(function (x) { return "<span>" + x + "</span>"; }).join("");
+    $("pat_note").innerHTML = '<span class="badge b-gap">My construction</span> ' + byId[sel.value].note;
+  }
+  $("seq").addEventListener("click", function (e) {
+    var t = e.target.closest(".cell"); if (!t) return;
+    if (t.hasAttribute("data-k")) { var s = +t.getAttribute("data-k"), i = kickAt(s); if (i >= 0) cur.kick.splice(i, 1); else cur.kick.push([s, 110]); return render(); }
+    s = +t.getAttribute("data-b"); var b = bassAt(s), mode = $("mode").value;
+    if (mode === "toggle" || !b) { if (b) cur.bass.splice(cur.bass.indexOf(b), 1); else cur.bass.push([s, 0, 92, s % 4 ? 0.75 : 1, ""]); }
+    else if (mode === "acc") { b[4] = b[4].indexOf("a") >= 0 ? b[4].replace("a", "") : b[4] + "a"; b[2] = b[4].indexOf("a") >= 0 ? Math.max(b[2], 112) : Math.min(b[2], 100); }
+    else if (mode === "sld") b[4] = b[4].indexOf("s") >= 0 ? b[4].replace("s", "") : b[4] + "s";
+    else if (mode === "up") b[1] = Math.min(24, b[1] + 1);
+    else if (mode === "down") b[1] = Math.max(-12, b[1] - 1);
+    else if (mode === "oct") b[1] = b[1] >= 12 ? b[1] - 12 : b[1] + 12;
+    else if (mode === "vel") b[2] = VELS[(VELS.indexOf(b[2]) + 1) % VELS.length] || 100;
+    else if (mode === "len") b[3] = LENS[(LENS.indexOf(b[3]) + 1) % LENS.length] || 0.75;
+    render();
+  });
+  sel.addEventListener("change", function () { load(sel.value); });
+  $("tempo").addEventListener("input", render); rootSel.addEventListener("change", render);
+  $("resetBtn").addEventListener("click", function () { load(sel.value); });
+
+  // ------------------------------------------------ downloads
+  function save(lane) {
+    var bytes = G.toMidi(cur, lane, { bpm: cur.bpm, root: cur.root }), a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([bytes], { type: "audio/midi" })); a.download = sel.value + "-" + cur.bpm + "bpm-" + lane + ".mid";
+    document.body.appendChild(a); a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 500);
+  }
+  $("dlKick").addEventListener("click", function () { save("kick"); }); $("dlBass").addEventListener("click", function () { save("bass"); });
+  $("midiList").innerHTML = G.patterns.map(function (p) { return "<a href=\"midi/" + p.id + "-kick.mid\">" + p.id + "-kick</a>" + (p.bass.length ? " / <a href=\"midi/" + p.id + "-bass.mid\">bass</a>" : ""); }).join(" · ");
+
+  // ------------------------------------------------ synth (only after a click)
+  var ctx = null, timer = null, nextT = 0, step = 0, master = null, osc = null, filt = null, amp = null, startT = 0, raf = 0;
+  function schedule() {
+    var s16 = 60 / cur.bpm / 4;
+    while (nextT < ctx.currentTime + 0.12) {
+      var s = step % 16, ki = kickAt(s), b = bassAt(s);
+      if (ki >= 0) kick(nextT, cur.kick[ki][1] / 127, s16);
+      var prev = bassAt((s + 15) % 16), sliding = prev && prev[4].indexOf("s") >= 0;
+      if (b) {
+        var f = hz(cur.root + b[1] + 12), acc = b[4].indexOf("a") >= 0, v = b[2] / 127, len = (b[4].indexOf("s") >= 0 ? 1.05 : b[3]) * s16;
+        if (sliding) osc.frequency.linearRampToValueAtTime(f, nextT + 0.06);
+        else {
+          osc.frequency.setValueAtTime(f, nextT);
+          amp.gain.cancelScheduledValues(nextT); amp.gain.setValueAtTime(0.0001, nextT); amp.gain.linearRampToValueAtTime(0.5 * v * (acc ? 1.25 : 1), nextT + 0.003);
+          filt.frequency.cancelScheduledValues(nextT); filt.frequency.setValueAtTime(acc ? 3200 : 1500, nextT); filt.frequency.exponentialRampToValueAtTime(260, nextT + (acc ? 0.09 : 0.06));
+        }
+        if (b[4].indexOf("s") < 0) { amp.gain.setTargetAtTime(0.0001, nextT + len * 0.8, len * 0.08); }
+      }
+      nextT += s16; step++;
+    }
+  }
+  function kick(t, v, s16) {
+    var o = ctx.createOscillator(), g = ctx.createGain(), f1 = hz(cur.root), dec = Math.min(0.12, s16 * 0.9);
+    o.frequency.setValueAtTime(240, t); o.frequency.exponentialRampToValueAtTime(f1, t + 0.035);
+    g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(0.9 * v, t + 0.002); g.gain.setTargetAtTime(0.0001, t + dec * 0.35, dec * 0.22);
+    o.connect(g); g.connect(master); o.start(t); o.stop(t + dec * 2 + 0.05);
+  }
+  function hilite() {
+    if (!ctx) return; var s16 = 60 / cur.bpm / 4, s = Math.floor((ctx.currentTime - startT) / s16) % 16;
+    Array.prototype.forEach.call(document.querySelectorAll("#seq .cell"), function (c) { var k = c.getAttribute("data-k") || c.getAttribute("data-b"); c.classList.toggle("play", +k === s); });
+    raf = requestAnimationFrame(hilite);
+  }
+  function stop() {
+    if (timer) clearInterval(timer); timer = null; cancelAnimationFrame(raf);
+    if (osc) { try { osc.stop(); } catch (e) {} osc = null; }
+    $("playBtn").classList.remove("on"); $("playBtn").textContent = "▶ Play (loops)";
+    Array.prototype.forEach.call(document.querySelectorAll("#seq .play"), function (c) { c.classList.remove("play"); });
+  }
+  $("playBtn").addEventListener("click", function () {
+    if (timer) return stop();
+    var AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
+    if (!ctx) { ctx = new AC(); master = ctx.createGain(); master.gain.value = 0.28; master.connect(ctx.destination); }
+    if (ctx.state === "suspended") ctx.resume();
+    osc = ctx.createOscillator(); osc.type = "sawtooth"; filt = ctx.createBiquadFilter(); filt.type = "lowpass"; filt.Q.value = 9; amp = ctx.createGain(); amp.gain.value = 0.0001;
+    osc.connect(filt); filt.connect(amp); amp.connect(master); osc.start();
+    step = 0; nextT = startT = ctx.currentTime + 0.06; schedule(); timer = setInterval(schedule, 25);
+    $("playBtn").classList.add("on"); $("playBtn").textContent = "■ Stop"; hilite();
+  });
+  document.addEventListener("visibilitychange", function () { if (document.hidden) stop(); });
+
+  function drawAll() { drawMap(); minis.forEach(function (c) { drawMini(c, byId[c.getAttribute("data-pat")]); }); }
+  window.GenreUI = { load: load, cur: function () { return cur; }, drawAll: drawAll };
+  var rt = null; window.addEventListener("resize", function () { clearTimeout(rt); rt = setTimeout(function () { drawAll(); render(); }, 80); });
+  var links = Array.prototype.slice.call(document.querySelectorAll("nav.toc a[href^='#']")), map = {};
+  links.forEach(function (a) { map[a.getAttribute("href").slice(1)] = a; });
+  if ("IntersectionObserver" in window) { var ca = null, io = new IntersectionObserver(function (es) { es.forEach(function (e) { if (e.isIntersecting && map[e.target.id]) { if (ca) ca.classList.remove("active"); ca = map[e.target.id]; ca.classList.add("active"); } }); }, { rootMargin: "0px 0px -75% 0px" }); Object.keys(map).forEach(function (id) { var el = document.getElementById(id); if (el) io.observe(el); }); }
+  load("fullon-roll"); drawAll();
+})();
+</script>
+<script>
+(function () {
+  var tm = {};
+  function hot(key) { Array.prototype.forEach.call(document.querySelectorAll("#lgp tr[data-ctl]"), function (tr) {
+    if ((" " + tr.getAttribute("data-ctl") + " ").indexOf(" " + key + " ") < 0) return;
+    tr.classList.add("hot"); clearTimeout(tm[tr.id]); tm[tr.id] = setTimeout(function () { tr.classList.remove("hot"); }, 1600); }); }
+  ["pat", "tempo", "root"].forEach(function (id) { var el = document.getElementById(id); if (el) { el.addEventListener("input", function () { hot(id); }); el.addEventListener("change", function () { hot(id); }); } });
+  var mode = document.getElementById("mode"); if (mode) mode.addEventListener("change", function () { hot(mode.value); });
+  var seq = document.getElementById("seq"); if (seq) seq.addEventListener("click", function (e) { var t = e.target.closest(".cell"); if (!t) return; hot(t.hasAttribute("data-k") ? "kick" : mode.value); });
+})();
+</script>
+</body>
+</html>

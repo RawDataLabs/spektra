@@ -1,6 +1,6 @@
 # Checklist for testing in Live
 
-Nothing on this list has been confirmed in Ableton Live by us yet. If you run it, please report what you see in an [issue](https://github.com/RawDataLabs/spektra/issues), with your Live and Max versions.
+Steps for checking a build in Ableton Live.
 
 ## Spektra
 
@@ -28,7 +28,7 @@ Transport playing.
 - [ ] Set one track's Group to –: it disappears from the window. Delete a device: it disappears within ~4 s.
 - [ ] With the transport **stopped**, put Spektra on two tracks in Group D: the Group window lists both as *waiting for Play*. Press Play: both are analysed within a bar. Stop again: the analysis stays on screen.
 - [ ] Spektra on a Live group track and on one track inside it, both in Group D: the window shows two members, the bus (named after the group track) and the inner track.
-- [ ] Spektra Pump on a bass, **Follow** set to the kick, Psy roll: the bass sub ducks under each kick while the bass's mids are untouched (solo it with Spektra on S/M to check). **Pump Off** nulls against the dry track.
+- [ ] Spektra Pump on a bass, **Follow** set to the kick, Psy roll: the bass sub ducks under each kick while the bass's mids keep their level (solo it with Spektra on S/M to check). With Pump on, the bass's handover phase in the Group window moves (the crossover turns the phase). **Pump Off** nulls against the dry track.
 - [ ] Pump with the transport **stopped** and a Spektra on the kick in the same Group: *follows — pick* steps to the kick and the display says *Kick: waiting for Play*. Press Play: the playhead and GR meter move, the kick's level shape appears and *hit* lines up with it. Stop: the shapes stay.
 - [ ] Pump with no Spektra in its Group says *No Spektra in Group A yet*; with Group – it says *Group is –*.
 - [ ] Save and reload the Set: the Group, Key, View, pair selection and Pump curve and source all come back.
@@ -36,7 +36,7 @@ Transport playing.
 ## Stopped-transport flicker (1.0.5)
 
 Spektra on 3 tracks in one Group, Group window open, a second Group window or **Grp** view on another track, *Window → Max Console* open.
-- [ ] The console shows one `Spektra Groups 1.2.3 loaded` line per view. If it shows an older number, Live is still using an old copy.
+- [ ] The console shows one `Spektra Groups 1.3.0 loaded` line per view. If it shows an older number, Live is still using an old copy.
 - [ ] Play for a few bars, pick a pair, then **stop** and leave it stopped for 2 minutes. The window keeps "3 tracks · stopped: holding the last analysis", never shows the waiting screen or "N waiting", and the pair in every window stays the same.
 - [ ] While stopped, set one track's Group to –. It leaves the window within a second, and the console prints one *left the group* line.
 - [ ] The console stays quiet while nothing changes. Any line it prints names the track and the reason (*left*, *moved*, *registry entry missing*, *dropped: no heartbeat for 10 s*, *showing the waiting screen: …*): send those lines if the flicker comes back.
@@ -65,12 +65,25 @@ Kick and bass with Spektra in one Group, plus a wide pad, transport playing, Gro
 - [ ] Grp strip on the bass: one problem, readable, or *Nothing to fix*.
 - [ ] Mixed versions: a 1.1.x Spektra in the group is analysed; the headroom line says *update Spektra on X (1.2.0+) for its peak*.
 
+## Waveforms, PHASE and VIEWS (1.3.0)
+
+Kick and bass with Spektra in one Group, plus a pad, transport playing, Group window open, LEAD = kick, COMPARE = bass, BAND Sub.
+- [ ] Waveforms › **WAVE**: both tracks and a brighter sum line on one scale. Lengthen the kick's decay: the amber overlap area and its ms grow; the badge turns red with it.
+- [ ] Press **Capture before**, shorten the kick's decay: the faint before lines stay behind the live ones and the tail shrinks against them. Select another pair: a line says the before picture is hidden. Clear the capture: the ghost goes.
+- [ ] Shift the bass with Align Delay (before Spektra) by 1–3 ms, or flip it with Utility: in **PHASE** the bass sine slides or flips, the angle changes, and the sum line grows or shrinks. *settling…* shows for several beats after each change.
+- [ ] Detune the bass by 50 c: PHASE shows *No phase picture* with *tune first* and *open PITCH*.
+- [ ] **⤢** enlarges Waveforms over the left column; the tail zoom, *wave r against shift* (no best shift for kick vs bass) and one row per track appear. Click a track row: it becomes COMPARE.
+- [ ] **VIEWS**: switch cards off and on; the rest fill the window with no gaps. Try *Kick + bass* and *Mix check*. Try to switch off the last card: it stays. Save and reload the Set: the same cards come back. A Set saved with 1.2.3 opens with all cards.
+- [ ] Hide What to fix: the header chips still show the overlap.
+- [ ] Make the window small: cards that don't fit fold to their title bars, and *VIEWS* brings them back when you hide others.
+- [ ] Move the mouse over the small Spec view and over the Grp strip for a while, with Big View closed and the transport stopped: note whether either flickers.
+
 ## Small Spec view flicker (1.1.2)
 
-**Known to fail in 1.2.3** (confirmed in Live): with Big View closed, the small view flickers when you move the mouse over it, only on the last Spektra in a chain. 1.1.2 reduced redraws but didn't cure it.
+Known issue: the small view can flicker when the mouse moves over it while Big View is closed.
 
 Spektra on 8 or more tracks (most of them in one Group), select one of those tracks, View = **Spec**, *Window → Max Console* open. Do each step once while Live plays and once while it is stopped.
-- [ ] The console shows `Spektra Groups 1.2.3 loaded` lines (1.1.2 or later).
+- [ ] The console shows `Spektra Groups 1.3.0 loaded` lines (1.1.2 or later).
 - [ ] Big View **closed**: watch the small Spec view for 30 s. It doesn't flicker. While stopped with silent tracks, it settles and stays still (peaks fall to the floor, then nothing moves).
 - [ ] Big View **closed**: move the mouse over the small view of the last Spektra in a chain, then of an earlier one. Neither flickers.
 - [ ] **Open** Big View: both views draw steadily.
@@ -93,7 +106,7 @@ Then try, one at a time, and note which one stops it:
 2. Open Big View and leave it open.
 3. Remove the Spektras on other tracks one by one, and note the count at which the flicker stops.
 
-## Can only be verified in Live/Max
+## Check in Live and Max
 
 Everything above. In particular:
 

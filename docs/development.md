@@ -38,7 +38,7 @@ Node 22 or later. There are no npm dependencies.
 
 ```sh
 npm run build            # devices/, build/ and the interactive pages
-npm test                 # 108 tests; 2 mixed-version tests are skipped unless
+npm test                 # 122 tests; 2 mixed-version tests are skipped unless
                          # SPEKTRA_OLD=<folder with an older build's spektra.js> is set
 npm run setup:validator  # once: fetches Ableton's maxdevtools (MIT) into maxdevtools/
 npm run validate         # needs Python 3.12 or later
@@ -64,7 +64,7 @@ After changing anything in `src/`, run `npm run build` and commit `devices/` wit
 
 ## What the checks cover
 
-Verified offline:
+The tests and the validator cover:
 
 - **FFT:** a 1 kHz sine at 48 kHz peaks at 1 kHz (±1 bin) at ~0 dBFS for 2048 / 4096 / 8192 / 16384 points, in Stereo, L and Mid modes.
 - **Channel modes:** Stereo equals the L/R power average, and Side of a mono signal is silent.

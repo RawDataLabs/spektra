@@ -76,7 +76,7 @@
 <nav class="sitebar" aria-label="Site">
 <a href="../../index.html"><b>Spektra</b></a>
 <a href="../index.html">Guide</a>
-<span>Interactive mockup with a made-up test signal, from <a href="../../releases/index.html#v1.2.3">release 1.2.3</a></span>
+<span>Interactive mockup with a made-up test signal, from <a href="../../releases/index.html#v1.3.0">release 1.3.0</a></span>
 <a href="../../releases/index.html">Releases</a>
 <a href="https://github.com/RawDataLabs/spektra">GitHub</a>
 </nav>
@@ -659,6 +659,22 @@ var SpektraGroup = (function () {
         if (!(a1 > 1e-9)) return null;
         return { a1: a1, p1: Math.atan2(sol[1], sol[0]), a2: Math.max(a2, 1e-12), p2: Math.atan2(sol[3], sol[2]) };
     }
+    // 2nd-harmonic level (dB re the fundamental) that fit2 reports over [a, b) for a PURE sine with the
+    // same decay as x there: over a 40 ms window (under 2 cycles of a sub note) the envelope leaks into
+    // the 2f terms. A measured 2nd harmonic within H2_RESIDUE_DB of this is decay residue, not a harmonic.
+    var H2_RESIDUE_DB = 6;
+    function h2Residue(x, sr, f, a, b, t0, p1) {
+        a = Math.max(0, Math.floor(a)); b = Math.min(x.length, Math.floor(b));
+        var n = b - a, h = n >> 1, e1 = 0, e2 = 0, i;
+        if (n < 16 || !(f > 0)) return -Infinity;
+        for (i = a; i < a + h; i++) e1 += x[i] * x[i];
+        for (i = a + h; i < a + 2 * h; i++) e2 += x[i] * x[i];
+        var k = e1 > 0 && e2 > 0 ? Math.log(e1 / e2) / 2 / (h / sr) : 0;      // amplitude decay rate (1/s), < 0 rising
+        var y = new Float64Array(b);
+        for (i = a; i < b; i++) y[i] = Math.exp(-k * (i - a) / sr) * Math.sin(2 * Math.PI * f * (i - t0) / sr + p1);
+        var g = fit2(y, sr, f, a, b, t0);
+        return g ? db(g.a2 * g.a2 / (g.a1 * g.a1)) : -Infinity;
+    }
     // Onsets in a member's beat envelope: rises of > 6 dB over the previous 4 slots to within 12 dB of its peak;
     // rises closer than 8 slots (~1/12 beat) are one hit.
     function maxOf(a) { var m = -1e9; for (var i = 0; i < a.length; i++) if (a[i] > m) m = a[i]; return m; }
@@ -792,6 +808,7 @@ var SpektraGroup = (function () {
         if (ea.max < -70 || eb.max < -70) { P.silent = true; return P; }
         var pk = maxIdx(ea.envT);
         P.peakSlot = pk;
+        P.compareUnderHitDb = eb.envT[pk] - eb.max;      // the compare's level at the lead's peak (1.3.0: is ducking it useful?)
         // tail of the lead after its peak (-24 dB), compare's first onset after the lead's peak
         var tail = SLOTS - 1;
         for (var d = 1; d < SLOTS; d++) if (ea.envT[mod(pk + d, SLOTS)] < ea.max - 24) { tail = d; break; }
@@ -927,11 +944,20 @@ var SpektraGroup = (function () {
                 P.phase.fix = act === "none" ? "in phase" : (act === "flip" ? "flip polarity of " + B.name :
                     (shiftMs > 0 ? "delay " + B.name + " " + shiftMs.toFixed(1) + " ms" : "move " + B.name + " " + (-shiftMs).toFixed(1) + " ms earlier"));
                 P.phase.verdict = quiet ? "ok" : verdict(ad, 60, 120);
+                // levels for the PHASE picture (1.3.0): each track's own note, fitted over 40 ms either side of the handover
+                var sa = fit2(wa, waveSR, pa.f, t0 - hw, t0, t0), sb = fit2(wb, waveSR, pb.f, t0, t0 + hw, t0);
+                if (sa && sb) P.phase.fit = { a: sa.a1, b: sb.a1 };
                 // the same move at the 2nd harmonics (Low band)
                 var fA = fit2(la, waveSR, pa.f, t0 - hw, t0, t0), fB = fit2(lb, waveSR, pb.f, t0, t0 + hw, t0);
                 if (fA && fB) {
                     var rA = db(fA.a2 * fA.a2 / (fA.a1 * fA.a1)), rB = db(fB.a2 * fB.a2 / (fB.a1 * fB.a1));
-                    if (rA < H2_MIN_DB || rB < H2_MIN_DB) P.phase.h2 = { weak: rA < rB ? A.name : B.name, weakDb: Math.min(rA, rB) };
+                    // a 2nd harmonic counts only above -24 dB and clearly above the decay residue (1.3.0)
+                    var resA = h2Residue(la, waveSR, pa.f, t0 - hw, t0, t0, fA.p1), resB = h2Residue(lb, waveSR, pb.f, t0, t0 + hw, t0, fB.p1);
+                    var mA = rA - Math.max(H2_MIN_DB, resA + H2_RESIDUE_DB), mB = rB - Math.max(H2_MIN_DB, resB + H2_RESIDUE_DB);
+                    if (mA < 0 || mB < 0) {
+                        var wA = mA < mB;
+                        P.phase.h2 = { weak: wA ? A.name : B.name, weakDb: wA ? rA : rB, residue: (wA ? rA >= H2_MIN_DB : rB >= H2_MIN_DB) };
+                    }
                     else {
                         var d2 = wrapPi(fB.p2 - fA.p2), after = act === "flip" ? wrapPi(d2 + Math.PI) : (act === "shift" ? wrapPi(d2 - 2 * Math.PI * 2 * pb.f * shiftMs / 1000) : d2);
                         var b2 = Math.abs(d2) * 180 / Math.PI, a2 = Math.abs(after) * 180 / Math.PI;
@@ -957,6 +983,7 @@ var SpektraGroup = (function () {
                         var pA2 = lowIsA ? gA.p2 : gA.p1, pB2 = lowIsA ? gB.p1 : gB.p2;
                         var dO = wrapPi(pB2 - pA2), dg = dO * 180 / Math.PI, sh = dO / (2 * Math.PI * fh) * 1000;
                         P.phase.deg = dg; P.phase.shiftMs = sh; P.phase.delayMs = sh; P.phase.freq = fh;
+                        P.phase.fit = { a: lowIsA ? gA.a2 : gA.a1, b: lowIsA ? gB.a1 : gB.a2 };   // both at the shared frequency (Low band)
                         var adO = Math.abs(dg);
                         P.phase.fix = (adO <= 60 ? "in phase" : (adO >= 135 ? "flip polarity of " + B.name : (sh > 0 ? "delay " + B.name + " " + sh.toFixed(1) + " ms" : "move " + B.name + " " + (-sh).toFixed(1) + " ms earlier"))) +
                                       " (at " + Math.round(fh) + " Hz, " + lowName + "'s 2nd harmonic)";
@@ -1096,6 +1123,15 @@ var SpektraGroup = (function () {
         if (res.headroom) v["headroom|group"] = { value: res.headroom.estDb, unit: "dBFS" };
         return v;
     }
+    // A time shift that lines up the compare with the lead (1.3.0): Align Delay (Max for Live) before Spektra
+    // first. It only delays, so "earlier" delays the lead instead (guide 6.1); Track Delay can go either way.
+    var SHIFT_NOTE = "Put Align Delay before Spektra so Spektra hears the shift; Spektra may not see Track Delay. One delay lines up one frequency.";
+    var PUMP_PHASE_NOTE = "If Spektra Pump (Band Sub or Low) is on this track, its crossover already turns the phase, even at 0 dB ducking: measure with Pump in place.";
+    function shiftFix(an, bn, ms, full) {
+        var x = Math.abs(ms).toFixed(1);
+        if (ms >= 0) return full ? "Align Delay on " + bn + ", before Spektra: +" + x + " ms (or " + bn + "'s Track Delay +" + x + " ms)" : "Align Delay on " + bn + " +" + x + " ms";
+        return full ? "Align Delay on " + an + ", before Spektra: +" + x + " ms, so " + bn + " comes " + x + " ms earlier (or " + bn + "'s Track Delay \u2212" + x + " ms)" : "Align Delay on " + an + " +" + x + " ms (" + bn + " earlier)";
+    }
     // Problems in the group, worst first: each with the measured value, the target and one fix with a
     // stock Live device and a setting (site/guide/kick-bass.html section 9). Nothing is listed when the
     // reading isn't reliable: a silent track, a waveform that varies from beat to beat, advice withheld.
@@ -1141,10 +1177,15 @@ var SpektraGroup = (function () {
             else chk("wave", pairKey, true, !layers || P.wave.verdict === "ok");
             if (P.handover && P.handover.verdict !== "ok" && !layers) {
                 var g = overlapPeakGain(A.m, B.m);
+                // Shape the lead, not the compare (guide 7.1). Ducking the compare only helps for notes that start under
+                // the lead's hit: Pump's presets are back to 0 dB at 25 % of the beat, where a rolling bass starts (1.3.0).
+                var startPct = P.onsetMs !== null && res.beatMs ? 100 * (P.onsetMs - (P.leadOnsetMs || 0)) / res.beatMs : 0, late = startPct >= 23 && !(P.compareUnderHitDb > -12);     // onsets read ~0-3 % late
+                var peakNote = g > 0.5 ? "The overlap also adds about " + f1(g) + " dB of peak: a shorter tail gives that back." : "The overlap adds no peak here (" + an + "'s own hit is the loudest moment): fixing it is for clarity, not headroom.";
                 add("overlap", pairKey, P.handover.verdict, P.handover.overlapMs / 5, "Overlap " + pairKey, Math.round(P.handover.overlapMs) + " ms", "\u2264 5 ms",
-                    "Shorten " + an + "'s decay (DS Kick Decay, Operator amp Decay), or Spektra Pump on " + bn + ": Follow \u2192 " + an + ", Psy roll",
-                    g > 0.5 ? "The overlap also adds about " + f1(g) + " dB of peak: a shorter tail gives that back." : "The overlap adds no peak here (" + an + "'s own hit is the loudest moment): fixing it is for clarity, not headroom.",
-                    "Shorten " + an + "'s decay, or Pump on " + bn + " (Psy roll)");
+                    late ? "Shorten " + an + "'s decay (DS Kick Decay, Operator amp Decay), or a Gate on " + an + " (Threshold about 12 dB under its peak, Release ~10 ms), or Shaper \u2192 Utility Gain on " + an :
+                        "Shorten " + an + "'s decay (DS Kick Decay, Operator amp Decay), or a Gate on " + an + "; for " + bn + "'s notes under the hit, Spektra Pump on " + bn + ": Follow \u2192 " + an + ", Psy roll (its Sub/Low crossover turns " + bn + "'s phase: recheck Handover phase)",
+                    (late ? "Ducking " + bn + " doesn't help here: it starts at " + Math.round(startPct) + " % of the beat, where Pump's curves are back to 0 dB. " : "") + peakNote,
+                    late ? "Shorten " + an + "'s decay, or Gate on " + an : "Shorten " + an + "'s decay, Gate on " + an + ", or Pump on " + bn);
             }
             if (P.tuning && P.tuning.verdict !== "ok" && !varies) {
                 var c = Math.abs(P.tuning.centsApart), fB = P.pitchB;
@@ -1156,19 +1197,19 @@ var SpektraGroup = (function () {
             if (ph && ph.deg !== null && !ph.withheld && !ph.quiet && ph.verdict !== "ok" && !varies && !layers) {
                 var ad = Math.abs(ph.deg), flip = /^flip/.test(ph.fix);
                 add("phase", pairKey, ph.verdict, ad / 60, "Handover phase " + pairKey, Math.round(ad) + "\u00b0", "\u2264 60\u00b0",
-                    flip ? "Utility on " + bn + ": Phase \u00d8 L and \u00d8 R on" :
-                        "Track Delay on " + bn + ": " + (ph.shiftMs < 0 ? "\u2212" : "+") + Math.abs(ph.shiftMs).toFixed(1) + " ms (" + (ph.shiftMs < 0 ? "earlier" : "later") + "), or the synth's oscillator Phase with retrigger on",
-                    P.sum && P.sum.handoverDb !== undefined && P.sum.handoverDb !== null ? "Sum vs parts at the handover: " + (P.sum.handoverDb >= 0 ? "+" : "\u2212") + f1(Math.abs(P.sum.handoverDb)) + " dB." : null,
-                    flip ? "Utility on " + bn + ": Phase \u00d8 L+R" : "Track Delay on " + bn + " " + (ph.shiftMs < 0 ? "\u2212" : "+") + Math.abs(ph.shiftMs).toFixed(1) + " ms (" + (ph.shiftMs < 0 ? "earlier" : "later") + ")");
+                    flip ? "Utility on " + bn + ": Phase \u00d8 L and \u00d8 R on" : shiftFix(an, bn, ph.shiftMs, true) + ", or the synth's oscillator Phase with retrigger on",
+                    [P.sum && P.sum.handoverDb !== undefined && P.sum.handoverDb !== null ? "Sum vs parts at the handover: " + (P.sum.handoverDb >= 0 ? "+" : "\u2212") + f1(Math.abs(P.sum.handoverDb)) + " dB." : null,
+                     flip ? null : SHIFT_NOTE, PUMP_PHASE_NOTE].filter(Boolean).join(" "),
+                    flip ? "Utility on " + bn + ": Phase \u00d8 L+R" : shiftFix(an, bn, ph.shiftMs, false));
             }
             var W = P.wave;
             if (W && layers && W.verdict !== "ok") {                  // only layers of one sound share a waveform
                 var flipW = W.r < 0, m = /delay (lead|compare) ([\d.]+) ms/.exec(W.fix || "");
                 add("wave", pairKey, W.verdict, Math.abs(W.r), "Layers " + pairKey + (flipW ? ": opposite polarity" : ": out of time"), "wave r " + W.r.toFixed(2) + (m ? ", " + m[2] + " ms apart" : ""), "near +1, lag 0",
-                    (flipW ? "Utility on " + bn + ": Phase \u00d8 L and \u00d8 R on" : "") + (flipW && m ? "; then " : "") + (m ? "Track Delay on " + (m[1] === "lead" ? an : bn) + ": +" + m[2] + " ms (or Align Delay in Samples)" : ""),
+                    (flipW ? "Utility on " + bn + ": Phase \u00d8 L and \u00d8 R on" : "") + (flipW && m ? "; then " : "") + (m ? "Align Delay on " + (m[1] === "lead" ? an : bn) + ", before Spektra: +" + m[2] + " ms (or its Track Delay +" + m[2] + " ms)" : ""),
                     flipW ? "Flipping brings back the sub they cancel; turn the layers back down to the old loudness before reading the peak." :
                         "Aligning is for the sound; turn the layers back down and read the peak, aligned transients can peak higher.",
-                    flipW ? "Utility on " + bn + ": Phase \u00d8 L+R" : (m ? "Track Delay on " + (m[1] === "lead" ? an : bn) + " +" + m[2] + " ms" : "align the layers"));
+                    flipW ? "Utility on " + bn + ": Phase \u00d8 L+R" : (m ? "Align Delay on " + (m[1] === "lead" ? an : bn) + " +" + m[2] + " ms" : "align the layers"));
             }
             var C = P.clash;
             var hasOverlap = out.some(function (x) { return x.kind === "overlap"; });   // the overlap card covers its clash
@@ -2180,7 +2221,7 @@ function writeSummary(now, force) {
 }
 function bang() { redraw(); }
 
-// Something shown changed (message, click, hover): draw soon, if this view is shown at all.
+// Something shown changed (message, click): draw soon, if this view is shown at all. Hover goes through the tick.
 function redraw() { if (!gate) return; gate.dirty = true; gate.tick(Date.now(), viewShown(), true); }
 
 // ------------------------------------------------------------------ animation
@@ -2223,7 +2264,7 @@ function viewShown() {
 var idle = { frames: 0, sig: 0, idx: -1, L: new Float32Array(2048), R: new Float32Array(2048) };
 var SILENT = 1e-6;                                       // -120 dBFS
 function idleNow() {
-    if (idle.frames < 2 || hover) return false;
+    if (idle.frames < 2) return false;
     if (!ringBuf || !metaBuf) return true;
     var idx; try { idx = readIndex(); } catch (e) { return false; }
     var n = idle.idx < 0 ? 2048 : (idx - idle.idx + RING) % RING;
@@ -2629,6 +2670,7 @@ function frameSig(Lo) {
     var lo = cfg.floor - 40;                             // below anything the slope can lift into view
     if (eng && eng.hasData) for (i = 0; i < NPTS; i++) { add(Math.max(lo, eng.dbRaw[i]) * 2); add(Math.max(lo, eng.peakRaw[i]) * 2); }
     if (eng) { var m = eng.meters; for (i = 0; i < 2; i++) { add(Math.max(METER_MIN_DB, amp2db(m.pk[i])) * 5); add(Math.max(METER_MIN_DB, amp2db(m.hold[i])) * 5); add(Math.max(METER_MIN_DB, lin2db(m.ms[i])) * 5); add(m.clip[i]); } add(m.corr * 100); add(eng.frozen ? 1 : 0); }
+    add(hover ? hover.x * 2 : -7); add(hover ? hover.y * 2 : -7);
     add(W0(Lo)); add(cfg.floor); add(cfg.slope * 10); add(cfg.chan); add(cfg.fftIndex); add(cfg.avgIndex); add(cfg.smoothIndex);
     return h;
 }
@@ -2897,15 +2939,17 @@ function drawReadout(r, Lo) {
 }
 
 // ------------------------------------------------------------------ mouse
-function onidle(x, y) { if (!hover || hover.x !== x || hover.y !== y) { hover = { x: x, y: y }; redraw(); } }
-function onidleout() { if (hover) { hover = null; redraw(); } }
+// Mouse movement only marks the view dirty: the draw Task's next tick (<= 33 ms) asks for the redraw.
+// (1.1.2 to 1.2.3 asked Max for one on every mouse event; 1.0.x to 1.1.1 drew hover on the tick, as now.)
+function onidle(x, y) { if (!hover || hover.x !== x || hover.y !== y) { hover = { x: x, y: y }; if (gate) gate.dirty = true; } }
+function onidleout() { if (hover) { hover = null; if (gate) gate.dirty = true; } }
 // alt-click: one stats line per view of this device (Spec, Grp, windows), for checking redraw load
 function onclick(x, y, but, cmd, shift, capslock, option) {
     if (option) { outlet(0, "stats"); return; }           // the device's buses bring it back to every view, this one included
     resetpeak();
     outlet(0, "resetpeak");
 }
-function ondrag(x, y) { hover = { x: x, y: y }; redraw(); }
+function ondrag(x, y) { hover = { x: x, y: y }; if (gate) gate.dirty = true; }
 
 // Exposed for Node unit tests (module is undefined inside Max).
 if (typeof module !== "undefined" && module.exports) {
@@ -3025,15 +3069,16 @@ WindowFit.prototype.shown = function (shown, now) {
  *   header      LEAD ‹name›  COMPARE ‹name›  BAND Sub|Low|Full  ⇄   (click to change)
  *   left        Groove Lens (lead + compare overlaid, every other member as a lane)
  *               Clash (lead vs compare spectra, both-sounding overlap, EQ suggestion)
- *               Waveforms (coherent beat waveforms, cross-correlation lag/polarity)
- *   right       Pair card · Correlation matrix (click a cell to pick a pair) · Mono < 120 Hz
+ *               Waveforms: WAVE (pair + sum on one scale), PHASE (fitted sines), PITCH; enlarge (1.3.0)
+ *   right       What to fix / Pair card · Correlation matrix (click a cell to pick a pair) · Mono < 120 Hz
  *   bottom      Sections (last 32 bars per member)
+ *   VIEWS (1.3.0) switches cards on/off (layoutCards); saved as the 4th value of the stored selection.
  * Compact layout (device strip): this track vs the group's lead (or vs compare when
  * this track is the lead), plus verdict chips.
  *
  * Data: groupSource() -> { members:[{id,name,color,pub}], group, key, self, sel:{lead,compare,band}, setSel(sel) }
  * (device: SpektraStore + Dict/Buffer; mockup: injected). Pair selection is by track name.
- * Parameter (blob): getvalueof/setvalueof store the selection with the Set.
+ * Parameter (blob): getvalueof/setvalueof store the selection and the hidden cards with the Set.
  */
 autowatch = 0;
 var gself = this;
@@ -3095,6 +3140,7 @@ function stats() {
 // what the view shows, as a string: a change means a redraw
 function viewSig() {
     var r = (src && src.roster) || [], parts = [aSerial, src ? src.group : "-", waitingCount(), staleCount(), allStopped() ? 1 : 0, view.waves, view.clash, view.pair,
+        view.enlarge ? 1 : 0, hiddenCards().join("."), viewsOpen ? 1 : 0,
         fixSnap ? Math.floor((Date.now() - fixSnap.t) / 1000) : -1];
     for (var i = 0; i < r.length; i++) parts.push(r[i].id + ":" + r[i].state + ":" + (r[i].beats > 0 ? 1 : 0) + ":" + (r[i].stale ? 1 : 0));
     return parts.join("|");
@@ -3107,12 +3153,60 @@ function checkTheme(now) {
 }
 
 // ------------------------------------------------------------ parameter (blob) persistence
-function getvalueof() { var s = selLocal || {}; return [s.lead || "-", s.compare || "-", s.band || "sub"]; }
+// [lead, compare, band, cards]; cards = "hide:clash.mono" or "hide:none" (1.3.0). A Set saved before
+// 1.3.0 has three values and loads with every card on; a card added later is on unless listed.
+function getvalueof() { var s = selLocal || {}, h = hiddenCards(); return [s.lead || "-", s.compare || "-", s.band || "sub", "hide:" + (h.length ? h.join(".") : "none")]; }
 function setvalueof() {
     var a = Array.prototype.slice.call(arguments);
     selLocal = { lead: a[0] === "-" ? null : String(a[0]), compare: a[1] === "-" ? null : String(a[1]), band: BANDS.indexOf(String(a[2])) >= 0 ? String(a[2]) : "sub" };
+    cardsOn = a.length > 3 ? parseCards(a[3]) : allCards();
+    if (!cardsOn.waves) view.enlarge = 0;
     dirty = true;
 }
+
+// ------------------------------------------------------------ cards (1.3.0): which cards the Group window shows
+// col: L left, R right, B bottom row. w: share of its column's height. min: below this height (px)
+// the card can't be read and is folded to its title bar (COLLAPSE_ORDER says which folds first).
+var CARDS = [
+    { id: "groove", name: "Groove Lens", col: "L", w: 0.40, min: 90 },
+    { id: "clash", name: "Clash", col: "L", w: 0.26, min: 80 },
+    { id: "waves", name: "Waveforms", col: "L", w: 0.34, min: 110 },
+    { id: "fix", name: "What to fix / Pair", col: "R", w: 0.48, min: 130 },
+    { id: "matrix", name: "Correlation matrix", col: "R", w: 0.30, min: 80 },
+    { id: "mono", name: "Mono below 120 Hz", col: "R", w: 0.22, min: 54 },
+    { id: "sections", name: "Sections", col: "B", w: 1, min: 64 }];
+var COLLAPSE_ORDER = ["sections", "mono", "clash", "matrix", "groove", "waves", "fix"];
+var PRESETS = [["Kick + bass", ["groove", "waves", "fix"]], ["Mix check", ["clash", "matrix", "mono", "sections"]]];
+function allCards() { var o = {}; CARDS.forEach(function (c) { o[c.id] = 1; }); return o; }
+function cardById(id) { for (var i = 0; i < CARDS.length; i++) if (CARDS[i].id === id) return CARDS[i]; return null; }
+var cardsOn = allCards(), viewsOpen = false;
+function hiddenCards() { return CARDS.filter(function (c) { return !cardsOn[c.id]; }).map(function (c) { return c.id; }); }
+function cardsCount(on) { var n = 0; CARDS.forEach(function (c) { if (on[c.id]) n++; }); return n; }
+function parseCards(v) {
+    var s = String(v), o = allCards();
+    if (s.indexOf("hide:") !== 0) return o;
+    s.slice(5).split(".").forEach(function (id) { if (o[id] !== undefined) o[id] = 0; });
+    return cardsCount(o) ? o : allCards();
+}
+// the last card can't be switched off: returns false and changes nothing
+function setCards(on) {
+    if (!cardsCount(on)) return false;
+    var o = {}; CARDS.forEach(function (c) { o[c.id] = on[c.id] ? 1 : 0; });
+    cardsOn = o;
+    if (!cardsOn.waves) view.enlarge = 0;
+    wake();
+    try { notifyclients(); } catch (e) { }
+    return true;
+}
+function toggleCard(id) { var o = {}; CARDS.forEach(function (c) { o[c.id] = cardsOn[c.id]; }); o[id] = o[id] ? 0 : 1; return setCards(o); }
+// message: "cards all" or "cards groove waves fix"
+function cards() {
+    var a = Array.prototype.slice.call(arguments), o = {};
+    if (!a.length || a[0] === "all") return setCards(allCards());
+    a.forEach(function (id) { o[String(id)] = 1; });
+    return setCards(o);
+}
+function views(v) { viewsOpen = v === undefined ? !viewsOpen : !!+v; wake(); }   // message: views 0/1
 function choose(sel) {
     selLocal = sel; selSeen = sel; dirty = true; aTime = 0; refreshedT = 0; lastCheck = 0; wake();
     if (src && src.setSel) src.setSel(sel);
@@ -3184,8 +3278,8 @@ function textLines(s, x, y, w, maxLines, lh) { var ls = wrapLines(s, w, maxLines
 // first candidate that fits, else the last one clipped
 function fitFirst(cands, w) { for (var i = 0; i < cands.length; i++) if (textW(cands[i]) <= w) return cands[i]; return clip(cands[cands.length - 1], w); }
 // Card tabs (not stored with the Set): Waveforms WAVE | PITCH, Clash SPECTRA | TIME-FREQ.
-var view = { waves: "wave", clash: "spectra", pair: "fix" };
-function tab(key, v) { if (view[key] !== undefined) { view[key] = String(v); wake(); } }   // message: tab waves pitch
+var view = { waves: "wave", clash: "spectra", pair: "fix", enlarge: 0 };
+function tab(key, v) { if (view[key] !== undefined) { view[key] = key === "enlarge" ? (+v ? 1 : 0) : String(v); wake(); } }   // message: tab waves pitch
 function tabs(r0, key, list, rightPad) {
     font(true, 8.5);
     var x = r0.x + r0.w - rightPad, i;
@@ -3212,8 +3306,10 @@ var TIP = {
     tf: "Constant-Q time\u2013frequency picture of each track's averaged Low-band beat (4 cycles per band, so a low note is smeared over ~90 ms and ~4 semitones). Lines: the measured pitch curves."
 };
 function tip(x, y, w, h, s) { if (s) tips.push({ x: x, y: y, w: w, h: h, s: s }); }
-function onidle(x, y) { if (!hoverAt || hoverAt.x !== x || hoverAt.y !== y) { var had = tipAt(hoverAt), now = tipAt({ x: x, y: y }); hoverAt = { x: x, y: y }; if (had || now) wake(); } }
-function onidleout() { if (hoverAt) { var had = tipAt(hoverAt); hoverAt = null; if (had) wake(); } }
+// Mouse movement only marks the view dirty; the Task's next tick (<= 33 ms) requests the redraw (1.3.0:
+// 1.1.2 to 1.2.3 asked Max for a redraw on every mouse event)
+function onidle(x, y) { if (!hoverAt || hoverAt.x !== x || hoverAt.y !== y) { var had = tipAt(hoverAt), now = tipAt({ x: x, y: y }); hoverAt = { x: x, y: y }; if (had || now) gate.dirty = true; } }
+function onidleout() { if (hoverAt) { var had = tipAt(hoverAt); hoverAt = null; if (had) gate.dirty = true; } }
 function tipAt(p) { if (!p) return null; for (var i = tips.length - 1; i >= 0; i--) { var t = tips[i]; if (p.x >= t.x && p.x <= t.x + t.w && p.y >= t.y && p.y <= t.y + t.h) return t; } return null; }
 function drawTip(W, H) {
     if (!hoverAt) return;
@@ -3244,9 +3340,10 @@ function chip(x, y, s, v, size, alignRight) {
     rgba(pal.v[v], 1); text(s, x + size * 0.55, y + h - 4);
     return w;
 }
-function panel(r, title, v) {
+// reserve: width kept free at the right of the title row (tabs, buttons): the title is clipped to fit
+function panel(r, title, v, reserve) {
     rgba(pal.panel); mgraphics.rectangle_rounded(r.x, r.y, r.w, r.h, 8, 8); mgraphics.fill();
-    font(true, 10); rgba(pal.label); text(title, r.x + 9, r.y + 15);
+    font(true, 10); rgba(pal.label); text(reserve ? clip(title, r.w - 18 - reserve) : title, r.x + 9, r.y + 15);
     if (v) chip(r.x + r.w - 8, r.y + 4, vlabel(v), v, 8.5, true);
     return { x: r.x + 9, y: r.y + 24, w: r.w - 18, h: r.h - 32 };
 }
@@ -3298,8 +3395,10 @@ function refresh(now) {
         var prev = A && A.band === opts.band ? A : null, was = null;
         if (prev) { was = {}; prev.members.forEach(function (R) { was[R.id] = R.active; }); }
         opts.wasActive = was;
-        var t0 = Date.now();
+        var t0 = Date.now(), old = A;
         A = SpektraGroup.analyse(src.members, opts);
+        var lp = srcPub(A.lead); A.leadBeats = lp ? lp.beats : 0;
+        settleOf(old, A);
         aEvery = Math.max(ANALYSE_MS, 10 * (Date.now() - t0));
         if (prev && o === aOpts) smoothMatrix(prev, A);
         syncPairR(A);
@@ -3422,33 +3521,128 @@ function drawWaiting(W, H) {
     for (i = 0; i < steps.length; i++) { text(clip(steps[i], W - 2 * x), x, y); y += lh; }
 }
 
+// Card layout (1.3.0): the cards that are on share the area below the header with no gaps: left
+// column (Groove, Clash, Waveforms), right column (What to fix / Pair, matrix, Mono), Sections along
+// the bottom. A column with nothing in it gives its width to the other; with Sections off the
+// columns take the full height. Enlarged Waveforms takes the whole left column (Groove and Clash
+// stay on, not drawn). Cards that would be too small to read fold to a title bar, in COLLAPSE_ORDER,
+// until the rest fit; at least one card per column stays open. Pure: rects only, no drawing.
+var PAD = 8, HEAD = 56, TB = 22;
+function layoutCards(W, H, on, enl) {
+    var pad = PAD, area = { x: pad, y: HEAD + 2, w: W - 2 * pad, h: H - HEAD - 2 - pad };
+    var ids = CARDS.filter(function (c) { return on[c.id]; }).map(function (c) { return c.id; });
+    if (!ids.length) ids = ["waves"];
+    enl = !!+enl && ids.indexOf("waves") >= 0;
+    var inCol = function (col) {
+        return CARDS.filter(function (c) { return c.col === col && ids.indexOf(c.id) >= 0 && (!enl || col !== "L" || c.id === "waves"); }).map(function (c) { return c.id; });
+    };
+    var L = inCol("L"), R = inCol("R"), bottom = ids.indexOf("sections") >= 0, cols = [L, R].filter(function (c) { return c.length; });
+    var folded = {}, rects = {}, order = [];
+    var wl = cols.length === 2 ? Math.round((area.w - pad) * 0.6) : area.w;
+    var place = function () {
+        rects = {}; order = [];
+        var hs = !bottom ? 0 : (!cols.length ? area.h : (folded.sections ? TB : Math.max(cardById("sections").min, Math.round(area.h * 0.2))));
+        var ht = area.h - (bottom && cols.length ? hs + pad : 0), bad = [];
+        cols.forEach(function (ids, ci) {
+            var x = ci === 0 ? area.x : area.x + wl + pad, w = ci === 0 ? wl : area.w - wl - pad;
+            var open = ids.filter(function (id) { return !folded[id]; }), sw = 0;
+            open.forEach(function (id) { sw += cardById(id).w; });
+            var space = ht - pad * (ids.length - 1) - TB * (ids.length - open.length), start = area.y;
+            ids.forEach(function (id, k) {
+                var h = folded[id] ? TB : space * cardById(id).w / sw;
+                if (k === ids.length - 1) h = area.y + ht - start;            // the last card ends exactly at the column's bottom
+                var y = Math.round(start), y1 = Math.round(start + h);
+                rects[id] = { x: x, y: y, w: w, h: y1 - y, folded: !!folded[id] }; order.push(id);
+                if (!folded[id] && h < cardById(id).min && open.length > 1) bad.push(id);
+                start += h + pad;
+            });
+        });
+        if (bottom) {
+            rects.sections = { x: area.x, y: area.y + area.h - hs, w: area.w, h: hs, folded: !!folded.sections && cols.length > 0 }; order.push("sections");
+            if (!cols.length && hs < cardById("sections").min) rects.sections.small = true;
+        }
+        return bad;
+    };
+    for (var guardN = 0; guardN < CARDS.length; guardN++) {
+        var bad = place();
+        if (!bad.length) break;
+        // fold the first card in COLLAPSE_ORDER that is open and either Sections or in a column with a card too small
+        var badCols = {}; bad.forEach(function (id) { badCols[cardById(id).col] = 1; });
+        var pick = null;
+        for (var i = 0; i < COLLAPSE_ORDER.length && !pick; i++) {
+            var id = COLLAPSE_ORDER[i];
+            if (!rects[id] || folded[id]) continue;
+            if (id === "sections" && bottom && cols.length) pick = id;
+            else if (badCols[cardById(id).col] && (cardById(id).col === "L" ? L : R).filter(function (x) { return !folded[x]; }).length > 1) pick = id;
+        }
+        if (!pick) break;
+        folded[pick] = 1;
+    }
+    return { W: W, H: H, area: area, pad: pad, rects: rects, order: order, enlarged: enl };
+}
+var lastLayout = null, drawnCards = [], chipLog = [];
 function drawBig(W, H) {
-    var pad = 8, head = 56;
     guard(drawHeader, W);
-    var y0 = head + 2, avail = H - y0 - pad;
-    var hs = Math.max(90, Math.round(avail * 0.2)), ht = avail - hs - pad;
-    var wl = Math.round((W - 3 * pad) * 0.6), wr = W - 3 * pad - wl, xr = pad * 2 + wl;
-    var hg = Math.round(ht * 0.48), hc = Math.round(ht * 0.27);
-    guard(drawGroove, { x: pad, y: y0, w: wl, h: hg }, true);
-    guard(drawClash, { x: pad, y: y0 + hg + pad, w: wl, h: hc - pad });
-    guard(drawWaves, { x: pad, y: y0 + hg + hc + pad, w: wl, h: ht - hg - hc - pad });
-    var h1 = Math.round(ht * 0.38), h2 = Math.round(ht * 0.31);
-    guard(drawPair, { x: xr, y: y0, w: wr, h: h1 });
-    guard(drawMatrix, { x: xr, y: y0 + h1 + pad, w: wr, h: h2 });
-    guard(drawMono, { x: xr, y: y0 + h1 + h2 + 2 * pad, w: wr, h: ht - h1 - h2 - 2 * pad });
-    guard(drawSections, { x: pad, y: y0 + ht + pad, w: W - 2 * pad, h: hs });
+    var Lc = layoutCards(W, H, cardsOn, view.enlarge);
+    lastLayout = Lc; drawnCards = [];
+    var fns = { groove: function (r) { drawGroove(r, true); }, clash: drawClash, waves: drawWaves, fix: drawPair, matrix: drawMatrix, mono: drawMono, sections: drawSections };
+    Lc.order.forEach(function (id) {
+        var r = Lc.rects[id];
+        drawnCards.push(id + (r.folded ? ":folded" : ""));
+        if (r.folded) guard(drawFolded, r, id); else guard(fns[id], r);
+    });
+    guard(drawViews, W, H);
+}
+// a card too small to read at this window size: its title bar only
+function drawFolded(r, id) {
+    rgba(pal.panel); mgraphics.rectangle_rounded(r.x, r.y, r.w, r.h, 8, 8); mgraphics.fill();
+    font(true, 10); rgba(pal.label); var t = cardById(id).name.toUpperCase(), tw = textW(t);
+    text(t, r.x + 9, r.y + 15);
+    font(false, 9); rgba(pal.v.na);
+    text(clip("too small at this window size: make the window bigger, or hide cards with VIEWS", r.w - tw - 30), r.x + 9 + tw + 12, r.y + 15);
+    tip(r.x, r.y, r.w, r.h, cardById(id).name + " is folded because it would be too small to read. Make the window taller, or hide other cards (VIEWS, top right). Its checks still run: What to fix and the header chips include them.");
+}
+// VIEWS list: one row per card, presets, reset. Drawn over the cards; a click outside closes it.
+function drawViews(W, H) {
+    if (!viewsOpen) return;
+    var pw = 292, rh = 19, x = W - 10 - pw, y = 54, n = CARDS.length, ph = 28 + n * rh + 10 + 22 + 10 + 26;
+    hit(0, 0, W, H, function () { viewsOpen = false; });
+    hit(x, y, pw, ph, function () { });
+    rgba(pal.bgBot, 1); mgraphics.rectangle_rounded(x, y, pw, ph, 8, 8); mgraphics.fill();
+    rgba(pal.accent, 0.7); mgraphics.set_line_width(1); mgraphics.rectangle_rounded(x + 0.5, y + 0.5, pw - 1, ph - 1, 8, 8); mgraphics.stroke();
+    font(true, 10); rgba(pal.label); text("SHOW CARDS", x + 12, y + 18);
+    font(false, 9); var sv = "saved with the Live Set"; text(sv, x + pw - 12 - textW(sv), y + 18);
+    var nOn = cardsCount(cardsOn), yy = y + 28;
+    CARDS.forEach(function (c) {
+        var on = !!cardsOn[c.id], locked = on && nOn === 1, behind = view.enlarge && cardsOn.waves && (c.id === "groove" || c.id === "clash");
+        rgba(pal.text, 0.5); mgraphics.set_line_width(1); mgraphics.rectangle_rounded(x + 12.5, yy + 3.5, 11, 11, 3, 3); mgraphics.stroke();
+        if (on) { rgba(locked ? pal.v.na : pal.accent); mgraphics.rectangle_rounded(x + 14.5, yy + 5.5, 7, 7, 2, 2); mgraphics.fill(); }
+        font(true, 10); rgba(on ? pal.text : pal.label); text(c.name, x + 32, yy + 13);
+        var note = locked ? "last card: stays on" : (behind ? "behind enlarged Waveforms" : "");
+        if (note) { font(false, 8.5); rgba(pal.v.na); text(note, x + pw - 12 - textW(note), yy + 13); }
+        if (!locked) hit(x + 6, yy, pw - 12, rh, function () { toggleCard(c.id); });
+        else tip(x + 6, yy, pw - 12, rh, "At least one card stays on. Switch another card on first.");
+        yy += rh;
+    });
+    yy += 10;
+    var bx = x + 12;
+    PRESETS.concat([["Reset (all on)", null]]).forEach(function (p) {
+        font(true, 9.5); var bw = textW(p[0]) + 14;
+        rgba(pal.accent, 0.16); mgraphics.rectangle_rounded(bx, yy, bw, 20, 5, 5); mgraphics.fill();
+        rgba(pal.accent); text(p[0], bx + 7, yy + 14);
+        hit(bx, yy, bw, 20, function () { if (p[1]) cards.apply(null, p[1]); else cards("all"); });
+        if (p[1]) tip(bx, yy, bw, 20, p[0] + ": " + p[1].map(function (id) { return cardById(id).name; }).join(", "));
+        bx += bw + 6;
+    });
+    yy += 22 + 10;
+    font(false, 8.5); rgba(pal.label);
+    textLines("Hidden cards aren't drawn, but their checks still run: What to fix and the header chips report them.", x + 12, yy + 2, pw - 24, 2, 11);
 }
 
 function drawHeader(W) {
     font(true, 13); rgba(pal.accent); text("SPEKTRA GROUPS", 10, 20);
     var x = 10 + textW("SPEKTRA GROUPS") + 10;
     font(true, 11); rgba(pal.text); text(src.group || "", x, 20); x += textW(src.group || "") + 14;
-    font(false, 11); rgba(pal.label);
-    var bars = A.bars.length ? A.bars[A.bars.length - 1].bar + 1 : 0;
-    var pending = waitingCount(), stale = staleCount();
-    text((60000 / A.beatMs).toFixed(1) + " BPM  \u00b7  Key " + (A.key >= 0 ? KEY_NAMES[A.key] : "\u2014") + "  \u00b7  16th " +
-        (A.beatMs / 4).toFixed(0) + " ms  \u00b7  " + A.members.length + (A.members.length === 1 ? " track (add another to compare)" : " tracks") +
-        (pending > 0 ? "  \u00b7  " + pending + " waiting" : "") + (stale > 0 ? "  \u00b7  " + stale + " not updating" : "") + "  \u00b7  song bar " + bars + (allStopped() ? "  \u00b7  stopped: holding the last analysis" : ""), x, 20);
     // verdict chips
     var P = A.pair, cx = W - 10, items = [];
     if (A.mono) items.push(["MONO " + (A.mono.name ? clipName(A.mono.name, 10).toUpperCase() : "OK"), A.mono.verdict]);
@@ -3456,7 +3650,14 @@ function drawHeader(W) {
     if (P && P.phase) items.push(["PHASE " + (P.phase.deg === null ? "n/a" : Math.round(Math.abs(P.phase.deg)) + "\u00b0"), phaseV(P.phase)]);
     if (P && P.tuning) items.push([tuneJudged() ? "TUNE" : "TUNE n/a", tuneV(P)]);
     if (P && P.handover) items.push(["OVERLAP " + P.handover.overlapMs.toFixed(0) + " ms", P.handover.verdict]);
+    chipLog = items.map(function (it) { return it[0] + ":" + it[1]; });
     for (var i = 0; i < items.length; i++) cx -= chip(cx, 7, items[i][0], items[i][1], 9, true) + 6;
+    font(false, 11); rgba(pal.label);
+    var bars = A.bars.length ? A.bars[A.bars.length - 1].bar + 1 : 0;
+    var pending = waitingCount(), stale = staleCount();
+    text(clip((60000 / A.beatMs).toFixed(1) + " BPM  \u00b7  Key " + (A.key >= 0 ? KEY_NAMES[A.key] : "\u2014") + "  \u00b7  16th " +
+        (A.beatMs / 4).toFixed(0) + " ms  \u00b7  " + A.members.length + (A.members.length === 1 ? " track (add another to compare)" : " tracks") +
+        (pending > 0 ? "  \u00b7  " + pending + " waiting" : "") + (stale > 0 ? "  \u00b7  " + stale + " not updating" : "") + "  \u00b7  song bar " + bars + (allStopped() ? "  \u00b7  stopped: holding the last analysis" : ""), cx - x - 12), x, 20);
     // selectors
     var y = 30, s = currentSel(), names = A.members.map(function (m) { return m.name; });
     var lead = member(A.lead), cmp = member(A.compare);
@@ -3480,8 +3681,15 @@ function drawHeader(W) {
             x += w + 4;
         })(BANDS[b]);
     }
+    // VIEWS: which cards are shown (right end of the selector row)
+    var nOn = cardsCount(cardsOn), vl = "VIEWS " + nOn + "/" + CARDS.length + (viewsOpen ? " \u25b4" : " \u25be");
+    font(true, 10); var vw = textW(vl) + 14, vx = W - 10 - vw;
+    rgba(viewsOpen ? pal.accent : pal.text, viewsOpen ? 0.9 : 0.08); mgraphics.rectangle_rounded(vx, y, vw, 20, 5, 5); mgraphics.fill();
+    rgba(viewsOpen ? pal.bgBot : pal.text, viewsOpen ? 1 : 0.85); text(vl, vx + 7, y + 14);
+    hit(vx, y, vw, 20, function () { viewsOpen = !viewsOpen; });
+    tip(vx, y, vw, 20, "Choose which cards this window shows (saved with the Set). Hidden cards still feed What to fix and these chips.");
     font(false, 9); rgba(pal.label);
-    text("click a name to step through tracks (shift = back) \u00b7 click a matrix cell to pick any pair", x + 10, y + 14);
+    text(clip("click a name to step through tracks (shift = back) \u00b7 click a matrix cell to pick any pair", vx - x - 22), x + 10, y + 14);
 }
 function nameOf(id) { var m = member(id); return m ? m.name : null; }
 function clipName(s, n) { return s.length > n ? s.slice(0, n - 1) + "\u2026" : s; }
@@ -3635,37 +3843,217 @@ function drawClash(r0) {
     }
 }
 
-// ---- waveforms + cross-correlation
-function drawWaves(r0) {
-    var P = A.pair, W = P && P.wave, pv = P && P.phase ? phaseV(P.phase) : null, wv = isLayer(W) ? W.verdict : null;
+// ---- waveforms (1.3.0): WAVE | PHASE | PITCH, plus enlarge
+//   WAVE   the pair's beat-averaged waveforms on ONE scale (real levels) and their sum; overlap shaded,
+//          stretches where the sum is smaller than the parts tinted. Enlarged: tail zoom, wave r against
+//          shift, one row per track.
+//   PHASE  two clean sines at the shared note, at the level and phase fitted at the handover, and their
+//          sum. Only when the analysis gives phase advice; otherwise the reason.
+//   PITCH  each track's pitch over time (1.1.0).
+// CAPTURE BEFORE also keeps the pair's picture: a faint ghost behind the live lines (same pair and band).
+// Everything below is computed once per analysis (wavePic / phasePic, cached by aSerial), not per paint.
+var WAVE_TABS = [["wave", "WAVE"], ["phase", "PHASE"], ["pitch", "PITCH"]];
+var SETTLE_D = 0.02;          // relative change of the pair's waves per beat that counts as "settling"
+function wavesVerdict(P) {
+    var W = P && P.wave, pv = P && P.phase ? phaseV(P.phase) : null, wv = isLayer(W) ? W.verdict : null;
     var v = P ? (pv && pv !== "na" ? pv : (wv || pv || (W ? "na" : null))) : null;
     if (pv && pv !== "na" && wv) v = ["ok", "warn", "bad"][Math.max(["ok", "warn", "bad"].indexOf(pv), ["ok", "warn", "bad"].indexOf(wv))];
-    if (view.waves === "pitch") { var rp = panel(r0, "PITCH OVER TIME \u00b7 LOW \u00b7 FROM THE LEAD'S HIT", tuneV(P)); tabs(r0, "waves", [["wave", "WAVE"], ["pitch", "PITCH"]], P && P.tuning ? 62 : 12); drawPitchView(rp); return; }
-    var r = panel(r0, "WAVEFORMS \u00b7 " + SpektraGroup.BAND_LABEL[A.band].toUpperCase() + " \u00b7 ONE BEAT FROM THE LEAD'S HIT", v);
-    tabs(r0, "waves", [["wave", "WAVE"], ["pitch", "PITCH"]], v ? 62 : 12);
-    if (!P || !P.waves) { font(false, 10); rgba(pal.label); text("Pick two tracks that are playing", r.x, r.y + 16); return; }
-    var wa = P.waves.a, wb = P.waves.b, n = wa.length;
-    var plot = { x: r.x, y: r.y, w: Math.round(r.w * 0.62), h: r.h - 10 };
-    // same window as PITCH / TIME-FREQ: one beat from just before the lead's hit (P.waves start at -10 % of the beat)
-    var vs = P.view ? P.view.startMs : -0.1 * A.beatMs, sh = Math.round((vs + 0.1 * A.beatMs) / A.beatMs * n);
-    var wx = function (ms) { return plot.x + plot.w * (ms - vs) / A.beatMs; };
-    hitTicks(P, vs, vs + A.beatMs, wx, plot.y, plot.y + plot.h, r.y + r.h);
-    var norm = function (a) { var m = 1e-9; for (var i = 0; i < a.length; i++) m = Math.max(m, Math.abs(a[i])); return m; };
-    var la = member(A.lead), cm = member(A.compare);
-    rgba(pal.grid); hline(plot.x, plot.x + plot.w, Math.round(plot.y + plot.h / 2) + 0.5);
-    var draw = function (a, col) {
-        var m = norm(a), step = Math.max(1, Math.floor(n / plot.w));
-        for (var i = 0; i < n; i += step) {
-            var x = plot.x + plot.w * i / n, y = plot.y + plot.h / 2 - a[((i + sh) % n + n) % n] / m * plot.h * 0.46;
-            if (i === 0) mgraphics.move_to(x, y); else mgraphics.line_to(x, y);
+    return v;
+}
+var VORD = { na: -1, ok: 0, warn: 1, bad: 2 };
+function overlapV(P) { return P && P.handover && P.handover.overlapMs > 0.5 && !isLayer(P.wave) ? P.handover.verdict : null; }
+// WAVE tab: phase / layers as before, plus the overlap it draws (1.3.0: one colour for the badge and the label)
+function waveTabVerdict(P) { var v = wavesVerdict(P), h = overlapV(P); return !h ? v : (!v || VORD[h] > VORD[v] ? h : v); }
+function tabsWidth(list) { font(true, 8.5); var w = 0; list.forEach(function (t) { w += textW(t[1]) + 10; }); return w; }
+function drawWaves(r0) {
+    var P = A.pair, mode = view.waves === "phase" || view.waves === "pitch" ? view.waves : "wave", en = !!+view.enlarge;
+    var v = mode === "pitch" ? tuneV(P) : (mode === "phase" ? (P && P.phase ? phaseV(P.phase) : null) : waveTabVerdict(P));
+    var right = v ? 62 : 12, tw = tabsWidth(WAVE_TABS);
+    var title = mode === "pitch" ? "PITCH OVER TIME \u00b7 LOW \u00b7 FROM THE LEAD'S HIT" :
+        (mode === "phase" ? "PHASE AT THE HANDOVER \u00b7 SIMPLIFIED" : "WAVEFORMS \u00b7 " + SpektraGroup.BAND_LABEL[A.band].toUpperCase() + " \u00b7 ONE BEAT \u00b7 ONE SCALE");
+    var r = panel(r0, title, v, right + 26 + tw);
+    // enlarge / restore
+    var ex = r0.x + r0.w - right - 20, ey = r0.y + 4;
+    rgba(en ? pal.accent : pal.text, en ? 0.9 : 0.1); mgraphics.rectangle_rounded(ex, ey, 18, 16, 4, 4); mgraphics.fill();
+    font(true, 10); rgba(en ? pal.bgBot : pal.text, 0.9); text(en ? "\u2921" : "\u2922", ex + 4, ey + 12);
+    hit(ex, ey, 18, 16, function () { view.enlarge = en ? 0 : 1; });
+    tip(ex, ey, 18, 16, en ? "Back to the normal layout (your chosen cards)" : "Enlarge: Waveforms takes the whole left column (Groove and Clash stay on, behind it)");
+    tabs(r0, "waves", WAVE_TABS, right + 26);
+    if (mode === "pitch") { drawPitchView(r); return; }
+    if (!P || P.silent || !P.waves) { font(false, 10); rgba(pal.label); text("Pick two tracks that are playing in this band", r.x, r.y + 16); return; }
+    if (mode === "phase") drawPhase(r, P, en); else drawWave(r, P, en);
+}
+
+// --- data for the pictures (once per analysis)
+var picC = { serial: -1 }, phC = { serial: -1 };
+function srcPub(id) { if (!src) return null; for (var i = 0; i < src.members.length; i++) if (src.members[i].id === id) return src.members[i].pub; return null; }
+function msToS(ms) { return ms / 1000 * A.waveSR; }
+function wavePic(P) {
+    if (picC.serial === aSerial && picC.P === P) return picC;
+    var n = P.waves.a.length, vs = P.view ? P.view.startMs : -0.1 * A.beatMs, sh = Math.round((vs + 0.1 * A.beatMs) / A.beatMs * n);
+    var a = new Float64Array(n), b = new Float64Array(n), s = new Float64Array(n), m = 1e-9, j;
+    for (j = 0; j < n; j++) {
+        var k = ((j + sh) % n + n) % n;
+        a[j] = P.waves.a[k]; b[j] = P.waves.b[k]; s[j] = a[j] + b[j];
+        m = Math.max(m, Math.abs(a[j]), Math.abs(b[j]), Math.abs(s[j]));
+    }
+    // window index of a time in ms from the lead's peak (the analysis' time base)
+    var jOf = function (ms) { return 0.1 * n + msToS(ms) - sh; };
+    // cancelling: 10 ms blocks where the sum is at least 3 dB below the parts and the parts are within 30 dB of the loudest block
+    var blk = Math.max(4, Math.round(msToS(10))), E = [], emax = 0, spans = [];
+    for (j = 0; j + blk <= n; j += blk) {
+        var ea = 0, eb = 0, es = 0;
+        for (var i = j; i < j + blk; i++) { ea += a[i] * a[i]; eb += b[i] * b[i]; es += s[i] * s[i]; }
+        E.push([j, ea + eb, es]); emax = Math.max(emax, ea + eb);
+    }
+    E.forEach(function (e) {
+        if (e[1] > 1e-3 * emax && e[2] < 0.5 * e[1]) {
+            var last = spans[spans.length - 1];
+            if (last && last[1] === e[0]) last[1] = e[0] + blk; else spans.push([e[0], e[0] + blk]);
         }
-        rgba(col, 0.9); mgraphics.set_line_width(1.3); mgraphics.stroke(); mgraphics.set_line_width(1);
-    };
-    draw(wb, colorOf(cm, memberIndex(A.compare)));
-    draw(wa, colorOf(la, memberIndex(A.lead)));
-    if (P.phase) { var tx = plot.x + plot.w * (((P.phase.t0 - sh) % n + n) % n) / n; rgba(pal.gridMajor); vline(Math.round(tx) + 0.5, plot.y, plot.y + plot.h); }
-    // text column: lines stack by their wrapped height and stop at the card's edge
-    var x = plot.x + plot.w + 12, y = r.y + 10, cw = r.x + r.w - x, yMax = r.y + r.h + 4;
+    });
+    // the drawn sum against the parts around the handover: the same +-30 ms as "sum vs parts" there
+    var hc = P.onsetMs !== null && P.onsetMs !== undefined ? jOf(P.onsetMs) : null, drawnDb = null;
+    if (hc !== null) {
+        var f0 = Math.floor(hc - msToS(30)), f1 = Math.floor(hc + msToS(30)), Ep = 0, Es = 0;
+        for (j = f0; j < f1; j++) { var q = ((j % n) + n) % n; Ep += a[q] * a[q] + b[q] * b[q]; Es += s[q] * s[q]; }
+        drawnDb = Ep > 1e-12 ? 10 * Math.log(Math.max(1e-6 * Ep, Es) / Ep) / Math.LN10 : null;
+    }
+    // one row per track: the same window of each member's band wave, its own scale, peak level
+    var rows = A.members.map(function (R, idx) {
+        var pub = srcPub(R.id), w = pub && pub.waves ? pub.waves[A.band] : null, arr = new Float64Array(n), pk = 0;
+        if (w) for (j = 0; j < n; j++) { arr[j] = w[(((j + sh + P.waves.shift) % n) + n) % n]; pk = Math.max(pk, Math.abs(arr[j])); }
+        return { id: R.id, name: R.name, idx: idx, w: arr, peak: pk, db: pk > 1e-6 ? 20 * Math.log(pk) / Math.LN10 : null };
+    });
+    picC = { serial: aSerial, P: P, n: n, vs: vs, sh: sh, a: a, b: b, s: s, m: m, spans: spans, hc: hc, jOf: jOf, drawnDb: drawnDb, rows: rows };
+    return picC;
+}
+// fitted sines at the handover. Same note: each track's own note fitted over 40 ms (the lead's last 40
+// before the compare's onset, the compare's first 40), drawn at the compare's note with the measured
+// angle. An octave apart: both at the shared frequency (the lower track's 2nd harmonic), as the advice.
+function phasePic(P) {
+    if (phC.serial === aSerial && phC.P === P) return phC;
+    var out = { serial: aSerial, P: P, ok: false };
+    var ph = P.phase, la = member(A.lead), cm = member(A.compare), ln = la ? la.name : "the lead", cn = cm ? cm.name : "the compare";
+    if (!ph) {
+        out.why = !P.handover ? "No handover in this beat: " + cn + " doesn't start after " + ln + "'s hit." : "No clear note for " + ln + " or " + cn + " in this band.";
+        out.help = !P.handover ? "PHASE needs one track to hand over to the other (a kick and a bass that follows it)." : "Phase is only measured for tonal tracks.";
+    } else if (ph.withheld || ph.deg === null) {
+        var w = ph.withheld || "no reading";
+        out.why = "No phase advice: " + w + ".";
+        out.pitch = /c apart|falling|no pitch/.test(w);
+        out.help = /c apart/.test(w) ? (/tune/.test(ph.fix) ? "Tune first: a delay lines the notes up only for a moment, then they drift apart." : "Different notes: they drift in and out of phase, so there is no single angle.") :
+            (/falling/.test(w) ? "The pitch hasn't settled when " + cn + " comes in, so there is no note to line up. Shorten the sweep, or see PITCH." :
+            (/changes notes/.test(w) ? "The phase of one repeating note means something; the average of several notes doesn't." :
+            (/varies/.test(w) ? "The waveform differs from beat to beat, so its average has no stable phase." :
+            (/octave/.test(w) ? "They barely interact, so phase hardly changes the sum." : "No reliable reading."))));
+    } else {
+        // levels fitted by the analysis (P.phase.fit, group-core): same note, each track's own note over 40 ms
+        // either side of the handover; an octave apart, both at the shared frequency
+        var fit = ph.fit, aA = fit ? fit.a : null, aB = fit ? fit.b : null, f = ph.freq;
+        if (ph.octave) out.octave = "an octave apart: drawn at the shared " + Math.round(f) + " Hz (" + ph.octave.low + "'s 2nd harmonic)";
+        if (!(aA > 0) || !(aB > 0)) { out.why = "No clear fit at the handover."; out.help = "Not enough of both tracks there to draw."; }
+        else { out.ok = true; out.aA = aA; out.aB = aB; out.rad = ph.deg * Math.PI / 180; out.f = f; out.deg = ph.deg; out.shiftMs = ph.shiftMs; }
+    }
+    phC = out;
+    return out;
+}
+// before picture from CAPTURE BEFORE: only for the same two tracks and band
+function ghost() {
+    if (!fixSnap || !fixSnap.pic) return null;
+    var g = fixSnap.pic;
+    if (g.lead !== nameOf(A.lead) || g.compare !== nameOf(A.compare) || g.band !== A.band)
+        return { hidden: "before picture hidden: it was captured for " + g.lead + " \u2192 " + g.compare + ", " + BAND_SHORT[g.band] };
+    return g;
+}
+function capturePic() {
+    var P = A.pair; if (!P || P.silent || !P.waves) return null;
+    var G = wavePic(P), S = phasePic(P);
+    return { lead: nameOf(A.lead), compare: nameOf(A.compare), band: A.band, t: Date.now(),
+             wave: { a: new Float64Array(G.a), b: new Float64Array(G.b), s: new Float64Array(G.s), m: G.m },
+             sine: S.ok ? { aA: S.aA, aB: S.aB, rad: S.rad, f: S.f } : null };
+}
+// pair waves still moving between analyses (beat averaging: ~90 % of a change after 10 beats)
+// Judged per beat, and only between analyses at most SETTLE_GAP beats apart (while playing they are
+// ~2.4 beats apart); after a longer gap (window closed, stopped) no claim is made.
+var SETTLE_GAP = 6;
+function settleOf(prev, cur) {
+    var p = prev && prev.pair, c = cur && cur.pair, gap = prev ? cur.leadBeats - prev.leadBeats : 0;
+    cur.settling = false; cur.settleD = null;
+    if (!p || !c || !p.waves || !c.waves || p.lead !== c.lead || p.compare !== c.compare || p.band !== c.band || p.waves.shift !== c.waves.shift) return;
+    if (gap <= 0) { cur.settling = !!prev.settling; cur.settleD = prev.settleD; return; }    // re-analysis without new beats
+    if (gap > SETTLE_GAP) return;
+    var d = 0, e = 0;
+    for (var i = 0; i < c.waves.a.length; i++) {
+        var x = c.waves.a[i] - p.waves.a[i], y = c.waves.b[i] - p.waves.b[i];
+        d += x * x + y * y; e += c.waves.a[i] * c.waves.a[i] + c.waves.b[i] * c.waves.b[i];
+    }
+    cur.settleD = e > 1e-12 ? Math.sqrt(d / e) / gap : 0;            // change per beat
+    cur.settling = cur.settleD > SETTLE_D;
+}
+
+// --- drawing helpers
+// min/max per pixel column (a beat of a full-band wave has thousands of points; this keeps <= 2 per column)
+function waveLine(arr, j0, j1, x, w, yc, k) {
+    var cols = Math.max(1, Math.round(w)), per = (j1 - j0) / cols, n = arr.length, first = true;
+    for (var c = 0; c < cols; c++) {
+        var s0 = Math.floor(j0 + c * per), s1 = Math.max(s0 + 1, Math.floor(j0 + (c + 1) * per)), lo = Infinity, hi = -Infinity, iLo = 0, iHi = 0;
+        for (var j = s0; j < s1; j++) { var v = arr[((j % n) + n) % n]; if (v < lo) { lo = v; iLo = j; } if (v > hi) { hi = v; iHi = j; } }
+        // each extreme at its own sample's x: a column that only rises or falls draws a slope, not a step
+        var i1 = Math.min(iLo, iHi), i2 = Math.max(iLo, iHi), xa = x + (i1 - j0 + 0.5) / per, xb = x + (i2 - j0 + 0.5) / per;
+        var ya = yc - (iLo <= iHi ? lo : hi) * k, yb = yc - (iLo <= iHi ? hi : lo) * k;
+        if (first) { mgraphics.move_to(xa, ya); first = false; } else mgraphics.line_to(xa, ya);
+        if (i2 > i1) mgraphics.line_to(xb, yb);
+    }
+}
+function strokeLine(arr, j0, j1, rc, k, col, alpha, lw) { waveLine(arr, j0, j1, rc.x, rc.w, rc.y + rc.h / 2, k); rgba(col, alpha); mgraphics.set_line_width(lw); mgraphics.stroke(); mgraphics.set_line_width(1); }
+function legend(items, x, y, maxX) {
+    font(false, 8.5);
+    for (var i = 0; i < items.length; i++) {
+        var it = items[i], w = textW(it[0]) + (it[2] ? 16 : 0);
+        if (x + w > maxX) break;
+        if (it[2] === "line") { rgba(it[1], it[3] || 1); mgraphics.set_line_width(it[4] || 1.5); hline(x, x + 12, y - 3); mgraphics.set_line_width(1); x += 16; }
+        else if (it[2] === "box") { rgba(it[1], it[3] || 0.3); mgraphics.rectangle(x, y - 8, 12, 9); mgraphics.fill(); x += 16; }
+        rgba(it[2] ? pal.label : it[1]); text(it[0], x, y); x += textW(it[0]) + 12;
+    }
+}
+function settleText() { return A.settling ? "settling: the beat average is still moving (\u2248 90 % of a change shows after 10 beats)" : null; }
+
+// --- WAVE
+function drawWave(r, P, en) {
+    var G = wavePic(P), g = ghost(), gw = g && g.wave ? g.wave : null, n = G.n;
+    var la = member(A.lead), cm = member(A.compare), cl = colorOf(la, memberIndex(A.lead)), cc = colorOf(cm, memberIndex(A.compare));
+    var colW = Math.max(150, Math.round(r.w * (en ? 0.26 : 0.34)));
+    var main = { x: r.x, y: r.y, w: r.w - colW - 12, h: en ? Math.max(70, Math.round(r.h * 0.40)) : r.h - 22 };
+    var m = Math.max(G.m, gw ? gw.m : 0), k = main.h * 0.46 / m;
+    var xOfJ = function (j) { return main.x + main.w * j / n; }, wx = function (ms) { return xOfJ(G.jOf(ms)); };
+    // shading: overlap (compare's onset to the lead's tail), cancelling stretches
+    if (P.handover && P.handover.overlapMs > 0.5 && P.onsetMs !== null) {
+        var xo = wx(P.onsetMs), xt = wx(P.tailMs);
+        if (xt > xo) { rgba(pal.v.warn, 0.14); mgraphics.rectangle(xo, main.y, xt - xo, main.h); mgraphics.fill(); }
+    }
+    G.spans.forEach(function (sp) { rgba(pal.v.bad, 0.20); mgraphics.rectangle(xOfJ(sp[0]), main.y + main.h * 0.25, xOfJ(sp[1]) - xOfJ(sp[0]), main.h * 0.5); mgraphics.fill(); });
+    rgba(pal.grid); hline(main.x, main.x + main.w, Math.round(main.y + main.h / 2) + 0.5);
+    hitTicks(P, G.vs, G.vs + A.beatMs, function (ms) { return main.x + main.w * (ms - G.vs) / A.beatMs; }, main.y, main.y + main.h, main.y + main.h + 9);
+    if (gw) { strokeLine(gw.b, 0, n, main, k, cc, 0.28, 1); strokeLine(gw.a, 0, n, main, k, cl, 0.28, 1); strokeLine(gw.s, 0, n, main, k, pal.text, 0.25, 1.4); }
+    strokeLine(G.b, 0, n, main, k, cc, 0.75, 1);
+    strokeLine(G.a, 0, n, main, k, cl, 0.75, 1);
+    strokeLine(G.s, 0, n, main, k, pal.text, 1, 2);
+    if (P.onsetMs !== null && P.handover) { var xh = Math.round(wx(P.onsetMs)) + 0.5; rgba(pal.gridMajor); mgraphics.set_dash([2, 3]); vline(xh, main.y, main.y + main.h); mgraphics.set_dash([]); }
+    if (P.handover && P.handover.overlapMs > 0.5 && P.onsetMs !== null) {
+        font(true, 9); var ol = "overlap " + P.handover.overlapMs.toFixed(0) + " ms", ox = clamp(wx(P.onsetMs) + 3, main.x, main.x + main.w - textW(ol) - 6);
+        backing(ox - 3, main.y + 1, textW(ol) + 6, 13); rgba(pal.v[overlapV(P) || "na"]); text(ol, ox, main.y + 11);
+    }
+    tip(main.x, main.y, main.w, main.h, "One scale for both tracks, so their real levels show. The bright line is their sum: where it is smaller than the parts (red tint) they cancel. Amber: overlap, from " + (cm ? cm.name : "the compare") + "'s onset to the end of " + (la ? la.name : "the lead") + "'s tail (\u221224 dB).");
+    var ly = main.y + main.h + 21;
+    var items = [[la ? la.name : "lead", cl, "line", 0.85, 1.2], [cm ? cm.name : "compare", cc, "line", 0.85, 1.2], ["sum", pal.text, "line", 0.95, 1.8]];
+    if (gw) items.push(["faint = before (" + Math.round((Date.now() - g.t) / 1000) + " s ago)", pal.text, "line", 0.3, 1]);
+    items.push(["overlap", pal.v.warn, "box", 0.3], ["cancelling", pal.v.bad, "box", 0.35]);
+    var st = settleText();
+    if (st) { font(true, 8.5); rgba(pal.v.warn); var sw = textW("settling\u2026"); text("settling\u2026", main.x, ly); tip(main.x, ly - 10, sw, 12, st); legend(items, main.x + sw + 12, ly, main.x + main.w); }
+    else legend(items, main.x, ly, main.x + main.w);
+    // text column
+    var x = main.x + main.w + 12, y = r.y + 10, cw = r.x + r.w - x, yMax = r.y + (en ? main.h + 26 : r.h + 4);
     var put = function (s, bold, size, col, maxLines, lh) {
         if (y > yMax) return;
         font(bold, size); rgba(col);
@@ -3673,26 +4061,174 @@ function drawWaves(r0) {
         for (var i = 0; i < ls.length; i++) text(ls[i], x, y + i * lh);
         y += ls.length * lh;
     };
-    if (W) {
-        tip(x, y - 11, cw, 14, TIP.wave);
-        put("wave r " + W.r.toFixed(2), true, 10.5, isLayer(W) ? pal.v[W.verdict] : pal.label, 1, 13);
-        put("at " + (W.lagMs >= 0 ? "+" : "") + W.lagMs.toFixed(1) + " ms (r at 0 ms: " + W.r0.toFixed(2) + ")", false, 9, pal.label, 1, 12);
-        put("\u2192 " + W.fix, true, 9.5, pal.text, 2, 12);
-        y += 7;
+    var hs = P.sum ? P.sum.handoverDb : null, warnSum = hs !== undefined && hs !== null && hs <= -3;
+    if (P.sum && P.sum.beatDb !== null) {
+        put("Sum vs parts", true, 10.5, warnSum ? pal.v.warn : pal.text, 1, 13);
+        put((hs !== undefined && hs !== null ? fmtDb(hs) + " at the handover \u00b7 " : "") + fmtDb(P.sum.beatDb) + " over the beat", false, 9, pal.label, 2, 11);
+        y += 5;
     }
-    var hs = P.sum ? P.sum.handoverDb : null, sumTxt = null, warnSum = hs !== undefined && hs !== null && hs <= -3;
-    if (P.sum && P.sum.beatDb !== null) sumTxt = "sum vs parts " + (hs !== undefined && hs !== null ? fmtDb(hs) + " here \u00b7 " : "") + fmtDb(P.sum.beatDb) + " over the beat";
     if (P.phase) {
         var ph = P.phase, fix = ph.fix, at = /^(.*) \((at [^)]*)\)$/.exec(fix);
-        if (at) fix = at[1];                          // "(at 87 Hz, Kick's 2nd harmonic)" goes on the detail line
-        var detail = [at ? at[2] : null, ph.withheld || (ph.quiet ? "lead's tail is quiet there: phase barely matters" : null), sumTxt].filter(Boolean).join(" \u00b7 ");
+        if (at) fix = at[1];
         put("Handover \u0394\u03c6 " + (ph.deg === null ? "\u2014" : Math.round(ph.deg) + "\u00b0"), true, 10.5, pal.v[phaseV(ph)], 1, 13);
         put("\u2192 " + fix, true, 9.5, pal.text, 2, 12);
-        if (detail) put(detail, false, 9, warnSum ? pal.v.warn : pal.label, 2, 11);
-    } else if (sumTxt) {
-        put("Sum vs parts", true, 10.5, warnSum ? pal.v.warn : pal.text, 1, 13);
-        put(sumTxt.replace("sum vs parts ", ""), false, 9, pal.label, 2, 11);
+        var detail = [at ? at[2] : null, ph.withheld || (ph.quiet ? "lead's tail is quiet there: phase barely matters" : null), "PHASE tab: the sines"].filter(Boolean).join(" \u00b7 ");
+        put(detail, false, 9, pal.label, 2, 11);
+        y += 5;
     }
+    var W = P.wave;
+    if (W) {
+        tip(x, y - 11, cw, 14, TIP.wave);
+        put("wave r " + W.r.toFixed(2) + (isLayer(W) ? "" : " (kick vs bass near 0 is normal)"), true, 9.5, isLayer(W) ? pal.v[W.verdict] : pal.label, 2, 12);
+        if (isLayer(W)) put("\u2192 " + W.fix, true, 9, pal.text, 2, 11);
+    }
+    if (g && g.hidden && y < yMax) { y += 4; put(g.hidden, false, 8.5, pal.v.na, 2, 11); }
+    if (!en) return;
+    // enlarged: tail zoom + correlation curve, then one row per track
+    var y2 = main.y + main.h + 32, h2 = Math.max(60, Math.round(r.h * 0.24)), half = Math.round((r.w - 16) / 2);
+    drawTailZoom({ x: r.x, y: y2 + 14, w: half, h: h2 - 14 }, P, G, gw, cl, cc);
+    drawXcorr({ x: r.x + half + 16, y: y2 + 14, w: r.w - half - 16, h: h2 - 14 }, P);
+    drawRows({ x: r.x, y: y2 + h2 + 26, w: r.w, h: r.y + r.h - (y2 + h2 + 26) }, P, G);
+}
+function drawTailZoom(rc, P, G, gw, cl, cc) {
+    var cm = member(A.compare);
+    font(true, 9); rgba(pal.label);
+    if (G.hc === null) { text("TAIL ZOOM: no handover in this beat", rc.x, rc.y - 4); return; }
+    var j0 = G.hc - msToS(40), j1 = G.hc + msToS(40), mz = 1e-9, n = G.n, j, q;
+    for (j = Math.floor(j0); j < j1; j++) { q = ((j % n) + n) % n; mz = Math.max(mz, Math.abs(G.a[q]), Math.abs(G.b[q]), Math.abs(G.s[q]), gw ? Math.abs(gw.s[q]) : 0, gw ? Math.abs(gw.a[q]) : 0, gw ? Math.abs(gw.b[q]) : 0); }
+    var zoom = G.m / mz;
+    text(clip("TAIL ZOOM \u00b7 \u00b140 ms AROUND " + (cm ? cm.name.toUpperCase() : "COMPARE") + "'S ONSET" + (zoom > 1.2 ? " \u00b7 \u00d7" + zoom.toFixed(1) + " HEIGHT" : ""), rc.w), rc.x, rc.y - 4);
+    rgba(pal.grid); mgraphics.rectangle(rc.x, rc.y, rc.w, rc.h); mgraphics.fill();
+    var xOf = function (jj) { return rc.x + rc.w * (jj - j0) / (j1 - j0); };
+    if (P.handover && P.handover.overlapMs > 0.5) { var xo = Math.max(rc.x, xOf(G.jOf(P.onsetMs))), xt = Math.min(rc.x + rc.w, xOf(G.jOf(P.tailMs))); if (xt > xo) { rgba(pal.v.warn, 0.14); mgraphics.rectangle(xo, rc.y, xt - xo, rc.h); mgraphics.fill(); } }
+    G.spans.forEach(function (sp) { var a = Math.max(rc.x, xOf(sp[0])), b = Math.min(rc.x + rc.w, xOf(sp[1])); if (b > a) { rgba(pal.v.bad, 0.2); mgraphics.rectangle(a, rc.y + rc.h * 0.25, b - a, rc.h * 0.5); mgraphics.fill(); } });
+    rgba(pal.gridMajor); vline(Math.round(rc.x + rc.w / 2) + 0.5, rc.y, rc.y + rc.h);
+    var k = rc.h * 0.46 / mz;
+    if (gw) { strokeLine(gw.b, j0, j1, rc, k, cc, 0.28, 1); strokeLine(gw.a, j0, j1, rc, k, cl, 0.28, 1); strokeLine(gw.s, j0, j1, rc, k, pal.text, 0.25, 1.4); }
+    strokeLine(G.b, j0, j1, rc, k, cc, 0.85, 1.2); strokeLine(G.a, j0, j1, rc, k, cl, 0.85, 1.2); strokeLine(G.s, j0, j1, rc, k, pal.text, 0.95, 1.8);
+    font(false, 8); rgba(pal.label); text("\u221240 ms", rc.x + 2, rc.y + rc.h - 3); var e = "+40 ms"; text(e, rc.x + rc.w - textW(e) - 2, rc.y + rc.h - 3);
+    if (G.drawnDb !== null) { var sd = "sum vs parts here " + fmtDb(P.sum && P.sum.handoverDb !== undefined && P.sum.handoverDb !== null ? P.sum.handoverDb : G.drawnDb); font(true, 8.5); backing(rc.x + 2, rc.y + 2, textW(sd) + 6, 12); rgba(pal.text); text(sd, rc.x + 5, rc.y + 11); }
+}
+function drawXcorr(rc, P) {
+    var W = P.wave;
+    font(true, 9); rgba(pal.label); text(clip("WAVE r AGAINST SHIFT \u00b7 \u221210 TO +10 ms", rc.w), rc.x, rc.y - 4);
+    rgba(pal.grid); mgraphics.rectangle(rc.x, rc.y, rc.w, rc.h); mgraphics.fill();
+    if (!W || !W.curve) { font(false, 9); rgba(pal.label); text("no waveform correlation", rc.x + 6, rc.y + 16); return; }
+    var N = W.curve.length, ml = W.maxLag, yOf = function (v) { return rc.y + rc.h / 2 - v * rc.h * 0.45; }, xOf = function (i) { return rc.x + rc.w * i / (N - 1); };
+    rgba(pal.gridMajor); hline(rc.x, rc.x + rc.w, Math.round(yOf(0)) + 0.5); vline(Math.round(xOf(ml)) + 0.5, rc.y, rc.y + rc.h);
+    [0.5, -0.5].forEach(function (v) { rgba(pal.grid); mgraphics.set_dash([2, 3]); hline(rc.x, rc.x + rc.w, Math.round(yOf(v)) + 0.5); mgraphics.set_dash([]); });
+    var step = Math.max(1, Math.floor(N / rc.w));
+    for (var i = 0; i < N; i += step) { if (i === 0) mgraphics.move_to(xOf(i), yOf(W.curve[i])); else mgraphics.line_to(xOf(i), yOf(W.curve[i])); }
+    rgba(pal.accent, 0.95); mgraphics.set_line_width(1.5); mgraphics.stroke(); mgraphics.set_line_width(1);
+    // a best shift only for layers of one sound (|r| >= 0.5, the same rule as the advice); below it the
+    // largest |r| is noise and its shift would read as advice
+    var lb;
+    if (isLayer(W)) {
+        var bi = Math.round(ml + W.lagMs / 1000 * A.waveSR), bx = xOf(bi), by = yOf(W.r);
+        rgba(pal.v[W.verdict]); mgraphics.arc(bx, by, 3.5, 0, Math.PI * 2); mgraphics.fill();
+        lb = "best r " + W.r.toFixed(2) + " at " + (W.lagMs >= 0 ? "+" : "") + W.lagMs.toFixed(1) + " ms \u00b7 at 0 ms " + W.r0.toFixed(2);
+    } else lb = "|r| stays under 0.5: no best shift (r at 0 ms " + W.r0.toFixed(2) + ")";
+    font(false, 8.5); backing(rc.x + 2, rc.y + 2, textW(lb) + 6, 12); rgba(pal.text); text(clip(lb, rc.w - 8), rc.x + 5, rc.y + 11);
+    var nt = isLayer(W) ? "|r| \u2265 0.5: layers of one sound" : "not layers of one sound: no flip or delay advice; kick vs bass near 0 is normal"; rgba(pal.label); text(clip(nt, rc.w - 8), rc.x + 5, rc.y + rc.h - 3);
+    tip(rc.x, rc.y, rc.w, rc.h, "How alike the two waveforms are when one is shifted (\u221210 to +10 ms). Only near \u00b11 (layers of one sound) does a flip or delay make sense; a kick and a bass that take turns sit near 0, which is normal. For them, the useful picture is the phase at the handover (PHASE).");
+}
+function drawRows(rc, P, G) {
+    font(true, 9); rgba(pal.label);
+    text(clip("TRACKS \u00b7 SAME TIME AXIS \u00b7 EACH ROW SCALED TO ITSELF \u00b7 CLICK A ROW TO COMPARE IT", rc.w), rc.x, rc.y - 4);
+    var N = G.rows.length, gap = 3, minH = 18, fit = Math.max(0, Math.floor((rc.h + gap) / (minH + gap))), shown = Math.min(N, fit);
+    if (shown < N && shown > 0) shown = Math.max(0, Math.floor((rc.h - 12 + gap) / (minH + gap)));
+    if (!shown) { font(false, 9); rgba(pal.label); text(N + " track rows don't fit: make the window taller", rc.x, rc.y + 10); return; }
+    var rh = Math.min(34, (rc.h - (shown < N ? 12 : 0) + gap) / shown - gap), y = rc.y, n = G.n;
+    for (var i = 0; i < shown; i++) {
+        var R = G.rows[i], col = colorOf(member(R.id), R.idx), isLead = R.id === A.lead, isCmp = R.id === A.compare;
+        var row = { x: rc.x + 96, y: y, w: rc.w - 96 - 70, h: rh };
+        rgba(pal.grid); mgraphics.rectangle(row.x, row.y, row.w, row.h); mgraphics.fill();
+        if (isCmp || isLead) { rgba(isCmp ? pal.accent : pal.text, isCmp ? 0.8 : 0.35); mgraphics.set_line_width(1); mgraphics.rectangle(row.x + 0.5, row.y + 0.5, row.w - 1, row.h - 1); mgraphics.stroke(); }
+        if (R.peak > 1e-6) strokeLine(R.w, 0, n, row, row.h * 0.45 / R.peak, col, 0.9, 1);
+        font(true, 9); rgba(col); text(clip(R.name, 70), rc.x, y + rh / 2 + 3);
+        font(false, 8); rgba(pal.label); var tag = isLead ? "LEAD" : (isCmp ? "COMPARE" : ""); if (tag && rh >= 24) text(tag, rc.x, y + rh / 2 + 13);
+        font(false, 9); rgba(R.db === null ? pal.label : pal.text);
+        var lv = R.db === null ? "silent in " + BAND_SHORT[A.band] : "peak " + fmtDb(R.db); text(clip(lv, 66), row.x + row.w + 6, y + rh / 2 + 3);
+        if (!isLead && !isCmp) (function (nm) { hit(rc.x, y, rc.w, rh, function () { choose({ lead: nameOf(A.lead), compare: nm, band: A.band }); }); })(R.name);
+        y += rh + gap;
+    }
+    if (shown < N) { font(false, 9); rgba(pal.label); text("+" + (N - shown) + " more track" + (N - shown > 1 ? "s" : "") + ": make the window taller", rc.x, y + 8); }
+}
+
+// --- PHASE
+function drawPhase(r, P, en) {
+    var S = phasePic(P), g = ghost(), gs = g && g.sine ? g.sine : null;
+    var la = member(A.lead), cm = member(A.compare), cl = colorOf(la, memberIndex(A.lead)), cc = colorOf(cm, memberIndex(A.compare));
+    var colW = Math.max(160, Math.round(r.w * (en ? 0.30 : 0.36)));
+    var plot = { x: r.x, y: r.y, w: r.w - colW - 12, h: (en ? Math.round(r.h * 0.55) : r.h) - 34 };
+    if (!S.ok) {
+        // no sines: the reason, never a picture that contradicts What to fix
+        rgba(pal.grid); mgraphics.rectangle(plot.x, plot.y, plot.w, plot.h); mgraphics.fill();
+        var y = plot.y + 22;
+        font(true, 11); rgba(pal.v.na); y += 13 * textLines("NO PHASE PICTURE", plot.x + 12, y, plot.w - 24, 1, 13);
+        font(true, 10); rgba(pal.text); y += 13 * textLines(S.why, plot.x + 12, y + 4, plot.w - 24, 2, 13) + 4;
+        font(false, 9.5); rgba(pal.label); y += 12 * textLines(S.help, plot.x + 12, y + 4, plot.w - 24, 3, 12) + 6;
+        if (S.pitch) {
+            font(true, 9.5); var pl = "open PITCH \u203a"; rgba(pal.accent); text(pl, plot.x + 12, y + 8);
+            hit(plot.x + 8, y - 4, textW(pl) + 8, 16, function () { view.waves = "pitch"; });
+        }
+        font(false, 8.5); rgba(pal.label);
+        textLines("Sines are drawn only when Spektra gives phase advice, so this picture never contradicts What to fix.", r.x, r.y + r.h - 2 - (en ? Math.round(r.h * 0.45) : 0), r.w, 2, 11);
+        if (g && g.hidden) { font(false, 8.5); rgba(pal.v.na); text(clip(g.hidden, colW), plot.x + plot.w + 12, r.y + 10); }
+        return;
+    }
+    var T = 1000 / S.f, t0 = -1.25 * T, t1 = 1.25 * T, amp = Math.max(S.aA + S.aB, gs ? gs.aA + gs.aB : 0);
+    var xOf = function (ms) { return plot.x + plot.w * (ms - t0) / (t1 - t0); }, yc = plot.y + plot.h / 2, k = plot.h * 0.46 / amp;
+    rgba(pal.grid); hline(plot.x, plot.x + plot.w, Math.round(yc) + 0.5);
+    for (var q = -1; q <= 1; q++) { var xq = Math.round(xOf(q * T)) + 0.5; rgba(q === 0 ? pal.gridMajor : pal.grid); vline(xq, plot.y, plot.y + plot.h); }
+    font(false, 8); rgba(pal.label); text("0 = " + (cm ? cm.name : "compare") + "'s onset", xOf(0) + 3, plot.y + plot.h + 9);
+    text("\u2212" + T.toFixed(1) + " ms", xOf(-T) + 3, plot.y + plot.h + 9); text("+" + T.toFixed(1) + " ms", xOf(T) + 3, plot.y + plot.h + 9);
+    var sine = function (aA, aB, rad, which, col, alpha, lw) {
+        var steps = Math.max(40, Math.round(plot.w / 2)), w = 2 * Math.PI * S.f / 1000;
+        for (var i = 0; i <= steps; i++) {
+            var t = t0 + (t1 - t0) * i / steps, v = which === 0 ? aA * Math.sin(w * t) : (which === 1 ? aB * Math.sin(w * t + rad) : aA * Math.sin(w * t) + aB * Math.sin(w * t + rad));
+            if (i === 0) mgraphics.move_to(xOf(t), yc - v * k); else mgraphics.line_to(xOf(t), yc - v * k);
+        }
+        rgba(col, alpha); mgraphics.set_line_width(lw); mgraphics.stroke(); mgraphics.set_line_width(1);
+    };
+    if (gs) { sine(gs.aA, gs.aB, gs.rad, 1, cc, 0.28, 1); sine(gs.aA, gs.aB, gs.rad, 0, cl, 0.28, 1); sine(gs.aA, gs.aB, gs.rad, 2, pal.text, 0.25, 1.4); }
+    sine(S.aA, S.aB, S.rad, 1, cc, 0.9, 1.4);
+    sine(S.aA, S.aB, S.rad, 0, cl, 0.9, 1.4);
+    sine(S.aA, S.aB, S.rad, 2, pal.text, 0.95, 2);
+    // matching peaks: the lead's first peak after 0 and the compare's nearest one; the gap is the shift
+    var dt = S.rad / (2 * Math.PI) * T, tA = T / 4, tB = tA - dt, v = phaseV(P.phase), ya = plot.y + 12;
+    rgba(cl); mgraphics.arc(xOf(tA), yc - S.aA * k, 3, 0, Math.PI * 2); mgraphics.fill();
+    rgba(cc); mgraphics.arc(xOf(tB), yc - S.aB * k, 3, 0, Math.PI * 2); mgraphics.fill();
+    rgba(pal.v[v]); mgraphics.set_line_width(1.5);
+    vline(xOf(tA), ya - 4, ya + 4); vline(xOf(tB), ya - 4, ya + 4); hline(Math.min(xOf(tA), xOf(tB)), Math.max(xOf(tA), xOf(tB)), ya); mgraphics.set_line_width(1);
+    mgraphics.set_dash([2, 2]); rgba(pal.v[v], 0.6); vline(xOf(tA), ya, yc - S.aA * k); vline(xOf(tB), ya, yc - S.aB * k); mgraphics.set_dash([]);
+    font(true, 9.5); var al = Math.round(Math.abs(S.deg)) + "\u00b0 = " + Math.abs(dt).toFixed(1) + " ms";
+    var ax = clamp((xOf(tA) + xOf(tB)) / 2 - textW(al) / 2, plot.x, plot.x + plot.w - textW(al)); backing(ax - 3, ya - 15, textW(al) + 6, 12); rgba(pal.v[v]); text(al, ax, ya - 5);
+    tip(plot.x, plot.y, plot.w, plot.h, "Simplified: only the " + Math.round(S.f) + " Hz part of each track, at the level and phase fitted at the handover (" + (la ? la.name : "lead") + "'s last 40 ms, " + (cm ? cm.name : "compare") + "'s first 40 ms). The bright line is their sum. One delay lines up one frequency only.");
+    var items = [[la ? la.name : "lead", cl, "line", 0.9, 1.4], [cm ? cm.name : "compare", cc, "line", 0.9, 1.4], ["sum", pal.text, "line", 0.95, 2]];
+    if (gs) items.push(["faint = before (" + Math.round((Date.now() - g.t) / 1000) + " s ago)", pal.text, "line", 0.3, 1]);
+    var ly = plot.y + plot.h + 22, st = settleText();
+    if (st) { font(true, 8.5); rgba(pal.v.warn); var sw = textW("settling\u2026"); text("settling\u2026", plot.x, ly); tip(plot.x, ly - 10, sw, 12, st); legend(items, plot.x + sw + 12, ly, plot.x + plot.w); }
+    else legend(items, plot.x, ly, plot.x + plot.w);
+    // text column: angle, zones, advice, sum
+    var x = plot.x + plot.w + 12, y = r.y + 10, cw = r.x + r.w - x;
+    font(true, 10.5); rgba(pal.v[v]); text("\u0394\u03c6 " + Math.round(S.deg) + "\u00b0 at " + Math.round(S.f) + " Hz", x, y); y += 10;
+    var zw = Math.min(cw, 180), zx = x, zy = y, zf = function (d) { return zx + zw * d / 180; };
+    [[0, 60, "ok"], [60, 120, "warn"], [120, 180, "bad"]].forEach(function (z) { rgba(pal.v[z[2]], 0.35); mgraphics.rectangle(zf(z[0]), zy, zf(z[1]) - zf(z[0]) - 1, 6); mgraphics.fill(); });
+    rgba(pal.text); var mx = zf(Math.abs(S.deg)); mgraphics.move_to(mx - 4, zy - 4); mgraphics.line_to(mx + 4, zy - 4); mgraphics.line_to(mx, zy + 2); mgraphics.close_path(); mgraphics.fill();
+    font(false, 8); rgba(pal.label); text("0\u00b0", zx, zy + 15); var l60 = "60\u00b0"; text(l60, zf(60) - textW(l60) / 2, zy + 15); var l120 = "120\u00b0"; text(l120, zf(120) - textW(l120) / 2, zy + 15); var l180 = "180\u00b0"; text(l180, zf(180) - textW(l180), zy + 15);
+    y = zy + 30;
+    var fix = P.phase.fix.replace(/ \(at [^)]*\)$/, "");
+    font(true, 9.5); rgba(pal.text); y += 12 * textLines("\u2192 " + fix, x, y, cw, 2, 12) + 3;
+    font(false, 9); rgba(pal.label);
+    if (S.octave) { y += 11 * textLines(S.octave, x, y, cw, 2, 11) + 3; }
+    if (P.phase.quiet) { rgba(pal.v.na); y += 11 * textLines(nameOf(A.lead) + "'s tail is quiet there: phase barely matters", x, y, cw, 2, 11) + 3; }
+    rgba(pal.label); y += 11 * textLines("simplified: only the " + Math.round(S.f) + " Hz part", x, y, cw, 2, 11) + 3;
+    if (g && g.hidden) { rgba(pal.v.na); textLines(g.hidden, x, y + 2, cw, 2, 11); }
+    if (!en) return;
+    // enlarged: the real waves around the handover under the sines, for comparison
+    var G = wavePic(P), rc = { x: r.x, y: plot.y + plot.h + 44, w: r.w, h: r.y + r.h - (plot.y + plot.h + 44) };
+    if (rc.h > 40) drawTailZoom(rc, P, G, g && g.wave ? g.wave : null, cl, cc);
 }
 
 // ---- pitch over time (Waveforms card › PITCH): each track's pitch curve from its onset, the
@@ -3703,11 +4239,16 @@ var PV_LO = 25, PV_HI = 280;
 function hitMs(P) { return P.leadOnsetMs !== undefined ? P.leadOnsetMs : 0; }
 function hitTicks(P, t0, t1, fx, yTop, yBot, yLabel) {
     font(false, 8);
+    var end = -1e9;
     for (var q = -1; q <= 4; q++) {
         var t = hitMs(P) + q * A.beatMs / 4; if (t < t0 || t > t1) continue;
         var x = Math.round(fx(t)) + 0.5;
         rgba(q === 0 ? pal.gridMajor : pal.grid); vline(x, yTop, yBot);
-        if (q >= 0 && q <= 3) { rgba(pal.label); text(q === 0 ? "0 ms = " + (member(A.lead) ? member(A.lead).name : "lead") + " hit" : Math.round(q * A.beatMs / 4) + " ms", x + 2, yLabel); }
+        if (q >= 0 && q <= 3) {
+            var lb = q === 0 ? "0 ms = " + (member(A.lead) ? member(A.lead).name : "lead") + " hit" : Math.round(q * A.beatMs / 4) + " ms";
+            if (q === 0 && x + 2 + textW(lb) > fx(t + A.beatMs / 4) - 4) lb = "0 ms";       // narrow plot: short form
+            if (x + 2 > end) { rgba(pal.label); text(lb, x + 2, yLabel); end = x + 2 + textW(lb) + 6; }
+        }
     }
 }
 function pvAxes(r, P) {
@@ -3881,13 +4422,14 @@ var PAIR_KIND = { overlap: 1, tuning: 1, phase: 1, wave: 1, clash: 1 };
 function snapComparable(kind) { return !fixSnap || !PAIR_KIND[kind] || fixSnap.band === A.band; }
 function toggleCapture() {
     if (fixSnap) { fixSnap = null; return; }
-    fixSnap = { t: Date.now(), band: A.band, values: SpektraGroup.fixValues(A), problems: (A.fix || []).map(function (p) { return { key: p.key, kind: p.kind, title: p.title, value: p.value }; }) };
+    fixSnap = { t: Date.now(), band: A.band, values: SpektraGroup.fixValues(A), problems: (A.fix || []).map(function (p) { return { key: p.key, kind: p.kind, title: p.title, value: p.value }; }), pic: capturePic() };
 }
 function drawFix(r0) {
     var F = A.fix || [], H = A.headroom, now = Date.now();
     var cv = A.coverage;
     var all = cv && cv.allJudged;
-    var r = panel(r0, "WHAT TO FIX \u00b7 " + (F.length ? F.length + (F.length === 1 ? " PROBLEM" : " PROBLEMS") + ", WORST FIRST" : (all ? "NOTHING FOUND FOR THIS PAIR" : "NOTHING FOUND IN WHAT WAS CHECKED")), F.length ? F[0].severity : (all ? "ok" : "part"));
+    // the tab already says WHAT TO FIX: the title is the result (1.3.0; the long form ran under the tabs)
+    var r = panel(r0, (F.length ? F.length + (F.length === 1 ? " PROBLEM" : " PROBLEMS") + ", WORST FIRST" : (all ? "NOTHING FOUND FOR THIS PAIR" : "NOTHING FOUND IN WHAT WAS CHECKED")), F.length ? F[0].severity : (all ? "ok" : "part"), 62 + tabsWidth([["fix", "WHAT TO FIX"], ["pair", "PAIR"]]));
     tabs(r0, "pair", [["fix", "WHAT TO FIX"], ["pair", "PAIR"]], 62);
     var y = r.y + 9, cur = SpektraGroup.fixValues(A), lh = 11, n;
     font(false, 8.5); rgba(pal.label);
@@ -3943,7 +4485,7 @@ function drawFix(r0) {
     tip(r.x, hy - 9, r.w, n * lh + 2, HEADROOM_TIP);
     // capture button (bottom right)
     font(true, 8.5);
-    var lab = fixSnap ? "BEFORE (" + BAND_SHORT[fixSnap.band] + "): " + Math.round((now - fixSnap.t) / 1000) + " s ago \u00b7 CLEAR" : "\u25c9 CAPTURE BEFORE", bw = textW(lab) + 12, bx = r.x + r.w - bw, by = r.y + r.h - 6;
+    var lab = fixSnap ? "BEFORE (" + BAND_SHORT[fixSnap.band] + "): " + Math.round((now - fixSnap.t) / 1000) + " s ago \u00b7 CLEAR" : "\u25c9 CAPTURE BEFORE", bw = textW(lab) + 12, bx = r.x + r.w - bw, by = r.y + r.h - 10;
     rgba(pal.accent, 0.16); mgraphics.rectangle_rounded(bx, by, bw, 15, 4, 4); mgraphics.fill();
     rgba(pal.accent); text(lab, bx + 6, by + 11);
     hit(bx, by, bw, 15, toggleCapture);
@@ -3954,7 +4496,7 @@ function drawFix(r0) {
 function drawPair(r0) {
     if (view.pair === "fix" && A.fix) { drawFix(r0); return; }
     var P = A.pair, la = member(A.lead), cm = member(A.compare);
-    var r = panel(r0, "PAIR \u00b7 " + (la ? la.name.toUpperCase() : "\u2014") + "  \u2192  " + (cm ? cm.name.toUpperCase() : "\u2014"), P ? P.verdict : null);
+    var r = panel(r0, "PAIR \u00b7 " + (la ? la.name.toUpperCase() : "\u2014") + "  \u2192  " + (cm ? cm.name.toUpperCase() : "\u2014"), P ? P.verdict : null, (P ? 62 : 12) + tabsWidth([["fix", "WHAT TO FIX"], ["pair", "PAIR"]]));
     if (A.fix) tabs(r0, "pair", [["fix", "WHAT TO FIX"], ["pair", "PAIR"]], P ? 62 : 12);
     if (!P || P.silent) { font(false, 10); rgba(pal.label); text("One of the two is silent in this band", r.x, r.y + 16); return; }
     var rows = [], nA = P.notes && P.notes.a, nB = P.notes && P.notes.b;
@@ -3976,7 +4518,7 @@ function drawPair(r0) {
     if (P.phase) rows.push(["Handover phase", (P.phase.deg === null ? P.phase.withheld : Math.round(P.phase.deg) + "\u00b0") + " \u2192 " + P.phase.fix, phaseV(P.phase)]);
     if (P.phase && P.phase.h2) {
         var h2 = P.phase.h2;
-        rows.push(["2nd harmonic", h2.weak ? h2.weak + " has little 2nd harmonic (" + Math.round(h2.weakDb) + " dB): fundamental only" :
+        rows.push(["2nd harmonic", h2.weak ? (h2.residue ? h2.weak + "'s 2nd harmonic (" + Math.round(h2.weakDb) + " dB) is mostly its short decay, not a real harmonic: fundamental only" : h2.weak + " has little 2nd harmonic (" + Math.round(h2.weakDb) + " dB): fundamental only") :
             Math.round(h2.deg) + "\u00b0 now" + (h2.effect === "same" ? ", no move suggested" : " \u2192 " + Math.round(h2.afterDeg) + "\u00b0 after the move: " + (h2.effect === "helps" ? "helps there too" : (h2.effect === "hurts" ? "worse there, a trade-off" : "about the same"))) + " (" + Math.round(h2.freq) + " Hz)",
             h2.effect === "hurts" ? "warn" : null]);
     }
@@ -4022,6 +4564,8 @@ function noteTip(m, n, note) {
         (note && note.main ? ": pitch shown for the main note" : ": no single pitch (a reading would be a blend)");
 }
 
+// "+0.42", "\u22120.4", and "0.0" (no sign) when it rounds to zero
+function signedR(r, dec) { var k = Math.pow(10, dec), v = Math.round(r * k) / k; return v === 0 ? (0).toFixed(dec) : (v > 0 ? "+" : "\u2212") + Math.abs(v).toFixed(dec); }
 // ---- correlation matrix (click a cell to pick the pair)
 function drawMatrix(r0) {
     var r = panel(r0, "CORRELATION MATRIX \u00b7 " + BAND_SHORT[A.band].toUpperCase() + " \u00b7 CLICK TO COMPARE", null);
@@ -4041,7 +4585,7 @@ function drawMatrix(r0) {
             mgraphics.rectangle_rounded(cx + 1, cy + 1, cs - 2, cs - 2, 3, 3); mgraphics.fill();
             var sel = (m.id === A.lead && A.members[j].id === A.compare);
             if (sel) { rgba(pal.accent); mgraphics.set_line_width(2); mgraphics.rectangle_rounded(cx + 1.5, cy + 1.5, cs - 3, cs - 3, 3, 3); mgraphics.stroke(); mgraphics.set_line_width(1); }
-            if (cs >= 22) { font(true, Math.min(10, cs * 0.3)); var s = (cell.r >= 0 ? "+" : "\u2212") + Math.abs(cell.r).toFixed(cs >= 34 ? 2 : 1); rgba(pal.text, 0.9); text(s, cx + cs / 2 - textW(s) / 2, cy + cs / 2 + 3.5); }
+            if (cs >= 22) { font(true, Math.min(10, cs * 0.3)); var s = signedR(cell.r, cs >= 34 ? 2 : 1); rgba(pal.text, 0.9); text(s, cx + cs / 2 - textW(s) / 2, cy + cs / 2 + 3.5); }
             (function (a, b) { hit(cx, cy, cs, cs, function () { choose({ lead: a, compare: b, band: A.band }); }); })(m.name, A.members[j].name);
         }
     }
@@ -4186,6 +4730,19 @@ function phaseShort(ph) {
     var s = /^flip/.test(f) ? "flip " + nm : (sh > 0 ? nm + " " + sh.toFixed(1) + " ms later" : nm + " " + (-sh).toFixed(1) + " ms earlier");
     var t = /^flip/.test(f) ? "flip" : (sh > 0 ? "+" : "\u2212") + Math.abs(sh).toFixed(1) + " ms " + (sh > 0 ? "later" : "earlier");
     return [d + ph.fix, d + f, d + s, s, t, /^flip/.test(f) ? "flip" : (sh > 0 ? "later" : "earlier")];
+}
+
+// mockup / tests: what the last paint used (layout, cards drawn, chips, picture data, redraw counts)
+function inspect() {
+    var P = A && A.pair;
+    if (P && !P.silent && P.waves) { wavePic(P); phasePic(P); }
+    return { layout: lastLayout, drawn: drawnCards.slice(), chips: chipLog.slice(), cards: getvalueof()[3], viewsOpen: viewsOpen, enlarge: +view.enlarge, waves: view.waves,
+             gate: { req: gate.st.req, paints: gate.st.paints, unasked: gate.st.unasked, errors: gate.st.errors, active: gate.active }, settling: A ? !!A.settling : null, settleD: A ? A.settleD : null,
+             pair: P && !P.silent ? { overlapMs: P.handover ? P.handover.overlapMs : null, onsetMs: P.onsetMs, tailMs: P.tailMs, sum: P.sum, deg: P.phase ? P.phase.deg : null, withheld: P.phase ? P.phase.withheld || null : "no phase",
+             fix: P.phase ? P.phase.fix : null, cents: P.tuning ? P.tuning.centsApart : null, tune: P.tuning ? P.tuning.verdict : null } : null,
+             pic: picC.serial >= 0 ? { drawnDb: picC.drawnDb, m: picC.m, spans: picC.spans.length, a: picC.a, b: picC.b, s: picC.s, hc: picC.hc, jOf: picC.jOf, rows: picC.rows.map(function (R) { return R.name + ":" + (R.db === null ? "silent" : R.db.toFixed(1)); }) } : null,
+             phase: phC.serial >= 0 ? { ok: phC.ok, why: phC.why || null, aA: phC.aA, aB: phC.aB, deg: phC.deg } : null,
+             fixList: A && A.fix ? A.fix.map(function (f) { return f.key + ":" + f.severity; }) : [], ghost: fixSnap && fixSnap.pic ? (ghost() && ghost().hidden ? "hidden" : "shown") : "none" };
 }
 
 // ------------------------------------------------------------ mouse

@@ -193,7 +193,7 @@ function writeSummary(now, force) {
 }
 function bang() { redraw(); }
 
-// Something shown changed (message, click, hover): draw soon, if this view is shown at all.
+// Something shown changed (message, click): draw soon, if this view is shown at all. Hover goes through the tick.
 function redraw() { if (!gate) return; gate.dirty = true; gate.tick(Date.now(), viewShown(), true); }
 
 // ------------------------------------------------------------------ animation
@@ -236,7 +236,7 @@ function viewShown() {
 var idle = { frames: 0, sig: 0, idx: -1, L: new Float32Array(2048), R: new Float32Array(2048) };
 var SILENT = 1e-6;                                       // -120 dBFS
 function idleNow() {
-    if (idle.frames < 2 || hover) return false;
+    if (idle.frames < 2) return false;
     if (!ringBuf || !metaBuf) return true;
     var idx; try { idx = readIndex(); } catch (e) { return false; }
     var n = idle.idx < 0 ? 2048 : (idx - idle.idx + RING) % RING;
@@ -642,6 +642,7 @@ function frameSig(Lo) {
     var lo = cfg.floor - 40;                             // below anything the slope can lift into view
     if (eng && eng.hasData) for (i = 0; i < NPTS; i++) { add(Math.max(lo, eng.dbRaw[i]) * 2); add(Math.max(lo, eng.peakRaw[i]) * 2); }
     if (eng) { var m = eng.meters; for (i = 0; i < 2; i++) { add(Math.max(METER_MIN_DB, amp2db(m.pk[i])) * 5); add(Math.max(METER_MIN_DB, amp2db(m.hold[i])) * 5); add(Math.max(METER_MIN_DB, lin2db(m.ms[i])) * 5); add(m.clip[i]); } add(m.corr * 100); add(eng.frozen ? 1 : 0); }
+    add(hover ? hover.x * 2 : -7); add(hover ? hover.y * 2 : -7);
     add(W0(Lo)); add(cfg.floor); add(cfg.slope * 10); add(cfg.chan); add(cfg.fftIndex); add(cfg.avgIndex); add(cfg.smoothIndex);
     return h;
 }
@@ -910,15 +911,17 @@ function drawReadout(r, Lo) {
 }
 
 // ------------------------------------------------------------------ mouse
-function onidle(x, y) { if (!hover || hover.x !== x || hover.y !== y) { hover = { x: x, y: y }; redraw(); } }
-function onidleout() { if (hover) { hover = null; redraw(); } }
+// Mouse movement only marks the view dirty: the draw Task's next tick (<= 33 ms) asks for the redraw.
+// (1.1.2 to 1.2.3 asked Max for one on every mouse event; 1.0.x to 1.1.1 drew hover on the tick, as now.)
+function onidle(x, y) { if (!hover || hover.x !== x || hover.y !== y) { hover = { x: x, y: y }; if (gate) gate.dirty = true; } }
+function onidleout() { if (hover) { hover = null; if (gate) gate.dirty = true; } }
 // alt-click: one stats line per view of this device (Spec, Grp, windows), for checking redraw load
 function onclick(x, y, but, cmd, shift, capslock, option) {
     if (option) { outlet(0, "stats"); return; }           // the device's buses bring it back to every view, this one included
     resetpeak();
     outlet(0, "resetpeak");
 }
-function ondrag(x, y) { hover = { x: x, y: y }; redraw(); }
+function ondrag(x, y) { hover = { x: x, y: y }; if (gate) gate.dirty = true; }
 
 // Exposed for Node unit tests (module is undefined inside Max).
 if (typeof module !== "undefined" && module.exports) {

@@ -16,9 +16,30 @@
 - Parameter names, saved state and the data devices share with each other are the same as in the private 2.2.3, so Live Sets made with it should open as before.
 - [Spektra Alien](experiments/alien-skins/README.md) has its own version line. It wasn't renumbered.
 
+## 1.3.0
+
+Wave and phase pictures, a card picker and corrected advice. [Download](https://github.com/RawDataLabs/spektra/releases/tag/v1.3.0) · [guide for this version](https://rawdatalabs.github.io/spektra/v1.3.0/guide/) · [known issues](docs/reference.md#known-issues-in-130)
+
+**Still open:** the small view can flicker when the mouse moves over it while Big View is closed.
+
+- **Waveforms: WAVE | PHASE | PITCH, plus enlarge.**
+  - WAVE draws the pair and their sum on one scale, shades the overlap and tints the stretches where they cancel. Enlarged, it adds a zoom around the handover, wave r against shift and one row per track.
+  - PHASE draws two clean sines at the shared note with their sum, the angle and the shift. When phase advice is withheld it says why instead.
+  - *Capture before* keeps a faint before picture for the same pair and band. *settling…* shows while the beat average is still moving.
+- **VIEWS** switches the seven cards on and off, with the presets *Kick + bass*, *Mix check* and *Reset*. The remaining cards fill the window, and the choice is saved with the Live Set. Hidden cards' checks still reach *What to fix* and the header. Cards too small to read fold to their title bar.
+- **Overlap advice:** Spektra Pump is no longer suggested when the bass starts after the kick's hit, where ducking can't help. The fix shapes the kick instead: a shorter decay, a Gate, or Shaper → Utility Gain. Pump is still offered for bass notes under the hit.
+- **Shifts name Align Delay first**, placed before Spektra, then Track Delay.
+- **Pump's crossover:** Band Sub and Low turn the bass's phase even without ducking. The phase advice and Pump's Band info text now say so.
+- **2nd harmonic:** a pure sine with a short decay no longer gets a 2nd-harmonic prediction. In 1.2.3 its decay was read as a harmonic and the prediction was 60–65° wrong. A harmonic now has to be at least 6 dB above what the decay alone gives.
+- **Display:** the WAVE badge includes the overlap it draws. *What to fix* keeps its fix lines with three problems at the default size, *Capture before* sits inside the card, and the matrix shows *0.0* instead of *+0.0* or *−0.0*.
+- **Redraws:** moving the mouse no longer asks for extra redraws, and a mouse resting on a stopped view no longer keeps it drawing.
+- Parameter names, saved state and the shared buffer layout are compatible: Live Sets from 1.2.3 open with every card on, and 1.2.3 and 1.3.0 devices work in one group.
+
+This version was called 2.3.0 before the public release.
+
 ## 1.2.3
 
-First public release. [Download](https://github.com/RawDataLabs/spektra/releases/tag/v1.2.3) · [guide for this version](https://rawdatalabs.github.io/spektra/v1.2.3/guide/) · [known issues](docs/reference.md#known-issues-in-123)
+First public release. [Download](https://github.com/RawDataLabs/spektra/releases/tag/v1.2.3) · [guide for this version](https://rawdatalabs.github.io/spektra/v1.2.3/guide/) · [known issues](https://rawdatalabs.github.io/spektra/releases/#v1.2.3-issues)
 
 **Still open:** the small view can flicker when the mouse moves over it while Big View is closed, on the last Spektra in a chain.
 

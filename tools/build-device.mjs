@@ -12,7 +12,7 @@ import vm from 'node:vm';
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const read = (p) => readFileSync(join(root, p), 'utf8');
 // Embedded scripts: the shared group code is concatenated in front of each UI script.
-export const VERSION = '1.2.3';
+export const VERSION = '1.3.0';
 const CORE = `var SPEKTRA_VERSION = "${VERSION}";\n` + read('src/shared/group-core.js') + '\n' + read('src/shared/group-store.js') + '\n';
 const GLUE = read('src/shared/group-glue.js') + '\n';
 const GATE = read('src/shared/render-gate.js') + '\n';
@@ -368,7 +368,7 @@ function pumpPatcher() {
     rect: [400, 90, 114, 15], prect: [352, 24, 114, 15], annotation: 'Load a curve with matching Band and Depth. Edit it afterwards as you like.' });
   fan(preset, 'presetindex', [view], 400, 115);
   const band = liveParam(p, 'live.tab', 1, 3, L3, { long: 'Band', short: 'Band', type: 2, enumv: ['Sub', 'Low', 'Full'], initial: 0,
-    rect: [520, 90, 114, 16], prect: [352, 44, 114, 16], annotation: 'Which part is ducked: Sub (< 120 Hz) or Low (< 250 Hz) through a Linkwitz-Riley crossover, or the Full band.',
+    rect: [520, 90, 114, 16], prect: [352, 44, 114, 16], annotation: 'Which part is ducked: Sub (< 120 Hz) or Low (< 250 Hz) through a Linkwitz-Riley crossover, or the Full band. The crossover turns the low part\'s phase even when nothing is ducked (about \u221260\u00b0 at 44 Hz for Sub, \u221230\u00b0 for Low): add Pump before you check or fix the handover phase in Spektra Groups.',
     extra: { num_lines_patching: 1, num_lines_presentation: 1 } });
   fan(band, 'band', [gen, view], 520, 115);
   const depth = liveParam(p, 'live.dial', 1, 2, ['', 'float'], { long: 'Depth', short: 'Depth', type: 0, min: 0, max: 18, initial: 4, unitstyle: 4,

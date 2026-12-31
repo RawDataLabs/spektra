@@ -1,4 +1,4 @@
-var SPEKTRA_VERSION = "1.2.3";
+var SPEKTRA_VERSION = "1.3.0";
 /*
  * Spektra Groups: analysis core (portable: v8ui, Node, browser).
  *
@@ -489,6 +489,22 @@ var SpektraGroup = (function () {
         if (!(a1 > 1e-9)) return null;
         return { a1: a1, p1: Math.atan2(sol[1], sol[0]), a2: Math.max(a2, 1e-12), p2: Math.atan2(sol[3], sol[2]) };
     }
+    // 2nd-harmonic level (dB re the fundamental) that fit2 reports over [a, b) for a PURE sine with the
+    // same decay as x there: over a 40 ms window (under 2 cycles of a sub note) the envelope leaks into
+    // the 2f terms. A measured 2nd harmonic within H2_RESIDUE_DB of this is decay residue, not a harmonic.
+    var H2_RESIDUE_DB = 6;
+    function h2Residue(x, sr, f, a, b, t0, p1) {
+        a = Math.max(0, Math.floor(a)); b = Math.min(x.length, Math.floor(b));
+        var n = b - a, h = n >> 1, e1 = 0, e2 = 0, i;
+        if (n < 16 || !(f > 0)) return -Infinity;
+        for (i = a; i < a + h; i++) e1 += x[i] * x[i];
+        for (i = a + h; i < a + 2 * h; i++) e2 += x[i] * x[i];
+        var k = e1 > 0 && e2 > 0 ? Math.log(e1 / e2) / 2 / (h / sr) : 0;      // amplitude decay rate (1/s), < 0 rising
+        var y = new Float64Array(b);
+        for (i = a; i < b; i++) y[i] = Math.exp(-k * (i - a) / sr) * Math.sin(2 * Math.PI * f * (i - t0) / sr + p1);
+        var g = fit2(y, sr, f, a, b, t0);
+        return g ? db(g.a2 * g.a2 / (g.a1 * g.a1)) : -Infinity;
+    }
     // Onsets in a member's beat envelope: rises of > 6 dB over the previous 4 slots to within 12 dB of its peak;
     // rises closer than 8 slots (~1/12 beat) are one hit.
     function maxOf(a) { var m = -1e9; for (var i = 0; i < a.length; i++) if (a[i] > m) m = a[i]; return m; }
@@ -622,6 +638,7 @@ var SpektraGroup = (function () {
         if (ea.max < -70 || eb.max < -70) { P.silent = true; return P; }
         var pk = maxIdx(ea.envT);
         P.peakSlot = pk;
+        P.compareUnderHitDb = eb.envT[pk] - eb.max;      // the compare's level at the lead's peak (1.3.0: is ducking it useful?)
         // tail of the lead after its peak (-24 dB), compare's first onset after the lead's peak
         var tail = SLOTS - 1;
         for (var d = 1; d < SLOTS; d++) if (ea.envT[mod(pk + d, SLOTS)] < ea.max - 24) { tail = d; break; }
@@ -757,11 +774,20 @@ var SpektraGroup = (function () {
                 P.phase.fix = act === "none" ? "in phase" : (act === "flip" ? "flip polarity of " + B.name :
                     (shiftMs > 0 ? "delay " + B.name + " " + shiftMs.toFixed(1) + " ms" : "move " + B.name + " " + (-shiftMs).toFixed(1) + " ms earlier"));
                 P.phase.verdict = quiet ? "ok" : verdict(ad, 60, 120);
+                // levels for the PHASE picture (1.3.0): each track's own note, fitted over 40 ms either side of the handover
+                var sa = fit2(wa, waveSR, pa.f, t0 - hw, t0, t0), sb = fit2(wb, waveSR, pb.f, t0, t0 + hw, t0);
+                if (sa && sb) P.phase.fit = { a: sa.a1, b: sb.a1 };
                 // the same move at the 2nd harmonics (Low band)
                 var fA = fit2(la, waveSR, pa.f, t0 - hw, t0, t0), fB = fit2(lb, waveSR, pb.f, t0, t0 + hw, t0);
                 if (fA && fB) {
                     var rA = db(fA.a2 * fA.a2 / (fA.a1 * fA.a1)), rB = db(fB.a2 * fB.a2 / (fB.a1 * fB.a1));
-                    if (rA < H2_MIN_DB || rB < H2_MIN_DB) P.phase.h2 = { weak: rA < rB ? A.name : B.name, weakDb: Math.min(rA, rB) };
+                    // a 2nd harmonic counts only above -24 dB and clearly above the decay residue (1.3.0)
+                    var resA = h2Residue(la, waveSR, pa.f, t0 - hw, t0, t0, fA.p1), resB = h2Residue(lb, waveSR, pb.f, t0, t0 + hw, t0, fB.p1);
+                    var mA = rA - Math.max(H2_MIN_DB, resA + H2_RESIDUE_DB), mB = rB - Math.max(H2_MIN_DB, resB + H2_RESIDUE_DB);
+                    if (mA < 0 || mB < 0) {
+                        var wA = mA < mB;
+                        P.phase.h2 = { weak: wA ? A.name : B.name, weakDb: wA ? rA : rB, residue: (wA ? rA >= H2_MIN_DB : rB >= H2_MIN_DB) };
+                    }
                     else {
                         var d2 = wrapPi(fB.p2 - fA.p2), after = act === "flip" ? wrapPi(d2 + Math.PI) : (act === "shift" ? wrapPi(d2 - 2 * Math.PI * 2 * pb.f * shiftMs / 1000) : d2);
                         var b2 = Math.abs(d2) * 180 / Math.PI, a2 = Math.abs(after) * 180 / Math.PI;
@@ -787,6 +813,7 @@ var SpektraGroup = (function () {
                         var pA2 = lowIsA ? gA.p2 : gA.p1, pB2 = lowIsA ? gB.p1 : gB.p2;
                         var dO = wrapPi(pB2 - pA2), dg = dO * 180 / Math.PI, sh = dO / (2 * Math.PI * fh) * 1000;
                         P.phase.deg = dg; P.phase.shiftMs = sh; P.phase.delayMs = sh; P.phase.freq = fh;
+                        P.phase.fit = { a: lowIsA ? gA.a2 : gA.a1, b: lowIsA ? gB.a1 : gB.a2 };   // both at the shared frequency (Low band)
                         var adO = Math.abs(dg);
                         P.phase.fix = (adO <= 60 ? "in phase" : (adO >= 135 ? "flip polarity of " + B.name : (sh > 0 ? "delay " + B.name + " " + sh.toFixed(1) + " ms" : "move " + B.name + " " + (-sh).toFixed(1) + " ms earlier"))) +
                                       " (at " + Math.round(fh) + " Hz, " + lowName + "'s 2nd harmonic)";
@@ -926,6 +953,15 @@ var SpektraGroup = (function () {
         if (res.headroom) v["headroom|group"] = { value: res.headroom.estDb, unit: "dBFS" };
         return v;
     }
+    // A time shift that lines up the compare with the lead (1.3.0): Align Delay (Max for Live) before Spektra
+    // first. It only delays, so "earlier" delays the lead instead (guide 6.1); Track Delay can go either way.
+    var SHIFT_NOTE = "Put Align Delay before Spektra so Spektra hears the shift; Spektra may not see Track Delay. One delay lines up one frequency.";
+    var PUMP_PHASE_NOTE = "If Spektra Pump (Band Sub or Low) is on this track, its crossover already turns the phase, even at 0 dB ducking: measure with Pump in place.";
+    function shiftFix(an, bn, ms, full) {
+        var x = Math.abs(ms).toFixed(1);
+        if (ms >= 0) return full ? "Align Delay on " + bn + ", before Spektra: +" + x + " ms (or " + bn + "'s Track Delay +" + x + " ms)" : "Align Delay on " + bn + " +" + x + " ms";
+        return full ? "Align Delay on " + an + ", before Spektra: +" + x + " ms, so " + bn + " comes " + x + " ms earlier (or " + bn + "'s Track Delay \u2212" + x + " ms)" : "Align Delay on " + an + " +" + x + " ms (" + bn + " earlier)";
+    }
     // Problems in the group, worst first: each with the measured value, the target and one fix with a
     // stock Live device and a setting (site/guide/kick-bass.html section 9). Nothing is listed when the
     // reading isn't reliable: a silent track, a waveform that varies from beat to beat, advice withheld.
@@ -971,10 +1007,15 @@ var SpektraGroup = (function () {
             else chk("wave", pairKey, true, !layers || P.wave.verdict === "ok");
             if (P.handover && P.handover.verdict !== "ok" && !layers) {
                 var g = overlapPeakGain(A.m, B.m);
+                // Shape the lead, not the compare (guide 7.1). Ducking the compare only helps for notes that start under
+                // the lead's hit: Pump's presets are back to 0 dB at 25 % of the beat, where a rolling bass starts (1.3.0).
+                var startPct = P.onsetMs !== null && res.beatMs ? 100 * (P.onsetMs - (P.leadOnsetMs || 0)) / res.beatMs : 0, late = startPct >= 23 && !(P.compareUnderHitDb > -12);     // onsets read ~0-3 % late
+                var peakNote = g > 0.5 ? "The overlap also adds about " + f1(g) + " dB of peak: a shorter tail gives that back." : "The overlap adds no peak here (" + an + "'s own hit is the loudest moment): fixing it is for clarity, not headroom.";
                 add("overlap", pairKey, P.handover.verdict, P.handover.overlapMs / 5, "Overlap " + pairKey, Math.round(P.handover.overlapMs) + " ms", "\u2264 5 ms",
-                    "Shorten " + an + "'s decay (DS Kick Decay, Operator amp Decay), or Spektra Pump on " + bn + ": Follow \u2192 " + an + ", Psy roll",
-                    g > 0.5 ? "The overlap also adds about " + f1(g) + " dB of peak: a shorter tail gives that back." : "The overlap adds no peak here (" + an + "'s own hit is the loudest moment): fixing it is for clarity, not headroom.",
-                    "Shorten " + an + "'s decay, or Pump on " + bn + " (Psy roll)");
+                    late ? "Shorten " + an + "'s decay (DS Kick Decay, Operator amp Decay), or a Gate on " + an + " (Threshold about 12 dB under its peak, Release ~10 ms), or Shaper \u2192 Utility Gain on " + an :
+                        "Shorten " + an + "'s decay (DS Kick Decay, Operator amp Decay), or a Gate on " + an + "; for " + bn + "'s notes under the hit, Spektra Pump on " + bn + ": Follow \u2192 " + an + ", Psy roll (its Sub/Low crossover turns " + bn + "'s phase: recheck Handover phase)",
+                    (late ? "Ducking " + bn + " doesn't help here: it starts at " + Math.round(startPct) + " % of the beat, where Pump's curves are back to 0 dB. " : "") + peakNote,
+                    late ? "Shorten " + an + "'s decay, or Gate on " + an : "Shorten " + an + "'s decay, Gate on " + an + ", or Pump on " + bn);
             }
             if (P.tuning && P.tuning.verdict !== "ok" && !varies) {
                 var c = Math.abs(P.tuning.centsApart), fB = P.pitchB;
@@ -986,19 +1027,19 @@ var SpektraGroup = (function () {
             if (ph && ph.deg !== null && !ph.withheld && !ph.quiet && ph.verdict !== "ok" && !varies && !layers) {
                 var ad = Math.abs(ph.deg), flip = /^flip/.test(ph.fix);
                 add("phase", pairKey, ph.verdict, ad / 60, "Handover phase " + pairKey, Math.round(ad) + "\u00b0", "\u2264 60\u00b0",
-                    flip ? "Utility on " + bn + ": Phase \u00d8 L and \u00d8 R on" :
-                        "Track Delay on " + bn + ": " + (ph.shiftMs < 0 ? "\u2212" : "+") + Math.abs(ph.shiftMs).toFixed(1) + " ms (" + (ph.shiftMs < 0 ? "earlier" : "later") + "), or the synth's oscillator Phase with retrigger on",
-                    P.sum && P.sum.handoverDb !== undefined && P.sum.handoverDb !== null ? "Sum vs parts at the handover: " + (P.sum.handoverDb >= 0 ? "+" : "\u2212") + f1(Math.abs(P.sum.handoverDb)) + " dB." : null,
-                    flip ? "Utility on " + bn + ": Phase \u00d8 L+R" : "Track Delay on " + bn + " " + (ph.shiftMs < 0 ? "\u2212" : "+") + Math.abs(ph.shiftMs).toFixed(1) + " ms (" + (ph.shiftMs < 0 ? "earlier" : "later") + ")");
+                    flip ? "Utility on " + bn + ": Phase \u00d8 L and \u00d8 R on" : shiftFix(an, bn, ph.shiftMs, true) + ", or the synth's oscillator Phase with retrigger on",
+                    [P.sum && P.sum.handoverDb !== undefined && P.sum.handoverDb !== null ? "Sum vs parts at the handover: " + (P.sum.handoverDb >= 0 ? "+" : "\u2212") + f1(Math.abs(P.sum.handoverDb)) + " dB." : null,
+                     flip ? null : SHIFT_NOTE, PUMP_PHASE_NOTE].filter(Boolean).join(" "),
+                    flip ? "Utility on " + bn + ": Phase \u00d8 L+R" : shiftFix(an, bn, ph.shiftMs, false));
             }
             var W = P.wave;
             if (W && layers && W.verdict !== "ok") {                  // only layers of one sound share a waveform
                 var flipW = W.r < 0, m = /delay (lead|compare) ([\d.]+) ms/.exec(W.fix || "");
                 add("wave", pairKey, W.verdict, Math.abs(W.r), "Layers " + pairKey + (flipW ? ": opposite polarity" : ": out of time"), "wave r " + W.r.toFixed(2) + (m ? ", " + m[2] + " ms apart" : ""), "near +1, lag 0",
-                    (flipW ? "Utility on " + bn + ": Phase \u00d8 L and \u00d8 R on" : "") + (flipW && m ? "; then " : "") + (m ? "Track Delay on " + (m[1] === "lead" ? an : bn) + ": +" + m[2] + " ms (or Align Delay in Samples)" : ""),
+                    (flipW ? "Utility on " + bn + ": Phase \u00d8 L and \u00d8 R on" : "") + (flipW && m ? "; then " : "") + (m ? "Align Delay on " + (m[1] === "lead" ? an : bn) + ", before Spektra: +" + m[2] + " ms (or its Track Delay +" + m[2] + " ms)" : ""),
                     flipW ? "Flipping brings back the sub they cancel; turn the layers back down to the old loudness before reading the peak." :
                         "Aligning is for the sound; turn the layers back down and read the peak, aligned transients can peak higher.",
-                    flipW ? "Utility on " + bn + ": Phase \u00d8 L+R" : (m ? "Track Delay on " + (m[1] === "lead" ? an : bn) + " +" + m[2] + " ms" : "align the layers"));
+                    flipW ? "Utility on " + bn + ": Phase \u00d8 L+R" : (m ? "Align Delay on " + (m[1] === "lead" ? an : bn) + " +" + m[2] + " ms" : "align the layers"));
             }
             var C = P.clash;
             var hasOverlap = out.some(function (x) { return x.kind === "overlap"; });   // the overlap card covers its clash
@@ -1644,7 +1685,7 @@ function writeSummary(now, force) {
 }
 function bang() { redraw(); }
 
-// Something shown changed (message, click, hover): draw soon, if this view is shown at all.
+// Something shown changed (message, click): draw soon, if this view is shown at all. Hover goes through the tick.
 function redraw() { if (!gate) return; gate.dirty = true; gate.tick(Date.now(), viewShown(), true); }
 
 // ------------------------------------------------------------------ animation
@@ -1687,7 +1728,7 @@ function viewShown() {
 var idle = { frames: 0, sig: 0, idx: -1, L: new Float32Array(2048), R: new Float32Array(2048) };
 var SILENT = 1e-6;                                       // -120 dBFS
 function idleNow() {
-    if (idle.frames < 2 || hover) return false;
+    if (idle.frames < 2) return false;
     if (!ringBuf || !metaBuf) return true;
     var idx; try { idx = readIndex(); } catch (e) { return false; }
     var n = idle.idx < 0 ? 2048 : (idx - idle.idx + RING) % RING;
@@ -2093,6 +2134,7 @@ function frameSig(Lo) {
     var lo = cfg.floor - 40;                             // below anything the slope can lift into view
     if (eng && eng.hasData) for (i = 0; i < NPTS; i++) { add(Math.max(lo, eng.dbRaw[i]) * 2); add(Math.max(lo, eng.peakRaw[i]) * 2); }
     if (eng) { var m = eng.meters; for (i = 0; i < 2; i++) { add(Math.max(METER_MIN_DB, amp2db(m.pk[i])) * 5); add(Math.max(METER_MIN_DB, amp2db(m.hold[i])) * 5); add(Math.max(METER_MIN_DB, lin2db(m.ms[i])) * 5); add(m.clip[i]); } add(m.corr * 100); add(eng.frozen ? 1 : 0); }
+    add(hover ? hover.x * 2 : -7); add(hover ? hover.y * 2 : -7);
     add(W0(Lo)); add(cfg.floor); add(cfg.slope * 10); add(cfg.chan); add(cfg.fftIndex); add(cfg.avgIndex); add(cfg.smoothIndex);
     return h;
 }
@@ -2361,15 +2403,17 @@ function drawReadout(r, Lo) {
 }
 
 // ------------------------------------------------------------------ mouse
-function onidle(x, y) { if (!hover || hover.x !== x || hover.y !== y) { hover = { x: x, y: y }; redraw(); } }
-function onidleout() { if (hover) { hover = null; redraw(); } }
+// Mouse movement only marks the view dirty: the draw Task's next tick (<= 33 ms) asks for the redraw.
+// (1.1.2 to 1.2.3 asked Max for one on every mouse event; 1.0.x to 1.1.1 drew hover on the tick, as now.)
+function onidle(x, y) { if (!hover || hover.x !== x || hover.y !== y) { hover = { x: x, y: y }; if (gate) gate.dirty = true; } }
+function onidleout() { if (hover) { hover = null; if (gate) gate.dirty = true; } }
 // alt-click: one stats line per view of this device (Spec, Grp, windows), for checking redraw load
 function onclick(x, y, but, cmd, shift, capslock, option) {
     if (option) { outlet(0, "stats"); return; }           // the device's buses bring it back to every view, this one included
     resetpeak();
     outlet(0, "resetpeak");
 }
-function ondrag(x, y) { hover = { x: x, y: y }; redraw(); }
+function ondrag(x, y) { hover = { x: x, y: y }; if (gate) gate.dirty = true; }
 
 // Exposed for Node unit tests (module is undefined inside Max).
 if (typeof module !== "undefined" && module.exports) {
