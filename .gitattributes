@@ -1,0 +1,10 @@
+* text=auto eol=lf
+*.amxd binary
+*.mid binary
+*.png binary
+*.jpg binary
+# generated, kept in git so the latest devices and pages are always here
+devices/*.js linguist-generated
+site/guide/mockup/** linguist-generated
+site/alien/** linguist-generated
+site/v*/** linguist-generated

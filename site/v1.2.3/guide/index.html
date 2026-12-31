@@ -1,0 +1,1216 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Spektra learning guide: analysis, Max for Live, mixing and psy / dark psy / tekno production</title>
+<style>
+:root{
+  --bg:#0e1013; --bg2:#14171c; --panel:#191d23; --line:#262b33; --text:#dbe1e8; --dim:#9aa4b1; --faint:#6b7480;
+  --ice:#4ddbf2; --violet:#8c73ff; --amber:#ffb847; --red:#ff5a4d; --green:#5fd38d; --code:#11151a;
+  --toc-w:270px;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:16px}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/1.62 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
+a{color:var(--ice);text-decoration:none} a:hover{text-decoration:underline}
+code,kbd,pre{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:.88em}
+code{background:var(--code);border:1px solid var(--line);border-radius:4px;padding:.05em .35em;color:#e6edf3}
+pre{background:var(--code);border:1px solid var(--line);border-radius:8px;padding:12px 14px;overflow:auto;line-height:1.45}
+pre code{border:0;padding:0;background:none}
+kbd{border:1px solid var(--line);border-bottom-width:2px;border-radius:4px;padding:0 .35em;background:var(--bg2)}
+h1,h2,h3,h4{line-height:1.25;color:#f2f5f8}
+h1{font-size:2.1rem;margin:.2em 0 .3em}
+h2{font-size:1.6rem;margin:2.6em 0 .6em;padding-top:.6em;border-top:1px solid var(--line)}
+h3{font-size:1.2rem;margin:2em 0 .5em;color:var(--ice)}
+h4{font-size:1.02rem;margin:1.4em 0 .4em;color:var(--amber)}
+p,ul,ol{margin:.55em 0 .9em} li{margin:.25em 0}
+hr{border:0;border-top:1px solid var(--line);margin:2em 0}
+small,.dim{color:var(--dim)}
+.layout{display:flex;align-items:flex-start;max-width:1440px;margin:0 auto}
+nav.toc{position:sticky;top:0;flex:0 0 var(--toc-w);height:100vh;overflow:auto;padding:22px 14px 40px 20px;border-right:1px solid var(--line);background:var(--bg2);font-size:.88rem}
+nav.toc .brand{font-weight:700;color:var(--ice);letter-spacing:.06em;font-size:.95rem;margin-bottom:10px}
+nav.toc ol{list-style:none;padding:0;margin:0}
+nav.toc ol ol{padding-left:12px;margin:2px 0 6px;border-left:1px solid var(--line)}
+nav.toc a{display:block;color:var(--dim);padding:2px 6px;border-radius:4px}
+nav.toc a:hover{color:var(--text);background:#1f242c;text-decoration:none}
+nav.toc a.active{color:#071015;background:var(--ice);font-weight:600}
+main{flex:1;min-width:0;padding:28px 44px 120px;max-width:1120px}
+.lead{font-size:1.1rem;color:#c4ccd6}
+.badge{display:inline-block;font-size:.72rem;font-weight:700;letter-spacing:.05em;text-transform:uppercase;border-radius:4px;padding:.12em .5em;vertical-align:middle}
+.b-plan{background:rgba(255,184,71,.16);color:var(--amber);border:1px solid rgba(255,184,71,.5)}
+.b-v1{background:rgba(77,219,242,.14);color:var(--ice);border:1px solid rgba(77,219,242,.45)}
+.b-conv{background:rgba(140,115,255,.15);color:#b7a8ff;border:1px solid rgba(140,115,255,.45)}
+.b-op{background:rgba(255,90,77,.13);color:#ff8c82;border:1px solid rgba(255,90,77,.45)}
+.callout{border:1px solid var(--line);border-left:4px solid var(--ice);background:var(--panel);border-radius:8px;padding:12px 16px;margin:1.1em 0}
+.callout.warn{border-left-color:var(--amber)} .callout.plan{border-left-color:var(--amber);background:#1c1a15}
+.callout.tip{border-left-color:var(--green)} .callout.danger{border-left-color:var(--red)}
+.callout > :first-child{margin-top:0} .callout > :last-child{margin-bottom:0}
+table{border-collapse:collapse;width:100%;margin:.8em 0 1.3em;font-size:.92rem}
+th,td{border:1px solid var(--line);padding:7px 10px;vertical-align:top;text-align:left}
+th{background:#1b2027;color:#eef2f6;font-weight:600}
+tr:nth-child(even) td{background:#12151a}
+td.num,th.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.tablewrap{overflow-x:auto}
+figure{margin:1.2em 0}
+figure img{max-width:100%;height:auto;border:1px solid var(--line);border-radius:8px;display:block}
+figcaption{font-size:.85rem;color:var(--dim);margin-top:6px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px 16px}
+.card h4{margin-top:0}
+.svgbox{background:#0b0d10;border:1px solid var(--line);border-radius:10px;padding:10px;margin:1em 0;overflow-x:auto}
+.svgbox svg{display:block;width:100%;height:auto;min-width:640px}
+.calc{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px 16px;margin:1em 0}
+.calc input{width:90px;background:var(--code);color:var(--text);border:1px solid var(--line);border-radius:6px;padding:5px 8px;font:inherit}
+.calc output{font-variant-numeric:tabular-nums;color:var(--ice);font-weight:600}
+.steps{counter-reset:s;list-style:none;padding-left:0}
+.steps > li{counter-increment:s;position:relative;padding-left:38px;margin:.7em 0}
+.steps > li::before{content:counter(s);position:absolute;left:0;top:.1em;width:26px;height:26px;border-radius:50%;background:#1f2a33;color:var(--ice);font-weight:700;font-size:.85rem;display:flex;align-items:center;justify-content:center}
+.check li{list-style:none;margin-left:-1.2em}
+.check li::before{content:"\2610  ";color:var(--ice)}
+dl.gloss dt{font-weight:700;color:#eef2f6;margin-top:.8em}
+dl.gloss dd{margin:.15em 0 0 1.2em;color:#c4ccd6}
+.res td:first-child{min-width:220px}
+.mobile-toc{display:none}
+@media (max-width:1000px){
+  nav.toc{display:none}
+  main{padding:20px 18px 80px}
+  .mobile-toc{display:block;background:var(--bg2);border:1px solid var(--line);border-radius:8px;padding:8px 12px;margin:1em 0}
+  .mobile-toc ol{margin:.3em 0}
+  .grid2{grid-template-columns:1fr}
+}
+@media print{nav.toc,.mobile-toc{display:none} main{padding:0} body{background:#fff;color:#000}}
+.labguide{margin:.2em 0 1.4em;border:1px solid var(--line);border-radius:10px;background:var(--panel)}
+.labguide summary{cursor:pointer;padding:8px 12px;font-weight:600;color:var(--ice)}
+.labguide .tablewrap{margin:0;padding:0 8px 8px}
+table.lgt{font-size:.85rem;margin:0}
+table.lgt td{transition:background .3s}
+table.lgt tr.hot td{background:color-mix(in srgb,var(--amber) 22%,transparent)}
+.b-bi{color:var(--dim);border-color:var(--dim)} .b-m4l{color:var(--violet);border-color:var(--violet)} .b-own{color:var(--bg);background:var(--violet);border-color:var(--violet)} .b-midi{color:var(--text);border-color:var(--line)}
+@media (max-width:700px){table.lgt thead{display:none} table.lgt tr{display:block;border-bottom:2px solid var(--line);padding:4px 0} table.lgt td{display:block;border:0;padding:3px 6px} table.lgt td::before{content:attr(data-th);display:block;font-size:.68rem;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--dim)}}
+</style>
+</head>
+<body>
+<!-- sitebar -->
+<style>
+.sitebar{display:flex;flex-wrap:wrap;gap:4px 18px;align-items:center;padding:9px 20px;background:#14171c;border-bottom:1px solid #262b33;color:#9aa4b1;font:14px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
+.sitebar a{color:#4ddbf2;text-decoration:none} .sitebar a:hover{text-decoration:underline}
+.sitebar b{color:#f2f5f8}
+</style>
+<nav class="sitebar" aria-label="Site">
+<a href="../../index.html"><b>Spektra</b></a>
+<span>Guide for <a href="../../releases/index.html#v1.2.3">release 1.2.3</a></span>
+<a href="../../releases/index.html">Releases</a>
+<a href="https://github.com/RawDataLabs/spektra">GitHub</a>
+<span>Frozen copy · <a href="../../guide/index.html">current version</a></span>
+</nav>
+<!-- /sitebar -->
+<div class="layout">
+
+<nav class="toc" aria-label="Table of contents">
+  <div class="brand">SPEKTRA GUIDE</div>
+  <ol>
+    <li><a href="#how-to-use">1. How to use this guide</a></li>
+    <li><a href="#fundamentals">2. Audio analysis fundamentals</a>
+      <ol>
+        <li><a href="#waveform-vs-spectrum">Waveform vs spectrum</a></li>
+        <li><a href="#fft">FFT, bins and resolution</a></li>
+        <li><a href="#window">Windows and overlap</a></li>
+        <li><a href="#averaging">Averaging and smoothing</a></li>
+        <li><a href="#slope">Slope: why 4.5 dB/oct</a></li>
+        <li><a href="#levels">Peak, RMS, LUFS</a></li>
+        <li><a href="#stereo">Correlation and mid/side</a></li>
+      </ol>
+    </li>
+    <li><a href="#spektra">3. Spektra explained</a>
+      <ol>
+        <li><a href="#signal-flow">Signal flow</a></li>
+        <li><a href="#analysis-pipeline">Per-frame analysis</a></li>
+        <li><a href="#controls">Every control</a></li>
+        <li><a href="#display">Display, hover and badges</a></li>
+        <li><a href="#meters">Meter strip</a></li>
+        <li><a href="#big-view">Big View window</a></li>
+        <li><a href="#theme">Theme colours</a></li>
+        <li><a href="#reading">Reading kick, bass, mix</a></li>
+        <li><a href="#performance">CPU design</a></li>
+        <li><a href="#build">How it is built</a></li>
+        <li><a href="#troubleshooting">Troubleshooting</a></li>
+        <li><a href="#roadmap">Groups and Pump (1.0)</a></li>
+      </ol>
+    </li>
+    <li><a href="#m4l">4. Learning Max for Live with Spektra</a>
+      <ol>
+        <li><a href="#m4l-objects">The objects, one by one</a></li>
+        <li><a href="#m4l-bug">Case study: the stereo bug</a></li>
+        <li><a href="#m4l-exercises">Exercises</a></li>
+      </ol>
+    </li>
+    <li><a href="#techniques">5. Mixing techniques</a>
+      <ol>
+        <li><a href="#tempo-calc">Tempo calculator</a></li>
+        <li><a href="#sidechain">Sidechain ducking</a></li>
+        <li><a href="#volume-shaping">Volume-shaping pump</a></li>
+        <li><a href="#multiband-duck">Multiband ducking</a></li>
+        <li><a href="#kick-bass">Kick/bass tuning and handover</a></li>
+        <li><a href="#mono-low">Mono low end</a></li>
+        <li><a href="#groups">Groups and bus processing</a></li>
+        <li><a href="#parallel-sat">Parallel compression and saturation</a></li>
+        <li><a href="#eq-masking">EQ carving and masking</a></li>
+        <li><a href="#returns">Reverb/delay returns</a></li>
+        <li><a href="#transitions">Automation and transitions</a></li>
+      </ol>
+    </li>
+    <li><a href="#genres">6. Genre playbooks</a>
+      <ol>
+        <li><a href="#layout">Track and bus layout</a></li>
+        <li><a href="#psytrance">Psytrance</a></li>
+        <li><a href="#darkpsy">Dark psy, forest, hi-tech</a></li>
+        <li><a href="#tekno">Tekno and techno</a></li>
+        <li><a href="#fx-recipes">FX bus recipes</a></li>
+      </ol>
+    </li>
+    <li><a href="#devices">7. Live 12 Suite devices</a></li>
+    <li><a href="#resources">8. Resource library</a></li>
+    <li><a href="#practice">9. Practice plan</a></li>
+    <li><a href="#glossary">Glossary</a></li>
+    <li><a href="kick-bass.html">→ Kick, bass, phase (new page)</a></li>
+    <li><a href="genres.html">→ Genres, BPM, MIDI (new page)</a></li>
+  </ol>
+</nav>
+
+<main>
+<header>
+  <p class="dim" style="margin:0">Written for Spektra 0.9.1 on 27 Dec 2026; updated for Spektra 1.2.3 on 31 Dec 2026 · Ableton Live 12.4 Suite · Max 9.1</p>
+  <div class="callout tip" style="margin-top:10px"><p><strong>Update 31 Dec 2026:</strong> Spektra is now <strong>1.2.3</strong>: the single-track analyzer described in section 3, plus <strong>Groups</strong> (compare any tracks you choose) and the <strong>Spektra Pump</strong> device. Section <a href="#roadmap">3.12</a> lists what was built from the original plan. How to read Groups, and the gaps that remain, are in <a href="kick-bass.html#spektra">Kick, bass and sub: what Spektra 1.2.3 shows</a>; where headroom goes and which Live devices fix what are in <a href="kick-bass.html#headroom">headroom</a>, <a href="kick-bass.html#fixes">fixes by problem</a> and the <a href="kick-bass.html#devices">device compendium</a>. The 1.0.5–1.2.3 changes are mostly not confirmed in a Live session yet; one problem is: the small view <a href="../../releases/index.html#v1.2.3-issues">flickers</a>.</p></div>
+  <h1>Hear it, see it, fix it: a practical guide to Spektra, Max for Live and mixing psytrance, dark psy and tekno</h1>
+  <p class="lead">This page teaches you how spectrum analysis works, explains every line of what the Spektra device actually does, uses it as a way into Max for Live, and then turns that into mixing and arrangement techniques for fast, kick-driven dance music. It ends with a verified resource library and a practice plan.</p>
+</header>
+
+<details class="mobile-toc"><summary>Contents</summary>
+<ol>
+<li><a href="#how-to-use">How to use this guide</a></li><li><a href="#fundamentals">Audio analysis fundamentals</a></li><li><a href="#spektra">Spektra explained</a></li><li><a href="#m4l">Learning Max for Live</a></li><li><a href="#techniques">Mixing techniques</a></li><li><a href="#genres">Genre playbooks</a></li><li><a href="#devices">Live 12 Suite devices</a></li><li><a href="#resources">Resource library</a></li><li><a href="#practice">Practice plan</a></li><li><a href="#glossary">Glossary</a></li>
+</ol>
+</details>
+
+<!-- ============================================================ 1 -->
+<section id="how-to-use">
+<h2>1. How to use this guide</h2>
+<p>Read it in order the first time; afterwards use the contents bar as a reference. Each part builds on the previous one:</p>
+<ol>
+  <li><strong>Fundamentals</strong> (section 2) explain what any analyzer can and cannot show. Without them, the numbers in Spektra are easy to misread.</li>
+  <li><strong>Spektra explained</strong> (section 3) is taken directly from the source code in the repository (<code>src/spektra/spektra.js</code>, <code>counter.genexpr</code>, <code>tools/build-device.mjs</code>, <code>docs/reference.md</code>). If a feature is not in the code, it is not described as available.</li>
+  <li><strong>Learning Max for Live</strong> (section 4) uses Spektra as a worked example, with exercises you do on a <em>copy</em> of the device.</li>
+  <li><strong>Techniques</strong> and <strong>genre playbooks</strong> (sections 5–6) are about the music. Each technique ends with a "check it with Spektra" step.</li>
+  <li><strong>Resources</strong> and the <strong>practice plan</strong> (sections 8–9) tell you what to study next and in what order.</li>
+</ol>
+<p>Labels used throughout:</p>
+<ul>
+  <li><span class="badge b-v1">Spektra 0.9</span> is the single-track analyzer. It was written for 0.9.1 and the spectrum part still works the same in 1.2.3.</li>
+  <li><span class="badge b-plan">Not built</span> is something that doesn't exist in Spektra 1.2.3.</li>
+  <li><span class="badge b-conv">Convention</span> is common practice in the genre, not a rule. Break it when your ears say so.</li>
+  <li><span class="badge b-op">Opinion</span> is a judgement call by the author or a cited producer.</li>
+</ul>
+<div class="callout tip">
+  <p><strong>Golden rule of analyzers:</strong> your ears decide, the analyzer explains. Use Spektra to find out <em>why</em> something sounds muddy, thin or narrow, and to check things your room or headphones hide (sub-bass below ~50 Hz, stereo in the low end, clipping). Don't mix to make a curve look pretty.</p>
+</div>
+</section>
+
+<!-- ============================================================ 2 -->
+<section id="fundamentals">
+<h2>2. Audio analysis fundamentals</h2>
+
+<h3 id="waveform-vs-spectrum">2.1 Waveform (oscilloscope) vs spectrum</h3>
+<div class="grid2">
+  <div class="card">
+    <h4>Waveform: amplitude over time</h4>
+    <p>What Live draws in a clip, and what an oscilloscope shows. Horizontal axis is time, vertical is the sample value (−1 … +1, i.e. 0 dBFS at the edges).</p>
+    <p><strong>Good for:</strong> transients, envelopes, timing (does the kick tail end before the first bass note?), clipping, ducking shape, phase between two signals (overlay them and see whether the cycles line up or oppose).</p>
+    <p><strong>Bad for:</strong> knowing <em>which frequencies</em> are present once more than one sound plays.</p>
+  </div>
+  <div class="card">
+    <h4>Spectrum: level per frequency</h4>
+    <p>What Spektra, Live's Spectrum device or Voxengo SPAN show. Horizontal axis is frequency (log scale, 20 Hz–20 kHz in Spektra), vertical is level in dB.</p>
+    <p><strong>Good for:</strong> tonal balance, masking (two sounds piling up in one band), resonances, the pitch of a kick tail, harmonics added by saturation, stereo content per band (with M/S).</p>
+    <p><strong>Bad for:</strong> timing. A spectrum is computed over a window of time (tens to hundreds of ms), so fast events are smeared together.</p>
+  </div>
+</div>
+<p>Rule of thumb: <strong>timing and groove problems are waveform problems, balance and clash problems are spectrum problems</strong>. In fast psy, both meet: a kick tail that overlaps the bass is a timing problem (waveform) that shows up as a low-end build-up (spectrum). Spektra's single-track view is a spectrum tool; for timing, zoom into Live's waveform or resample the group to audio. Since 1.0, Groups add the <strong>Groove Lens</strong>, a time view folded onto one beat; since 1.1.0 also the kick's pitch over time (<strong>PITCH</strong>) and a time–frequency view (<strong>TIME-FREQ</strong>) (<a href="kick-bass.html#spektra">how to read them</a>).</p>
+
+<h3 id="fft">2.2 FFT, bins and the time/frequency trade-off</h3>
+<p>A spectrum analyzer takes the most recent <em>N</em> samples and runs a <strong>Fast Fourier Transform</strong> (FFT). The FFT returns <em>N</em>/2 + 1 <strong>bins</strong>, evenly spaced from 0 Hz to half the sample rate (the Nyquist frequency). Two numbers fall out of <em>N</em>:</p>
+<ul>
+  <li><strong>Bin spacing</strong> = sample rate ÷ <em>N</em>. This is the frequency step between bins.</li>
+  <li><strong>Window length</strong> = <em>N</em> ÷ sample rate. This is how much time each spectrum "looks at".</li>
+</ul>
+<p>You cannot make both small at once: finer frequency detail needs a longer window, which reacts more slowly and blurs fast events. Spektra offers the four sizes below (<code>FFT_SIZES = [2048, 4096, 8192, 16384]</code>, default 4096).</p>
+<div class="tablewrap"><table>
+<thead><tr><th>FFT size <em>N</em></th><th class="num">Bin spacing @ 44.1 kHz</th><th class="num">Window @ 44.1 kHz</th><th class="num">Bin spacing @ 48 kHz</th><th class="num">Window @ 48 kHz</th><th>Separates two equal tones ≈ (2 bins, 48 kHz)</th></tr></thead>
+<tbody>
+<tr><td>2048</td><td class="num">21.5 Hz</td><td class="num">46.4 ms</td><td class="num">23.4 Hz</td><td class="num">42.7 ms</td><td>≈ 47 Hz apart: no detail in the sub</td></tr>
+<tr><td>4096 (default)</td><td class="num">10.8 Hz</td><td class="num">92.9 ms</td><td class="num">11.7 Hz</td><td class="num">85.3 ms</td><td>≈ 23 Hz apart: fine above ~300 Hz</td></tr>
+<tr><td>8192</td><td class="num">5.38 Hz</td><td class="num">185.8 ms</td><td class="num">5.86 Hz</td><td class="num">170.7 ms</td><td>≈ 12 Hz apart: usable kick/bass view</td></tr>
+<tr><td>16384</td><td class="num">2.69 Hz</td><td class="num">371.5 ms</td><td class="num">2.93 Hz</td><td class="num">341.3 ms</td><td>≈ 6 Hz apart: best sub detail, slowest</td></tr>
+</tbody></table></div>
+<p><strong>Why this matters for the low end:</strong> a semitone at 45 Hz is only about 2.7 Hz wide (F1 = 43.65 Hz, F♯1 = 46.25 Hz). Even at 16384 points and 48 kHz one bin (2.93 Hz) is wider than a semitone there. So in the sub, an FFT can tell you roughly <em>which note</em>, not how many cents. Two practical tricks:</p>
+<ul>
+  <li>Read the <strong>2nd or 3rd harmonic</strong> (≈ 87 Hz or 131 Hz for F1) and divide by 2 or 3: there are 2–3 times more bins per semitone up there.</li>
+  <li>For exact cents use Live's <strong>Tuner</strong> device on a sustained note, or a sine bass, rather than a short kick.</li>
+</ul>
+<p>Note also that at 145 BPM a 16th note lasts 103 ms. A 16384-point window (341 ms) spans more than three 16ths, so a kick-bass-bass-bass group is averaged into one spectrum. That's fine for balance, and useless for timing.</p>
+
+<h3 id="window">2.3 Windowing (Hann), leakage and overlap</h3>
+<p>The FFT assumes the <em>N</em> samples repeat forever. Real audio doesn't start and end at zero inside the window, so the jump at the edges spreads energy into every bin: <strong>spectral leakage</strong>. A <strong>window function</strong> fades the block in and out before the FFT. Spektra uses the <strong>Hann</strong> window, <code>w[i] = 0.5 − 0.5·cos(2πi/N)</code>:</p>
+<ul>
+  <li>Its main lobe is 4 bins wide (null to null), so a pure sine shows as a narrow hill rather than a single line.</li>
+  <li>Its highest side lobe is about −31 dB and the side lobes fall off quickly, which is a good general-purpose compromise for music.</li>
+  <li>It halves the amplitude on average (coherent gain 0.5). Spektra compensates with the scale factor <code>(4/N)²</code>, so a <strong>full-scale sine reads 0 dB</strong>. An offline test confirms a 1 kHz sine peaks at 1 kHz at ~0 dBFS for all four sizes.</li>
+</ul>
+<p><strong>Overlap</strong> is how much consecutive analysis windows share. Classic analyzers use a fixed hop (e.g. 50% or 75%). Spektra has no fixed hop: on every redraw (≈ every 33 ms) it analyses the <em>newest</em> <em>N</em> samples. Effective overlap is therefore about 23% at 2048, 61% at 4096, 81% at 8192 and 90% at 16384 (48 kHz). High overlap means every bit of audio is seen several times, so a short hit is not missed between frames.</p>
+<div class="callout"><p><strong>Level of noise vs tones:</strong> Spektra shows the <em>mean</em> power per bin. A sine keeps the same reading at every FFT size, but broadband noise (hats, reverb tails, a full mix) reads about <strong>3 dB lower each time you double the FFT size</strong>, because its power is shared among twice as many bins. Only compare curves taken at the same FFT size.</p></div>
+
+<h3 id="averaging">2.4 Averaging and fractional-octave smoothing</h3>
+<p><strong>Averaging</strong> works over time. Without it, the curve jumps with every frame. Spektra averages <em>power</em> per bin with an exponential moving average, <code>avg += (new − avg)·(1 − e<sup>−dt/τ</sup>)</code>, where τ is 80 ms (Fast), 300 ms (default), 1 s (Slow). After one τ the average has moved 63% of the way to a new level. <strong>Infinite</strong> is a running mean of every frame since the last reset: perfect for "what is the overall balance of this 32-bar section?" Click the display (or Reset Pk) to restart it.</p>
+<p><strong>Smoothing</strong> works over frequency. A raw FFT has many more points at the top than the bottom (on a log axis, 10–20 kHz takes one octave but half of all bins). Fractional-octave smoothing replaces each display point with the average power over a band of fixed musical width: 1/12 octave (a semitone), 1/6 or 1/3 octave. Wider smoothing looks more like what you hear as "tone" and hides individual harmonics. Spektra draws 640 points log-spaced from 20 Hz to 20 kHz (about 1/64 octave per point).</p>
+
+<h3 id="slope">2.5 Display slope: why 4.5 dB/oct</h3>
+<p>Music has much more energy in the low end than in the highs. Plotted raw, a good mix looks like a steep slide downward, and you can't see small humps on it. Analyzers therefore add a <strong>tilt</strong> that rotates the display around a pivot. Spektra adds <code>slope × log2(f / 1000 Hz)</code> dB, so the pivot is 1 kHz: with the default 4.5 dB/oct, 100 Hz is lowered by 14.9 dB and 10 kHz raised by 14.9 dB. It is <strong>display only</strong>; the audio is untouched.</p>
+<ul>
+  <li><strong>3 dB/oct</strong> makes <a href="https://en.wikipedia.org/wiki/Pink_noise">pink noise</a> (−3 dB per octave) look flat.</li>
+  <li><strong>4.5 dB/oct</strong> is Voxengo SPAN's default; Voxengo says it is chosen because the spectrum of contemporary music closely follows that slope. A balanced mix looks roughly flat, so humps and holes stand out.</li>
+  <li><strong>0 dB/oct</strong> shows true per-bin levels, e.g. when you want to read the absolute level of a sub sine.</li>
+</ul>
+
+<h3 id="levels">2.6 Peak, RMS and LUFS</h3>
+<ul>
+  <li><strong>Sample peak</strong>: the largest absolute sample value. 0 dBFS is the digital ceiling. Spektra's clip LED lights when a sample reaches it. Sample peak can miss <em>inter-sample</em> peaks that a DAC reconstructs between samples ("true peak").</li>
+  <li><strong>RMS</strong>: the square root of the mean of squared samples over a time window; closer to perceived loudness than peak. A full-scale sine has a peak of 0 dBFS and an RMS of −3.0 dB.</li>
+  <li><strong>Crest factor</strong>: peak minus RMS, in dB. Compression, limiting and saturation shrink it. Watching it before and after a bus compressor is a good way to see how much you are flattening the transients.</li>
+  <li><strong>LUFS</strong> (Loudness Units relative to Full Scale) is the broadcast/streaming loudness measure defined in ITU-R BS.1770 and EBU R128: K-weighted (a filter that de-emphasises lows, emphasises upper mids), gated, and integrated over the whole track (plus momentary 400 ms and short-term 3 s variants). <strong>Spektra does not measure LUFS</strong> (it is on the list of things not built yet). Use a dedicated BS.1770 loudness meter on the master for that.</li>
+</ul>
+
+<h3 id="stereo">2.7 Correlation, mid and side</h3>
+<p>Spektra's channel modes use these definitions (from <code>computePower</code>):</p>
+<ul>
+  <li><strong>Mid</strong> M = (L + R) / 2: what's common to both sides; what a mono club system plays.</li>
+  <li><strong>Side</strong> S = (L − R) / 2: what differs between the sides: width, reverb, stereo chorus. A mono signal has S = 0.</li>
+  <li><strong>Stereo (St)</strong>: the <em>average of the L and R power spectra</em>. This is not the same as Mid: content that cancels in Mid still shows in St.</li>
+</ul>
+<p><strong>Correlation</strong> = E[L·R] / √(E[L²]·E[R²]), averaged over 500 ms in Spektra. +1 means L and R are identical (mono). 0 means unrelated (e.g. independent noise per side). Negative values mean the sides are working against each other: summed to mono, that content gets quieter or disappears. Low end with negative correlation is the classic "the bass vanished on the club system" problem.</p>
+</section>
+
+<!-- ============================================================ 3 -->
+<section id="spektra">
+<h2>3. Spektra explained <span class="badge b-v1">Spektra 0.9 · 0.9.1</span></h2>
+<div class="callout"><p><strong>Version note:</strong> this section documents the single-track analyzer as built in 0.9.1. In 1.2.3 the spectrum, controls 3.3–3.8 and meters work the same: the constants (FFT sizes, averaging, smoothing, peak decay, ~30 fps redraw) are unchanged in <code>spektra.js</code>. Since 1.0.6 the correlation bar is labelled <strong>stereo corr</strong> in the big window. The patch around them changed for Groups:</p>
+<ul>
+<li>The ring buffer has a third channel with Live's beat phase from <code>plugphasor~</code>.</li>
+<li>The init trigger has seven outlets (it also sizes and names the Group publisher buffer).</li>
+<li><code>plugsync~</code> supplies the song bar.</li>
+<li>The device face adds <strong>View</strong> (Spec/Grp), <strong>Group</strong>, <strong>Key</strong> and <strong>⤢ Group</strong>.</li>
+</ul>
+<p>The signal-flow diagram and init list in 3.1 show the 0.9.1 patch. Groups and Pump: section <a href="#roadmap">3.12</a>.</p></div>
+<p>Spektra is a Max for Live <strong>audio effect</strong> for Live 12 Suite (Max 9). It is a measuring instrument: audio passes straight through (<code>plugin~ → plugout~</code>, zero latency, bit-identical), and analysis runs on a side branch. It is inspired by Voxengo SPAN.</p>
+<figure>
+  <img src="images/spektra-mockup-dark.png" alt="Spektra inline device (left) and Big View window (right), dark theme with Ice accent, showing spectrum curve, dashed frozen curve, peak hold line, hover readout '332 Hz −57.2 dB E4 +12c' and L/R meters with correlation +0.99" width="1460" height="600">
+  <figcaption>Spektra, dark theme (Ice accent): inline device on the left, Big View on the right. Filled curve = averaged spectrum, thin white line = peak hold, dashed orange = Freeze snapshot, box = hover readout. Screenshot of the <a href="mockup/analyzer.html?big=1&amp;demo=1">interactive page</a>, which runs the real device renderer with a fake test signal.</figcaption>
+</figure>
+
+<h3 id="signal-flow">3.1 Signal flow</h3>
+<div class="svgbox" role="img" aria-label="Spektra signal flow diagram">
+<svg viewBox="0 0 1000 440" xmlns="http://www.w3.org/2000/svg" font-family="-apple-system,Segoe UI,Helvetica,Arial,sans-serif" font-size="13">
+  <defs>
+    <marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#9aa4b1"/></marker>
+    <marker id="arI" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#4ddbf2"/></marker>
+  </defs>
+  <rect x="8" y="8" width="512" height="424" rx="12" fill="#10161c" stroke="#24313b"/>
+  <text x="22" y="30" fill="#4ddbf2" font-weight="700">AUDIO THREAD (every sample)</text>
+  <rect x="530" y="8" width="462" height="424" rx="12" fill="#14121c" stroke="#2c2740"/>
+  <text x="544" y="30" fill="#b7a8ff" font-weight="700">UI THREAD (~30 fps, only while visible)</text>
+
+  <g fill="#1b2027" stroke="#3a4450">
+    <rect x="30" y="50" width="120" height="40" rx="6"/>
+    <rect x="30" y="370" width="120" height="40" rx="6"/>
+    <rect x="200" y="50" width="150" height="40" rx="6"/>
+    <rect x="190" y="160" width="170" height="40" rx="6"/>
+    <rect x="370" y="160" width="140" height="40" rx="6"/>
+    <rect x="190" y="270" width="170" height="52" rx="6"/>
+    <rect x="370" y="270" width="140" height="52" rx="6"/>
+    <rect x="560" y="50" width="170" height="40" rx="6"/>
+    <rect x="770" y="50" width="200" height="40" rx="6"/>
+    <rect x="560" y="150" width="170" height="40" rx="6"/>
+    <rect x="770" y="150" width="200" height="40" rx="6"/>
+    <rect x="560" y="270" width="170" height="52" rx="6"/>
+    <rect x="770" y="270" width="200" height="52" rx="6"/>
+  </g>
+  <g fill="#e6edf3" text-anchor="middle">
+    <text x="90" y="75">plugin~ (L, R)</text>
+    <text x="90" y="395">plugout~ (L, R)</text>
+    <text x="275" y="69">gen~ counter</text><text x="275" y="84" fill="#9aa4b1" font-size="11">0 … 65535, wraps</text>
+    <text x="275" y="185">poke~ ring ch 1 / ch 2</text>
+    <text x="440" y="185">poke~ meta</text>
+    <text x="275" y="292">buffer~ ---spektra_ring</text><text x="275" y="310" fill="#9aa4b1" font-size="11">65536 frames × 2 ch</text>
+    <text x="440" y="292">buffer~ ---spektra_meta</text><text x="440" y="310" fill="#9aa4b1" font-size="11">frame 0 = write index</text>
+    <text x="645" y="69">live.* parameters</text><text x="645" y="84" fill="#9aa4b1" font-size="11">→ prepend name</text>
+    <text x="870" y="69">live.thisdevice → t b b b b b</text><text x="870" y="84" fill="#9aa4b1" font-size="11">init on load</text>
+    <text x="645" y="175">s / r ---spektra_cfg</text>
+    <text x="870" y="169">pcontrol → p Spektra</text><text x="870" y="184" fill="#9aa4b1" font-size="11">floating window</text>
+    <text x="645" y="292">v8ui spektra.js</text><text x="645" y="310" fill="#9aa4b1" font-size="11">inline 344×161</text>
+    <text x="870" y="292">v8ui spektra.js</text><text x="870" y="310" fill="#9aa4b1" font-size="11">Big View 900×500, resizable</text>
+  </g>
+  <g stroke="#9aa4b1" stroke-width="1.6" fill="none" marker-end="url(#ar)">
+    <path d="M90 90 V366"/>
+    <path d="M150 70 C175 70 175 160 205 160"/>
+    <path d="M275 90 V156"/>
+    <path d="M330 90 C380 110 420 130 435 156"/>
+    <path d="M275 200 V266"/>
+    <path d="M440 200 V266"/>
+    <path d="M645 90 V146"/>
+    <path d="M800 90 C760 120 740 150 732 160"/>
+    <path d="M645 190 V266"/>
+    <path d="M730 180 C800 210 860 240 870 266"/>
+    <path d="M870 190 V266"/>
+  </g>
+  <g stroke="#4ddbf2" stroke-width="1.6" fill="none" stroke-dasharray="5 4" marker-end="url(#arI)">
+    <path d="M275 322 C275 362 640 362 640 326"/>
+    <path d="M510 296 L556 296"/>
+  </g>
+  <text x="102" y="230" fill="#5fd38d" font-size="12" transform="rotate(-90 102 230)">audio passes untouched</text>
+  <text x="190" y="380" fill="#4ddbf2" font-size="12">v8ui reads both buffers with Buffer.peek()</text>
+  <text x="560" y="390" fill="#9aa4b1" font-size="12">Clicking either view sends "resetpeak" onto the bus;</text>
+  <text x="560" y="408" fill="#9aa4b1" font-size="12">both views receive every setting over the same bus.</text>
+</svg>
+</div>
+<p>In words:</p>
+<ol>
+  <li><strong>Pass-through.</strong> <code>plugin~</code> outlets 1 and 2 (L, R) go straight into <code>plugout~</code>. Nothing else touches the audio path, which is why the null test in the <a href="https://github.com/RawDataLabs/spektra/blob/v1.2.3/docs/live-checklist.md">Live checklist</a> (device on vs off) should cancel completely.</li>
+  <li><strong>Write head.</strong> A <code>gen~</code> object runs this GenExpr code once per sample:
+<pre><code>History count(0);
+out1 = count;
+count = wrap(count + 1, 0, 65536);</code></pre>
+  Its output is the index at which two <code>poke~</code> objects write the L and R samples into channels 1 and 2 of <code>buffer~ ---spektra_ring</code>. A third <code>poke~</code> writes the counter value itself into frame 0 of <code>buffer~ ---spektra_meta</code> (the index inlet is fed by <code>sig~ 0</code>), so the reader always knows where the newest sample is.</li>
+  <li><strong>Reader.</strong> The <code>v8ui</code> object runs <code>spektra.js</code>. Inside its <code>paint()</code> function it reads the write index, pulls the newest samples out of the ring buffer (staying 512 samples behind the write head as a safety margin), analyses them and draws.</li>
+  <li><strong>Settings bus.</strong> Each <code>live.*</code> control goes through <code>prepend &lt;name&gt;</code> into <code>s ---spektra_cfg</code>. Both the inline view and the Big View listen with <code>r ---spektra_cfg</code>, so they always agree.</li>
+  <li><strong>Init.</strong> <code>live.thisdevice</code> bangs a <code>t b b b b b</code> when the device loads. Trigger fires right to left:
+    <ol>
+      <li>outlet 5 resizes the ring buffer (<code>sizeinsamps 65536 2</code>; it is declared as 1500 ms, 2 channels);</li>
+      <li>outlet 4 bangs <code>dspstate~</code>, which sends the sample rate as <code>sr &lt;hz&gt;</code>;</li>
+      <li>outlet 3 sends the buffer names (<code>ring ---spektra_ring, meta ---spektra_meta</code>);</li>
+      <li>outlet 2 re-bangs every stored parameter (except Freeze) so the views get the saved values;</li>
+      <li>outlet 1 sends <code>bigview 1</code> on a separate <code>---spektra_big</code> bus that only the Big View's script listens to.</li>
+    </ol>
+  </li>
+</ol>
+
+<h3 id="analysis-pipeline">3.2 What happens on every frame</h3>
+<p>A JavaScript <code>Task</code> asks for a redraw every 33 ms (~30 fps). Each <code>paint()</code> calls <code>update()</code>, which skips the analysis if less than 12 ms passed since the last one, then:</p>
+<ol class="steps">
+  <li><strong>Count new samples</strong> since the last frame from the write index (at most 24 000).</li>
+  <li><strong>Read</strong> max(<em>N</em>, new samples) from both ring channels.</li>
+  <li><strong>Meters</strong> from the <em>new</em> samples only: peak per channel, mean squares for RMS, and the L·R, L², R² sums for correlation.</li>
+  <li>If no new samples arrived (Live's audio is off) and a spectrum already exists, <strong>keep the last spectrum</strong> and stop here.</li>
+  <li><strong>Window + FFT</strong> the newest <em>N</em> samples (Hann, in-place radix-2). In Stereo mode L goes into the real part and R into the imaginary part of <em>one</em> complex FFT, and the two spectra are separated afterwards: half the CPU of two FFTs.</li>
+  <li><strong>Power</strong> per bin, scaled so a full-scale sine is 0 dB. Stereo = 0.5 × (|L|² + |R|²).</li>
+  <li><strong>Average</strong> per bin (exponential, or running mean for Infinite).</li>
+  <li><strong>Smooth onto the display grid</strong>: for each of 640 log-spaced points, the mean power over the band [f·2<sup>−b/2</sup>, f·2<sup>+b/2</sup>] (b = 1/12, 1/6 or 1/3 octave), computed with a prefix sum so it costs the same at any width. If the band is narrower than one bin (the low end at small FFT sizes), it interpolates linearly between bins. With smoothing <em>Off</em>, each point shows the <em>maximum</em> bin inside its pixel band, so narrow peaks are never hidden.</li>
+  <li><strong>Peak hold</strong>: per point, max(current, previous − 10 dB/s × dt).</li>
+  <li><strong>Draw</strong>: background, grid, Freeze ghost, filled curve with glow, peak line, badges, (Big View: header), meters, hover readout. Slope is added at draw time, which is why changing Slope affects the Freeze ghost and peak line too.</li>
+</ol>
+
+<h3 id="controls">3.3 Every control</h3>
+<p>All controls are <code>live.*</code> parameters saved with the Set. The analysis settings use visibility <em>Stored Only</em> (saved, not automatable); Freeze, Reset Pk and Big View are <em>Hidden</em> (not saved, not automatable), which is why Freeze is always off after reloading a Set.</p>
+<div class="tablewrap"><table>
+<thead><tr><th>Control (object)</th><th>Values</th><th>Default</th><th>What it does (from the code)</th><th>When to change it</th></tr></thead>
+<tbody>
+<tr><td><strong>Channel</strong> (<code>live.tab</code>)</td><td>St · L · R · M · S</td><td>St</td><td>St: average of L and R power spectra. L/R: one side. M: (L+R)/2. S: (L−R)/2. Changing it resets the average and peak hold. Non-St modes show a badge (LEFT, RIGHT, MID, SIDE).</td><td>M to hear-check what mono playback keeps; S to find stereo content in the low end (should be near the floor below ~100–150 Hz on kick/bass); L/R to find a one-sided problem.</td></tr>
+<tr><td><strong>FFT</strong> (<code>live.menu</code>)</td><td>2048 · 4096 · 8192 · 16384</td><td>4096</td><td>FFT size with Hann window. Changing it rebuilds the analyzer; a Freeze snapshot survives.</td><td>8192–16384 for kick/bass and sub work; 2048–4096 for a livelier view of hats, leads, full mix.</td></tr>
+<tr><td><strong>Avg</strong> (<code>live.menu</code>)</td><td>Fast (80 ms) · 300 ms · Slow (1 s) · Infinite</td><td>300 ms</td><td>Exponential power averaging per bin; Infinite is a running mean (badge "∞ AVG"). Changing it restarts the average.</td><td>Fast to watch a sweep or riser move; Slow for a steady picture of a loop; Infinite to capture the balance of a whole section, then compare sections with Freeze.</td></tr>
+<tr><td><strong>Smooth</strong> (<code>live.menu</code>)</td><td>Off · 1/12 · 1/6 · 1/3 oct</td><td>1/6 oct</td><td>Fractional-octave smoothing of the display (Off shows the max bin per pixel).</td><td>Off or 1/12 to see harmonics, resonances, a kick fundamental; 1/3 to judge broad tonal balance and compare to a reference.</td></tr>
+<tr><td><strong>Slope</strong> (<code>live.dial</code>)</td><td>0–6 dB/oct</td><td>4.5</td><td>Display tilt pivoting at 1 kHz. Display only.</td><td>3 to make pink noise flat; 0 to read absolute sub levels; keep 4.5 when comparing to references.</td></tr>
+<tr><td><strong>Range</strong> (<code>live.dial</code>)</td><td>−120 … −30 dB</td><td>−90 dB</td><td>Bottom of the dB scale; the top is fixed at +6 dB. Grid lines every 10 dB.</td><td>−60/−50 to zoom into the top of a loud mix; −120 to see reverb tails, noise floors, Side residue.</td></tr>
+<tr><td><strong>Freeze</strong> (<code>live.text</code>, toggle)</td><td>off/on</td><td>off</td><td>Copies the current curve (before slope) and draws it dashed in the ghost colour, with a "FROZEN" badge. Turning it off discards it.</td><td>A/B any change: EQ move, saturation amount, before/after sidechain, verse vs drop (with Infinite averaging).</td></tr>
+<tr><td><strong>Reset Pk</strong> (<code>live.text</code>, momentary)</td><td>button</td><td></td><td>Resets peak hold and both clip LEDs; in Infinite mode also restarts the running average. Clicking the display does the same and broadcasts to the other view.</td><td>After soloing something new, after fixing a clip, at the start of a section you want to measure.</td></tr>
+<tr><td><strong>⤢ Big View</strong> (<code>live.text</code>, momentary)</td><td>button</td><td></td><td>Opens the floating <code>p Spektra</code> window (stays on top, title "Spektra").</td><td>Detailed low-end work; leave it open next to the mixer while you EQ.</td></tr>
+</tbody></table></div>
+
+<h3 id="display">3.4 The display, hover readout and badges</h3>
+<ul>
+  <li><strong>Axes:</strong> 20 Hz–20 kHz on a log axis; grid lines at 20–90 Hz, 100–900 Hz, 1–9 kHz, 10 and 20 kHz, with 100 Hz, 1 kHz and 10 kHz brighter. dB scale from +6 dB down to the Range floor, lines every 10 dB.</li>
+  <li><strong>Filled curve</strong> = averaged, smoothed spectrum plus slope. <strong>Thin line</strong> = peak hold (falls 10 dB/s). <strong>Dashed line</strong> = Freeze snapshot.</li>
+  <li><strong>Hover</strong> anywhere on the plot: a cursor line and a box with frequency, level (including slope) and note name with cents, e.g. <code>A2 +12c</code>. Note names use A4 = 440 Hz (<code>noteName</code>: 440 Hz → <code>A4 +0c</code>; 1 kHz → <code>B5 +21c</code>). Remember the resolution limits from <a href="#fft">2.2</a>: in the sub, trust the note name, not the cents.</li>
+  <li><strong>Click</strong> the plot: reset peak hold, clip LEDs and Infinite averaging, in both views.</li>
+  <li><strong>Badges</strong> (top right of the plot): channel mode if not Stereo, FROZEN, ∞ AVG.</li>
+</ul>
+
+<h3 id="meters">3.5 The meter strip</h3>
+<div class="tablewrap"><table>
+<thead><tr><th>Element</th><th>Measures</th><th>Ballistics (from <code>updateMeters</code>)</th></tr></thead>
+<tbody>
+<tr><td>Bar (L, R)</td><td>RMS</td><td>Exponential average of mean square, τ = 300 ms. A full-scale sine reads −3 dB.</td></tr>
+<tr><td>Bright line in the bar</td><td>Sample peak</td><td>Jumps up instantly, falls at 20 dB/s.</td></tr>
+<tr><td>Tick above</td><td>Peak hold</td><td>Holds for 1.5 s, then falls at 20 dB/s. Turns red at ≥ 0 dBFS.</td></tr>
+<tr><td>Clip LED (top)</td><td>Any sample ≥ 0 dBFS (|x| ≥ 1.0)</td><td>Latches until Reset Pk / click.</td></tr>
+<tr><td>Corr bar</td><td>Stereo correlation, −1 … +1</td><td>τ = 500 ms. Bar grows from the centre; red when negative; shows "—" when silent.</td></tr>
+<tr><td>"Pk" (Big View only)</td><td>Highest held peak of L/R in dB</td><td>Same hold as the tick.</td></tr>
+</tbody></table></div>
+<p>The meter scale runs from +6 to −60 dB, with ticks at 0, −12, −24, −48 (inline) or 0, −6, −12, −18, −24, −36, −48 (Big View).</p>
+
+<h3 id="big-view">3.6 The Big View window</h3>
+<p>⤢ Big View opens a subpatcher (<code>p Spektra</code>) through <code>pcontrol</code>, then sends <code>window flags float, window exec, title Spektra</code> to the subpatcher's <code>thispatcher</code>, so the window floats above Live. Inside is a second <code>v8ui</code> running the <em>same</em> script. The script switches to the large layout whenever its height is ≥ 220 px: wider meters, a header line (<code>SPEKTRA · FFT 4096 · Avg 300 ms · 1/6 oct · Slope 4.5 dB/oct · Stereo · 48.0 kHz</code>), more labels and the "Pk" and "Corr" readouts. While the window is visible the script resizes the analyzer to the window size (<code>fitToWindow</code>); if that window API is unavailable it stays 900×500 (a known limitation). The header is also a quick way to check the sample rate Spektra thinks it is running at.</p>
+
+<h3 id="theme">3.7 Theme colours</h3>
+<p>Every 500 ms the script reads Live's <code>live_lcd_bg</code> theme colour with <code>max.getcolor()</code> and picks an accent from its luminance: below 0.25 → <strong>Ice</strong> (cyan/violet, dark themes); below 0.6 → <strong>Amber</strong> (mid themes); otherwise <strong>Indigo</strong> (light themes). The Freeze ghost, grid, labels and meter colours are derived from the same palette. The native controls (<code>live.tab</code>, <code>live.menu</code>, <code>live.dial</code>, <code>live.text</code>) follow Live's theme by themselves.</p>
+<div class="grid2">
+  <figure><img src="images/spektra-mockup-mid.png" alt="Spektra in a mid-grey theme with Amber accent" width="1460" height="600"><figcaption>Mid theme → Amber accent.</figcaption></figure>
+  <figure><img src="images/spektra-mockup-light.png" alt="Spektra in a light theme with Indigo accent" width="1460" height="600"><figcaption>Light theme → Indigo accent.</figcaption></figure>
+</div>
+
+<h3 id="reading">3.8 How to read it: kick, bass, full mix</h3>
+<div class="grid2">
+  <div class="card">
+    <h4>On the kick track</h4>
+    <ul>
+      <li>FFT 8192–16384, Smooth 1/12 or Off, Avg 300 ms, Slope 0 or 4.5.</li>
+      <li>The <strong>lowest strong hump</strong> (often 40–60 Hz in psy and techno) is the tail's fundamental. Hover its top for the note name. The peak-hold line catches the pitch-sweep start too (it falls 10 dB/s).</li>
+      <li>A second hump around 2–5 kHz is the click/beater.</li>
+      <li>Channel <strong>S</strong> should be at the floor: kicks are normally mono.</li>
+    </ul>
+  </div>
+  <div class="card">
+    <h4>On the bass track</h4>
+    <ul>
+      <li>Same settings. Find the fundamental and compare its note with the kick's.</li>
+      <li>Look for a <strong>sub peak at the same frequency</strong> as the kick tail: that's where they will fight (see <a href="#kick-bass">5.5</a>).</li>
+      <li>Channel <strong>S</strong> below ~120 Hz: should be near empty. Correlation should sit near +1.</li>
+      <li>Saturation shows up as a row of peaks at 2×, 3×, 4× the fundamental.</li>
+    </ul>
+  </div>
+  <div class="card">
+    <h4>On the master / full mix</h4>
+    <ul>
+      <li>FFT 4096, Smooth 1/6–1/3, Avg Slow or Infinite, Slope 4.5.</li>
+      <li>With 4.5 dB/oct a balanced club mix tends to look roughly flat from ~100 Hz to ~10 kHz, with a roll-off at both ends <span class="badge b-conv">Convention</span>. Big humps (200–500 Hz "mud", 2–4 kHz "harshness") are worth a listen.</li>
+      <li>Play a reference track you like through a separate track with its own Spektra and Freeze its Infinite curve; then compare your drop with it at matched loudness.</li>
+      <li>Watch the clip LEDs and correlation (a negative dip on the drop means something is out of phase).</li>
+    </ul>
+  </div>
+  <div class="card">
+    <h4>On a group or return</h4>
+    <ul>
+      <li>Kick + bass group, Channel <strong>M</strong>: if the low end gets lower when both play than with the bass alone, they are cancelling (phase). Try Utility's phase invert on the bass and compare with Freeze.</li>
+      <li>Reverb/delay returns: there should be little below ~200 Hz and Side should not dominate the lows.</li>
+    </ul>
+  </div>
+</div>
+
+<h3 id="performance">3.9 CPU and performance design</h3>
+<ul>
+  <li><strong>The audio thread does almost nothing</strong>: a counter and three <code>poke~</code> writes per sample. No FFT ever runs on the audio thread, so Spektra can't cause audio dropouts by itself.</li>
+  <li><strong>All analysis runs inside <code>paint()</code></strong>, which Max only calls while the view is on screen. When another track is selected, the device is collapsed or the window is closed, the analysis stops (Live checklist: "Hidden devices stop analysing"). The audio still passes and the ring buffer keeps filling.</li>
+  <li><strong>Stereo mode packs L and R into one complex FFT</strong>, so the default mode costs one FFT, not two.</li>
+  <li><strong>Precomputed tables</strong>: window, bit-reversal and twiddle (cos/sin) tables are built once per FFT size / sample rate change. Smoothing uses a prefix sum, so 1/3 octave costs the same as 1/12.</li>
+  <li><strong>Frame limiter</strong>: ≈30 fps via <code>Task</code>; analysis is skipped if frames come faster than every 12 ms.</li>
+  <li>Glow is drawn as stacked semi-transparent strokes (no blur filters), which is cheap in mgraphics.</li>
+</ul>
+
+<h3 id="build">3.10 How the device is built (.maxpat → .amxd, Freeze)</h3>
+<p>The patch isn't drawn by hand: <code>tools/build-device.mjs</code> (Node.js) generates it.</p>
+<ol>
+  <li>It reads <code>spektra.js</code> and <code>counter.genexpr</code>, builds the patcher as a JavaScript object (boxes, patchlines, <code>live.*</code> parameter attributes, presentation rectangles inside a 470 × 169 device) and <strong>embeds</strong> the JS (<code>v8ui</code> with <code>embed: 1</code>) and the GenExpr code (a <code>codebox</code> inside the <code>gen~</code> subpatcher).</li>
+  <li>It writes the readable JSON patcher to <code>build/Spektra.maxpat</code>.</li>
+  <li>It wraps the same JSON into <code>devices/Spektra.amxd</code>, a small binary container of three chunks: <code>ampf</code> (device type <code>aaaa</code> = audio effect), <code>meta</code>, and <code>ptch</code> (the patcher JSON plus a null byte).</li>
+  <li>It also copies <code>spektra.js</code> into <code>devices/</code> as a fallback Max can load from the device's folder.</li>
+</ol>
+<pre><code>node tools/build-device.mjs           # build/*.maxpat + devices/
+node --test tests/dsp.test.mjs        # DSP unit tests (FFT level, modes, slope, notes, smoothing, averaging)
+python3 tools/validate_device.py      # structure checks with Ableton's maxdevtools
+node tools/build-mockup.mjs &amp;&amp; node tools/shot.mjs screenshots   # browser mockup + screenshots</code></pre>
+<p><strong>Freezing</strong> in Max (snowflake button in the patcher's bottom toolbar, then File → Save) bundles every dependency (scripts, abstractions, media) into the <code>.amxd</code>, so you can share one file. Edits you make in the Max editor don't flow back into the build script; the generated patch is the source of truth.</p>
+<p>Install: copy <strong>all five</strong> files of the release zip (or of <code>devices/</code>) into one folder, e.g. <code>~/Music/Ableton/User Library/Presets/Audio Effects/Max Audio Effect/Spektra/</code>, then drag Spektra from Live's browser onto a track, return or the master.</p>
+
+<h3 id="troubleshooting">3.11 Troubleshooting</h3>
+<div class="tablewrap"><table>
+<thead><tr><th>Symptom</th><th>Likely cause</th><th>Fix</th></tr></thead>
+<tbody>
+<tr><td>Display blank or no curve</td><td>Max didn't use the embedded script and couldn't find <code>spektra.js</code> next to the device; or JS error.</td><td>Keep <code>spektra.js</code> in the same folder as <code>Spektra.amxd</code>, or Freeze the device. Open it in Max (Edit) and check <em>Window → Max Console</em>.</td></tr>
+<tr><td>Curve frozen in place, meters fall to nothing</td><td>Live's audio engine is off / transport stopped with no input. Spektra keeps the last spectrum when no new samples arrive.</td><td>Play audio. This is by design.</td></tr>
+<tr><td>Analysis "stops" when you click another track</td><td>Analysis only runs while the view is visible.</td><td>By design (saves CPU). Use Big View to keep watching while you work elsewhere.</td></tr>
+<tr><td>Only the left channel analysed / audio mono</td><td>Pre-0.9.1 build used <code>plugin~ 2</code> (see <a href="#m4l-bug">4.2</a>).</td><td>Use 0.9.1 or later. Test: a mono source in S mode reads at the floor and correlation reads +1.00.</td></tr>
+<tr><td>Big View doesn't resize with its window</td><td>The JS window API isn't available.</td><td>Known limitation: the analyzer stays 900 × 500.</td></tr>
+<tr><td>Freeze is off after reopening the Set</td><td>Freeze is a Hidden parameter (not stored).</td><td>By design.</td></tr>
+<tr><td>Frequency readout seems off after changing Live's sample rate</td><td>The sample rate is sent at device load (init sequence).</td><td>Check the Big View header; if it shows the old rate, reload the device.</td></tr>
+<tr><td>Noise floor looks lower at bigger FFT sizes</td><td>Mean power per bin (see <a href="#window">2.3</a>).</td><td>Expected. Compare at one FFT size.</td></tr>
+</tbody></table></div>
+
+<h3 id="roadmap">3.12 Groups and Spektra Pump (Spektra 1.0, now 1.2.3)</h3>
+<p>The plan of 27 Dec (<a href="https://github.com/RawDataLabs/spektra/blob/v1.2.3/docs/groups-proposal.md">design note</a>, <a href="mockup/groups.html">interactive mockup</a>) has been built as Spektra 1.0 and refined through 1.2.3. In short: put a Spektra on each track you want to compare, give them the same <strong>Group</strong> (A–D), press Play and open <strong>⤢ Group</strong>. There are no fixed roles: you pick a <strong>LEAD</strong> and a <strong>COMPARE</strong> track, or click any cell of the correlation matrix. How to read every card, and the gaps that are still open, are in <a href="kick-bass.html#spektra">Kick, bass and sub: what Spektra 1.2.3 shows</a> and <a href="kick-bass.html#gaps">its gap list</a>. The table below compares the plan with the 1.2.3 source code.</p>
+<div class="tablewrap"><table>
+<thead><tr><th>Planned</th><th>In Spektra 1.2.3</th></tr></thead>
+<tbody>
+<tr><td>Group A–D and a role per track (Kick, Bass, …)</td><td>Groups A–D built. <strong>Changed:</strong> no roles; any pair (LEAD/COMPARE) and a correlation matrix of every pair.</td></tr>
+<tr><td>G1 Groove lens</td><td>Built: "Groove Lens" card (one beat, overlap at the handover, dip and "% back a 16th later").</td></tr>
+<tr><td>G2 Clash map with notch suggestion</td><td>Built: "Clash" card (spectra while each sounds and while both sound, with an EQ-cut suggestion). Since 1.1.0 also a TIME-FREQ view and an "Attack / click" row.</td></tr>
+<tr><td>G3 Tuning check with key</td><td>Built: Pair card "Pitch" and the <strong>Key</strong> control. Since 1.0.6 changing notes read "(changes)" or "mostly F1"; since 1.1.0 the note is the settled tail of a pitch curve (Waveforms › PITCH), or "still falling".</td></tr>
+<tr><td>G4 Handover phase from cross-correlated 50 ms snippets</td><td>Built differently: phase at the handover from the beat-averaged waveforms, plus waveform cross-correlation over the beat. Since 1.0.5: the shortest signed shift on the compare track, "Sum vs parts" measured, and advice withheld when the notes differ or a waveform varies. Since 1.0.6: every transition in the beat, octave-apart pairs checked at the shared frequency, a 2nd-harmonic row. Since 1.1.1 withheld advice shows grey "n/a". Since 1.2.0 a <strong>WHAT TO FIX</strong> tab lists the problems worst first with one stock-device fix each, and <strong>Capture before</strong> shows before → now.</td></tr>
+<tr><td>G5 Mono sub check per track</td><td>Built: "MONO BELOW 120 Hz".</td></tr>
+<tr><td>G6 Section pump meter</td><td>Built as "Sections": the last 32 bars per track, plus how much the compare track clears under the lead each bar.</td></tr>
+<tr><td>Spektra Pump: band-limited, tempo-synced duck with presets and a "fit" button</td><td>Built: Band Sub/Low/Full, Depth, Mix, presets (Psy roll, Psy tight, Techno pump, Rumble swell, Hat breathe, Pad duck), <strong>Fit to groove</strong>, Grid or Follow. <strong>Changed:</strong> Follow lines the curve up with the followed track's <em>average</em> hit position, as published by its Spektra; it never hears that track's audio.</td></tr>
+<tr><td>Pump triggered by the followed track's audio (<code>live.routing</code>), optional lookahead</td><td><span class="badge b-plan">Not built</span></td></tr>
+<tr><td>Musical-time stamping, shared results</td><td>Built: each Spektra folds its own audio by <code>plugphasor~</code> beat phase and publishes into its own <code>---spektra_pub</code> buffer; members find each other through a shared <code>Dict spektra_groups</code>. 1.0.5 keeps that Dict referenced, so Max's garbage collector can't free it.</td></tr>
+</tbody></table></div>
+<p>Still not built: dual curves on one spectrum, and LUFS <span class="badge b-plan">Not built</span>. The 1.0.5–1.2.3 changes were tested in Node, in synthetic runs and in renders; most of them are not confirmed in a Live session yet. One problem is: the small view <a href="../../releases/index.html#v1.2.3-issues">flickers</a>.</p>
+<p>The design lesson still applies: Live processes tracks on parallel threads, so audio sent between devices arrives with varying delay. Spektra therefore compares tracks by <strong>musical time</strong> and shares only small, beat-folded summaries, never raw audio.</p>
+</section>
+
+<!-- ============================================================ 4 -->
+<section id="m4l">
+<h2>4. Learning Max for Live by reading Spektra</h2>
+<p>Spektra is small (one GenExpr line, ~700 lines of JS, ~40 patch objects) but touches most of what a Max for Live audio device needs. Open <code>build/Spektra.maxpat</code> in Max, or load the device in Live and press its Edit button, and find each object below. Unlock the patch (<kbd>⌘E</kbd>) and switch between Patching and Presentation mode to see the hidden wiring vs the device face.</p>
+
+<h3 id="m4l-objects">4.1 The objects, one by one</h3>
+<div class="tablewrap"><table>
+<thead><tr><th>Object</th><th>What it is</th><th>How Spektra uses it</th></tr></thead>
+<tbody>
+<tr><td><a href="https://docs.cycling74.com/reference/plugin~">plugin~</a> / <a href="https://docs.cycling74.com/reference/plugout~">plugout~</a></td><td>The audio input and output of a Max for Live audio effect: the track's signal enters and leaves the device here.</td><td>Wired straight through, no arguments (= stereo, channels 1 and 2). Outlets also feed the analysis branch.</td></tr>
+<tr><td><a href="https://docs.cycling74.com/reference/gen~">gen~</a> (<a href="https://docs.cycling74.com/userguide/gen/_gen_overview">Gen overview</a>)</td><td>A per-sample DSP compiler. You write a patch or GenExpr code; it runs one sample at a time, which allows feedback and exact sample logic that normal MSP objects can't do.</td><td>A <code>codebox</code> with a <code>History</code> counter that wraps at 65536: the ring buffer write position.</td></tr>
+<tr><td><a href="https://docs.cycling74.com/reference/buffer~">buffer~</a> and <a href="https://docs.cycling74.com/reference/poke~">poke~</a></td><td><code>buffer~</code> is named sample memory; <code>poke~</code> writes a signal into it at a signal-supplied index.</td><td>Ring buffer (65536 × 2) and a one-sample "meta" buffer holding the write index. JS reads both with <code>Buffer.peek()</code>.</td></tr>
+<tr><td><code>---</code> names</td><td>In Max for Live, a name starting with three dashes is replaced with a number unique to each device instance.</td><td><code>---spektra_ring</code>, <code>---spektra_cfg</code> etc., so 10 Spektras on 10 tracks never read each other's buffers or settings. Leave the dashes out and the name becomes global to the whole Set (Spektra 1.0's Groups use exactly that: the shared <code>Dict spektra_groups</code> has no dashes, so every Spektra in the Set sees it).</td></tr>
+<tr><td><a href="https://docs.cycling74.com/reference/send">send / receive</a> (<code>s</code>/<code>r</code>)</td><td>Wireless message connections by name.</td><td>The settings bus between parameters, the inline view and the Big View.</td></tr>
+<tr><td><a href="https://docs.cycling74.com/reference/live.tab">live.tab</a>, <a href="https://docs.cycling74.com/reference/live.menu">live.menu</a>, <a href="https://docs.cycling74.com/reference/live.dial">live.dial</a>, <a href="https://docs.cycling74.com/reference/live.text">live.text</a>, <a href="https://docs.cycling74.com/reference/live.comment">live.comment</a></td><td>Live-styled UI objects that can be <strong>parameters</strong>: saved with the Set, visible to Live (automation, MIDI mapping, Undo) depending on their visibility setting, and themed by Live.</td><td>Channel, FFT, Avg, Smooth, Slope, Range, Freeze, Reset Pk, Big View, labels. Each parameter has a long name, short name, type (float/int/enum), range or enum list, initial value, unit style and info text (annotation).</td></tr>
+<tr><td><a href="https://docs.cycling74.com/reference/prepend">prepend</a></td><td>Puts a word in front of a message.</td><td>Turns a menu index <code>2</code> into <code>smooth 2</code>, which calls the JS function <code>smooth(2)</code>.</td></tr>
+<tr><td><a href="https://docs.cycling74.com/reference/live.thisdevice">live.thisdevice</a> + <a href="https://docs.cycling74.com/reference/trigger">trigger</a> (<code>t b b b b b</code>)</td><td><code>live.thisdevice</code> bangs when the device has loaded; <code>trigger</code> fires its outlets right to left, which guarantees order.</td><td>The init sequence: size buffer → sample rate → buffer names → re-send parameters → tell the Big View it's big.</td></tr>
+<tr><td><a href="https://docs.cycling74.com/reference/dspstate~">dspstate~</a></td><td>Reports the audio state, including the sample rate.</td><td>Sends <code>sr 48000</code> (or whatever Live runs at) to the JS.</td></tr>
+<tr><td><a href="https://docs.cycling74.com/reference/v8ui">v8ui</a> (vs older <a href="https://docs.cycling74.com/reference/jsui">jsui</a>)</td><td>Max 9's JavaScript UI object, running on the V8 engine (modern JavaScript). Your script draws with the <strong>mgraphics</strong> vector API (<code>move_to</code>, <code>line_to</code>, <code>stroke</code>, gradients, text) in a <code>paint()</code> function, and receives mouse events (<code>onclick</code>, <code>onidle</code>, <code>ondrag</code>). See the <a href="https://docs.cycling74.com/userguide/javascript/">JavaScript user guide</a>.</td><td>Analyzer + renderer. Each message name on its inlet calls the JS function of that name (<code>fft</code>, <code>avg</code>, <code>resetpeak</code>…). <code>Task</code> is a JS timer; <code>Buffer</code> reads buffer~ data; <code>max.getcolor()</code> reads Live theme colours; <code>outlet()</code> sends messages out.</td></tr>
+<tr><td><a href="https://docs.cycling74.com/reference/pcontrol">pcontrol</a> + <a href="https://docs.cycling74.com/reference/thispatcher">thispatcher</a></td><td><code>pcontrol</code> opens/closes a subpatcher window; <code>thispatcher</code> lets a patch script its own window.</td><td>Opens <code>p Spektra</code> and makes it a floating window titled "Spektra".</td></tr>
+</tbody></table></div>
+<p>Parameter visibility is worth understanding early. <strong>Automated and Stored</strong> parameters appear in Live's automation lanes. <strong>Stored Only</strong> parameters are saved with the Set but can't be automated (Spektra's analysis settings: you don't want to automate an analyzer). <strong>Hidden</strong> parameters are neither (momentary buttons, Freeze). Ableton's <a href="https://github.com/Ableton/maxdevtools/blob/main/m4l-production-guidelines/m4l-production-guidelines.md">Max for Live production guidelines</a> cover naming, info text, presentation and init order for devices you want to share. Spektra's validator checks a few of those points automatically: unique parameter long names, visibility and info text set on every parameter, whole-pixel presentation rectangles inside the device.</p>
+
+<h3 id="m4l-bug">4.2 Case study: the 0.9.1 stereo bug</h3>
+<p>The first build created <code>plugin~ 2</code> and <code>plugout~ 2</code>, assuming the argument meant "2 channels". In Max 9 the arguments of <code>plugin~</code>/<code>plugout~</code> are a <strong>list of channel numbers</strong>, so <code>plugin~ 2</code> made a single outlet carrying only input channel 2. The device passed and analysed one channel. Version 0.9.1 uses plain <code>plugin~</code> / <code>plugout~</code> (default: channels 1 and 2), and the validator now rejects non-stereo I/O. Lessons:</p>
+<ul>
+  <li><strong>Read the reference page for arguments</strong>, even for objects you think you know. Argument meanings differ between objects.</li>
+  <li><strong>Test with signals that expose the bug</strong>: a mono source (S must be silent, correlation +1.00), and a phase-inverted right channel via Utility (correlation −1, M collapses). Both are in the Live checklist.</li>
+  <li><strong>Turn every bug into an automatic check</strong>, like the validator rule.</li>
+</ul>
+
+<h3 id="m4l-exercises">4.3 Exercises</h3>
+<div class="callout warn"><p>Do these on a <strong>copy</strong>: in Max use <em>File → Save As</em> into your own User Library folder with a new name (e.g. <code>MySpektra.amxd</code>). Never edit the files in this repository's <code>build/</code> or <code>devices/</code> folders; they are generated by the build script.</p></div>
+<ol class="steps">
+  <li><strong>Trace the init.</strong> In the copy, add a <code>print init</code> object to each outlet of <code>t b b b b b</code>, reload the device and read the order in the Max Console. Then explain why the buffer must be sized before the names are sent.</li>
+  <li><strong>Build a meter from scratch.</strong> New Max Audio Effect: <code>plugin~ → plugout~</code>, add <a href="https://docs.cycling74.com/reference/peakamp~">peakamp~</a> (banged by a <code>metro 50</code>) into a number box, and a <a href="https://docs.cycling74.com/reference/live.meter~">live.meter~</a>. Compare its reading with Spektra's peak line on the same track.</li>
+  <li><strong>Add a parameter.</strong> In your copy, add a <code>live.dial</code> called "Peak Decay" (1–40 dB/s) → <code>prepend peakdecay</code> → <code>s ---spektra_cfg</code>, and in the embedded JS turn the constant <code>PEAK_DECAY_DB_S</code> into a variable set by a new <code>function peakdecay(v)</code>. Set its visibility to Stored Only and add info text.</li>
+  <li><strong>Change the GenExpr.</strong> Open the <code>gen~</code> and read the codebox. What would break if you changed 65536 here but not <code>RING</code> in the JS? (Answer: the reader would compute wrong sample positions; both must agree.)</li>
+  <li><strong>Local vs global.</strong> Put two copies on two tracks. Rename <code>---spektra_cfg</code> to <code>spektra_cfg</code> (no dashes) in both, and watch one device's controls change the other. Undo it: that's why the dashes exist.</li>
+  <li><strong>Read the tempo.</strong> Add <a href="https://docs.cycling74.com/reference/plugsync~">plugsync~</a> or <a href="https://docs.cycling74.com/reference/plugphasor~">plugphasor~</a> to a new device and print the bar/beat position while Live plays. This is the building block Spektra 1.0's Groups use to fold measurements onto the beat (they record <code>plugphasor~</code>'s beat phase).</li>
+  <li><strong>Draw something.</strong> In a new <code>v8ui</code>, write a <code>paint()</code> that draws a 16-step grid and highlights steps 1, 5, 9, 13 (the kick positions of a 4/4 bar). You now know enough mgraphics to prototype your own displays.</li>
+</ol>
+</section>
+
+<!-- ============================================================ 5 -->
+<section id="techniques">
+<h2>5. Mixing techniques, and how to check each with Spektra</h2>
+<p>Device names below are from the Live 12 Reference Manual (verified 27 Dec 2026). Settings are starting points <span class="badge b-conv">Convention</span>; adjust by ear.</p>
+
+<h3 id="tempo-calc">5.1 Tempo calculator</h3>
+<p>Almost every time constant in this section (release, delay time, duck length) should relate to the tempo. One 16th note = 60 000 ÷ BPM ÷ 4 ms.</p>
+<div class="calc" id="calc">
+  <label>BPM <input id="bpm" type="number" min="60" max="240" step="1" value="145"></label>
+  <span>1/16: <output id="o16">103.4 ms</output></span>
+  <span>1/8: <output id="o8">206.9 ms</output></span>
+  <span>3/16 (dotted 1/8): <output id="o316">310.3 ms</output></span>
+  <span>1/4 (beat): <output id="o4">413.8 ms</output></span>
+  <span>1 bar: <output id="obar">1.655 s</output></span>
+  <span>32 bars: <output id="o32">52.97 s</output></span>
+</div>
+<div class="tablewrap"><table>
+<thead><tr><th class="num">BPM</th><th class="num">1/16</th><th class="num">1/8</th><th class="num">1/4</th><th class="num">Bar</th><th>Typical for</th></tr></thead>
+<tbody>
+<tr><td class="num">130</td><td class="num">115.4 ms</td><td class="num">230.8 ms</td><td class="num">461.5 ms</td><td class="num">1.85 s</td><td>Techno</td></tr>
+<tr><td class="num">138</td><td class="num">108.7 ms</td><td class="num">217.4 ms</td><td class="num">434.8 ms</td><td class="num">1.74 s</td><td>Progressive psy</td></tr>
+<tr><td class="num">145</td><td class="num">103.4 ms</td><td class="num">206.9 ms</td><td class="num">413.8 ms</td><td class="num">1.66 s</td><td>Full-on psytrance</td></tr>
+<tr><td class="num">150</td><td class="num">100.0 ms</td><td class="num">200.0 ms</td><td class="num">400.0 ms</td><td class="num">1.60 s</td><td>Forest / dark psy, hard techno</td></tr>
+<tr><td class="num">165</td><td class="num">90.9 ms</td><td class="num">181.8 ms</td><td class="num">363.6 ms</td><td class="num">1.45 s</td><td>Dark psy, tekno</td></tr>
+<tr><td class="num">180</td><td class="num">83.3 ms</td><td class="num">166.7 ms</td><td class="num">333.3 ms</td><td class="num">1.33 s</td><td>Hi-tech, tekno</td></tr>
+</tbody></table></div>
+
+<details class="labguide" open id="lgc"><summary>Where these numbers go in Live</summary><div class="tablewrap"><table class="lgt"><thead><tr><th>Calculator value</th><th>Where it goes in Live</th><th>How</th></tr></thead><tbody><tr><td data-th="Calculator value"><b>1/16</b>, 1/8, 3/16, 1/4</td><td data-th="Where it goes in Live">Devices with a <b>Sync</b> setting take beat divisions directly: Echo, Delay, Auto Filter's LFO, Auto Pan-Tremolo, Shaper and LFO (Max for Live), Beat Repeat <b>Grid</b>.</td><td data-th="How">Prefer Sync: no ms needed.</td></tr><tr><td data-th="Calculator value"><b>1/16 in ms</b></td><td data-th="Where it goes in Live"><b>Compressor</b>/<b>Gate</b> Release and Hold, <b>Envelope Follower</b> Rise/Fall, the kick's and bass's <b>Decay</b>.</td><td data-th="How">Release short enough to recover before the next 16th. For the kick, read Spektra's Handover rather than typing a Decay.</td></tr><tr><td data-th="Calculator value"><b>ms → s</b></td><td data-th="Where it goes in Live"><b>Glue Compressor</b> Release is in seconds (A = auto).</td><td data-th="How">Divide by 1000: 103 ms = 0.1 s.</td></tr><tr><td data-th="Calculator value"><b>ms → Hz</b></td><td data-th="Where it goes in Live">An LFO rate in Hz when Sync is off.</td><td data-th="How">Hz = 1000 ÷ ms: a 1/16 at 145 BPM = 9.67 Hz.</td></tr><tr><td data-th="Calculator value"><b>small ms</b></td><td data-th="Where it goes in Live"><b>Hybrid Reverb</b> Predelay; Echo or Delay with Sync off.</td><td data-th="How">e.g. a 1/64 note (a quarter of the 1/16 value).</td></tr></tbody></table></div><p class="dim" style="font-size:.85rem;margin:.4em 12px .8em">Spektra's Group window header shows the same "16th x ms". Device names checked against the Live 12 manual.</p></details>
+<h3 id="sidechain">5.2 Sidechain ducking (compressor keyed from the kick)</h3>
+<p><strong>What:</strong> a compressor on the bass (or pad, or reverb return) whose detector listens to the kick instead of the bass. Every kick turns the bass down briefly, so the two don't add up into one boomy, clipping lump.</p>
+<p><strong>In Live 12:</strong> <strong>Compressor</strong> on the target track → open the Sidechain section → enable Sidechain → <em>Audio From</em>: the kick track (choose Pre FX if the kick's own processing shouldn't change the trigger) → enable the sidechain EQ with a low-pass around 100–150 Hz so only the kick's body triggers it. Glue Compressor, Gate, Multiband Dynamics and Auto Filter also have sidechain inputs.</p>
+<div class="tablewrap"><table>
+<thead><tr><th>Parameter</th><th>Psy rolling bass <span class="badge b-conv">Convention</span></th><th>Techno pump <span class="badge b-conv">Convention</span></th><th>Why</th></tr></thead>
+<tbody>
+<tr><td>Gain reduction</td><td>2–4 dB</td><td>4–10 dB (on pads/returns, more)</td><td>Psy uses note timing to separate kick and bass; the duck only tidies up. Techno uses the pump as a groove effect.</td></tr>
+<tr><td>Attack</td><td>As fast as possible (0.01–1 ms)</td><td>0.1–5 ms</td><td>The duck must be in place when the kick's first cycle hits.</td></tr>
+<tr><td>Release</td><td>~40–70 ms, <strong>fully recovered before the next 16th</strong></td><td>Tempo-related; the level should be 75–90% back just before the next kick</td><td>If the bass is still ducked when its first 16th starts, the roll loses punch. If release is too short, you hear a click/flutter.</td></tr>
+<tr><td>Ratio / knee</td><td>4:1 or higher, hard knee</td><td>4:1–∞, knee to taste</td><td>Hard knee = mechanical, predictable duck.</td></tr>
+<tr><td>Lookahead</td><td>Compressor offers 0, 1 or 10 ms</td><td>Same</td><td>Lookahead adds latency to that track (Live compensates it). Rarely needed if attack is fast.</td></tr>
+</tbody></table></div>
+<p><small>Sources for the ranges: Myloops' rolling-bassline article (2–4 dB, release ~40–70 ms, back at 0 dB before the next 16th) and Erik Ammann's sidechain guide (75–90% recovery before the next kick); both are in the <a href="#resources">resource library</a>.</small></p>
+<p><strong>Ghost trigger</strong> <span class="badge b-conv">Convention</span>: put a copy of the kick pattern on its own track, set its output so it isn't heard, and key the compressors from it. Your sidechain keeps working in breakdowns when the real kick is muted (useful when you <em>want</em> the pad to keep breathing), and you can draw extra triggers.</p>
+<p><strong>Check it with Spektra:</strong> on the bass, Freeze the Infinite-averaged curve with the sidechain bypassed, then enable it: the sub region should drop by roughly the gain reduction × the fraction of time ducked, and the 0 dBFS clip LED on the kick+bass group should stop lighting. For the <em>shape</em> of the duck, resample the bass to audio and look at the waveform: Spektra 0.9 can't show time.</p>
+
+<h3 id="volume-shaping">5.3 Volume-shaping pump (LFO / Shaper, no detector)</h3>
+<p><strong>What:</strong> instead of listening to the kick, draw the gain curve on the tempo grid. It's sample-identical on every beat, has no attack lag, and doesn't care what the kick is doing.</p>
+<ul>
+  <li><strong>Shaper</strong> (Max for Live modulator, Live 12 Suite): put it on the bass, press Map and click a <strong>Utility</strong> Gain on the same track. Sync the rate to 1/4 (one cycle per beat) or 1/16 for a per-note shape, draw a dip at the start of the cycle, and set the mapping range (e.g. −12 dB … 0 dB).</li>
+  <li><strong>LFO</strong> (Max for Live): same mapping idea with standard waveforms; use a sawtooth up, synced to 1/4, phase-aligned to the beat.</li>
+  <li><strong>Auto Pan-Tremolo</strong> (Live 12's name for Auto Pan): in its tremolo use, both channels move together; the manual notes that its Shape control can create ramps for gating and pumping effects.</li>
+</ul>
+<div class="svgbox" role="img" aria-label="One beat at 145 BPM split into four 16ths: kick on the first, bass on the other three, with a sub-only duck curve recovering before the second 16th">
+<svg viewBox="0 0 900 230" xmlns="http://www.w3.org/2000/svg" font-family="-apple-system,Segoe UI,Helvetica,Arial,sans-serif" font-size="13">
+  <rect x="0" y="0" width="900" height="230" fill="#0b0d10"/>
+  <g stroke="#262b33"><line x1="60" y1="20" x2="60" y2="200"/><line x1="260" y1="20" x2="260" y2="200"/><line x1="460" y1="20" x2="460" y2="200"/><line x1="660" y1="20" x2="660" y2="200"/><line x1="860" y1="20" x2="860" y2="200"/></g>
+  <g fill="#9aa4b1" text-anchor="middle"><text x="160" y="218">16th 1 · KICK</text><text x="360" y="218">16th 2 · bass</text><text x="560" y="218">16th 3 · bass</text><text x="760" y="218">16th 4 · bass</text></g>
+  <path d="M60 120 Q70 30 80 40 Q120 70 160 110 Q200 140 230 150 L250 152" fill="none" stroke="#4ddbf2" stroke-width="3"/>
+  <text x="70" y="30" fill="#4ddbf2">kick (tail decays before 16th 2)</text>
+  <g fill="#8c73ff" opacity=".85">
+    <path d="M262 150 L268 70 L330 95 L420 145 L450 150 Z"/>
+    <path d="M462 150 L468 70 L530 95 L620 145 L650 150 Z"/>
+    <path d="M662 150 L668 70 L730 95 L820 145 L850 150 Z"/>
+  </g>
+  <text x="470" y="62" fill="#b7a8ff">bass notes: short, zero sustain, each ends before the next</text>
+  <path d="M60 175 L64 192 L120 190 L180 180 L240 176 L860 176" fill="none" stroke="#ffb847" stroke-width="2" stroke-dasharray="6 4"/>
+  <text x="270" y="192" fill="#ffb847">bass sub gain: 2–4 dB duck on the kick, back to 0 dB before 16th 2</text>
+  <text x="62" y="14" fill="#6b7480">one beat at 145 BPM = 413.8 ms, each 16th = 103.4 ms</text>
+</svg>
+</div>
+<p><strong>Check it with Spektra:</strong> as for sidechain (Freeze before/after). Also put Spektra on the Shaper-processed track with Avg <em>Fast</em> and watch the low end flicker in time: if it flickers, the curve is doing something; if the meters' RMS drops more than ~1–2 dB on a psy bass, the duck is probably too deep <span class="badge b-op">Opinion</span>.</p>
+
+<h3 id="multiband-duck">5.4 Multiband ducking</h3>
+<p>Duck only the band that clashes, usually the sub (below ~100–150 Hz), and leave the bass's mid "growl" and the pad's body untouched.</p>
+<ul>
+  <li><strong>Multiband Dynamics</strong>: enable its sidechain from the kick; on the low band, set a downward compression ratio above the threshold; leave the mid and high bands at 1:1. Adjust the crossover to where the kick fundamental ends.</li>
+  <li><strong>Racks</strong>: an Audio Effect Rack with two chains, one starting with EQ Eight low-pass (sub) and one with high-pass (top) at the same frequency, and a sidechained Compressor (or Shaper → Utility) only on the sub chain. Simple filters in parallel can phase-shift around the crossover; check the sum (below).</li>
+  <li><strong>Split the sound at the source</strong> <span class="badge b-conv">Convention</span>: psy bass is often a mono sine/sub layer plus a filtered saw top layer on separate tracks. Then only the sub layer needs ducking or a notch.</li>
+</ul>
+<p><strong>Check it with Spektra:</strong> with the ducking disabled and the band-split rack in place, Freeze the curve, then compare with the rack bypassed. The two curves should overlap around the crossover. A dip there means the split is cancelling.</p>
+
+<h3 id="kick-bass">5.5 Kick and bass: tuning and phase handover</h3>
+<ol>
+  <li><strong>Tune both to the key.</strong> Find the kick tail's fundamental with Spektra (FFT 16384, Smooth Off, Slope 0, hover the lowest hump) and confirm with a harmonic or Live's Tuner. Many psy producers tune the kick tail to the track's root (the bass plays the same root) <span class="badge b-conv">Convention</span>. Common roots and their sub frequencies:
+    <div class="tablewrap"><table style="max-width:560px">
+      <thead><tr><th>Note</th><th class="num">Hz</th><th>Note</th><th class="num">Hz</th></tr></thead>
+      <tbody>
+        <tr><td>E1</td><td class="num">41.20</td><td>G♯1</td><td class="num">51.91</td></tr>
+        <tr><td>F1</td><td class="num">43.65</td><td>A1</td><td class="num">55.00</td></tr>
+        <tr><td>F♯1</td><td class="num">46.25</td><td>A♯1</td><td class="num">58.27</td></tr>
+        <tr><td>G1</td><td class="num">49.00</td><td>B1</td><td class="num">61.74</td></tr>
+      </tbody></table></div>
+  </li>
+  <li><strong>Separate them in time.</strong> In K-B-B-B psy the kick sits on the first 16th of every beat and the bass on the other three. The kick's sub tail must have died before the first bass note starts (≈ 103 ms at 145 BPM, less at higher tempos), or the two overlap and cancel/boom on every beat.</li>
+  <li><strong>Separate them in frequency if needed.</strong> A narrow notch on the bass at the kick's fundamental (EQ Eight bell, Q ≈ 4–8, −2 to −6 dB), or a high-pass on the bass just below its own fundamental.</li>
+  <li><strong>Align the handover.</strong> Where the kick tail and the bass head touch, their waveforms should continue each other rather than collide. Tools: zoom into the waveform of both (resampled), shift the bass by a few ms (track delay in Live's mixer, or <strong>Align Delay</strong>), flip polarity with <strong>Utility</strong>, and set the bass synth's oscillator to retrigger at a fixed phase so every note starts the same way.</li>
+</ol>
+<p><strong>Check it with Spektra:</strong> group kick + bass, Spektra on the group, Channel M, FFT 8192, Avg Slow. Note the sub level with only the bass playing, then with both. If adding the kick makes the 40–80 Hz region <em>drop</em>, they cancel: try the polarity flip or a delay and compare with Freeze. Spektra 1.2.3's Groups do this per pair. They give "Sum vs parts" (measured, over the beat and at the handover), a handover-phase hint with its effect on the 2nd harmonic, and every transition in the beat. Read it as described in <a href="kick-bass.html#spektra">what Spektra 1.2.3 shows</a>; what each reading means for headroom is in <a href="kick-bass.html#headroom">headroom</a>.</p>
+
+<h3 id="mono-low">5.6 Mono low end</h3>
+<p>Club systems usually run the subs in mono, and vinyl cutting has limits on out-of-phase bass. Stereo content below ~100–150 Hz therefore gets partly lost or cancels <span class="badge b-conv">Convention</span>.</p>
+<ul>
+  <li><strong>Utility → Bass Mono</strong>: converts everything below the Bass Mono Frequency (adjustable 50–500 Hz) to mono; <em>Bass Mono Audition</em> lets you listen to just that band while you set it. Put it on bass, kick, pads, and the master as a safety net.</li>
+  <li><strong>Hybrid Reverb</strong> has its own Bass Mono switch (below 180 Hz on its output).</li>
+  <li>High-pass anything that doesn't need sub (leads, pads, percussion, returns) with EQ Eight.</li>
+</ul>
+<p><strong>Check it with Spektra:</strong> Channel <strong>S</strong> on each low-end track and on the master: below 120 Hz the curve should be at or near the floor. Correlation should read close to +1 on kick and bass. The checklist test: a mono source in S mode shows nothing, and correlation reads +1.00.</p>
+
+<h3 id="groups">5.7 Grouping tracks and bus processing ("glue")</h3>
+<p>Group tracks that should behave as one instrument (drums, low end, synths, atmos, FX), and process the group. Correlated sources (layers of one kick, the sub and top of one bass) belong in the same group so a compressor treats them together and their phase relationship stays fixed.</p>
+<ul>
+  <li><strong>Glue Compressor</strong> on a drum or music group: slow-ish attack (3–10 ms) to let transients through, auto or ~100–400 ms release, 1–3 dB of gain reduction <span class="badge b-conv">Convention</span>. It's modelled on a classic console bus compressor.</li>
+  <li><strong>Drum Buss</strong> on percussion: drive, crunch, transient shaping and the "Boom" resonator (tunable low-end enhancer; tune it to the key or leave it off if the kick is already tuned).</li>
+  <li>Keep the kick out of the drum-group compressor if you want it to stay the loudest, most stable thing in the mix <span class="badge b-op">Opinion</span>.</li>
+</ul>
+<p><strong>Check it with Spektra:</strong> on the group, watch the meter strip: the gap between the peak line and the RMS bar (crest factor) narrows as you compress. If it shrinks by more than a few dB, the group is probably losing punch <span class="badge b-op">Opinion</span>.</p>
+
+<h3 id="parallel-sat">5.8 Parallel compression and saturation</h3>
+<ul>
+  <li><strong>Parallel compression</strong>: blend a heavily compressed copy with the dry signal. Easiest with the Dry/Wet knob on Compressor or Glue Compressor, or a return track with a compressor (send the drums to it).</li>
+  <li><strong>Saturation</strong> adds harmonics, making a sound louder-seeming at the same peak level and audible on small speakers. Live devices: <strong>Saturator</strong> (waveshaping), <strong>Roar</strong> (up to three stages, filters, feedback, built-in compressor), <strong>Drum Buss</strong> (drive), <strong>Overdrive</strong>, <strong>Pedal</strong>, <strong>Amp</strong>/<strong>Cabinet</strong>. On a bass, saturate only the top layer or a band above ~150 Hz to keep the sub clean <span class="badge b-conv">Convention</span>.</li>
+</ul>
+<p><strong>Check it with Spektra:</strong> on a sine bass, Smooth Off, FFT 8192, Freeze dry: turn up the drive and watch new peaks appear at 2×, 3×, 4×… the fundamental (odd harmonics dominate with symmetric clipping). On the meters, the peak stays put while RMS rises.</p>
+
+<h3 id="eq-masking">5.9 EQ carving and frequency masking</h3>
+<p>When two sounds have strong energy in the same band, the louder hides (masks) the quieter. Carve space: cut one where the other needs to speak, rather than boosting.</p>
+<ul>
+  <li>Find the overlap: Spektra 0.9 shows one input per instance, but <strong>Freeze makes a two-track comparison possible</strong>: on a group containing both, solo track A, Freeze; solo track B and compare to the ghost. The overlap is where both curves are high.</li>
+  <li>Cut on the less important sound with an EQ Eight bell (Q 2–6) or a high-pass; check with both playing.</li>
+  <li>Dynamic alternatives: sidechain only that band (Multiband Dynamics) so the cut happens only when both play.</li>
+  <li>Typical zones <span class="badge b-conv">Convention</span>: sub 30–60 Hz (kick vs bass), low-mids 200–500 Hz (mud from pads, bass top, reverb), 2–5 kHz (leads, vocals, hats, kick click).</li>
+</ul>
+<p>Spektra 1.2.3's Groups have a <strong>Clash</strong> card. It overlays two selected tracks' spectra, gated to the moments they play together, and suggests an EQ cut (<a href="kick-bass.html#spektra">how to read it</a>).</p>
+
+<h3 id="returns">5.10 Reverb and delay on return tracks, ducked</h3>
+<ul>
+  <li>Use <strong>return tracks</strong> (sends) for reverb and delay so many tracks share one space, set wet to 100% on the effect, and EQ the return (high-pass at 200–600 Hz so reverbs don't muddy the low end <span class="badge b-conv">Convention</span>).</li>
+  <li><strong>Duck the returns</strong>: a sidechained Compressor after the reverb on the return, keyed from the kick (4–7 dB, release 200–300 ms) lets the tail bloom between kicks. <strong>Echo</strong> has a built-in Ducking option: the wet signal is reduced while there's input, so repeats appear in the gaps.</li>
+  <li>Live devices: <strong>Hybrid Reverb</strong> (convolution + algorithmic, Bass Mono switch), <strong>Reverb</strong>, <strong>Echo</strong> (two delay lines, Stereo / Ping Pong / Mid/Side modes, modulation), <strong>Delay</strong>, <strong>Filter Delay</strong>, <strong>Grain Delay</strong>, <strong>Spectral Time</strong>, <strong>Beat Repeat</strong>.</li>
+</ul>
+<p><strong>Check it with Spektra:</strong> on each return, Range −120, Slope 4.5: little energy below the high-pass; Channel S shows the width you want above it, not below 150 Hz. With the kick playing, Avg Fast shows the return dipping on each beat.</p>
+
+<h3 id="transitions">5.11 Automation, risers, impacts and transitions</h3>
+<ul>
+  <li><strong>Filter sweeps</strong>: Auto Filter cutoff automated over 8–16 bars (low-pass opening into a drop, high-pass closing out of one).</li>
+  <li><strong>Risers</strong>: white noise or a synth with rising pitch/filter, automated over the last 4–16 bars; volume and reverb send rising; cut it dead on the downbeat.</li>
+  <li><strong>Impacts / downlifters</strong>: a big hit (kick + crash + reverb tail, or a sub drop) on the first beat of a section.</li>
+  <li><strong>Snare/kick rolls</strong>: 8ths → 16ths → 32nds over the last bars before the drop.</li>
+  <li><strong>Silence</strong>: muting everything for a beat or a 16th just before the drop makes it hit harder.</li>
+  <li><strong>Pump depth automation</strong>: reduce the sidechain/Shaper depth in breakdowns and bring it back a couple of bars before the drop <span class="badge b-conv">Convention</span>.</li>
+</ul>
+<p>Live: draw automation in Arrangement View (each device parameter, mixer volume, sends), or map a macro in a Rack to several parameters at once. See the Live 12 manual chapters on automation and racks in the <a href="#resources">resource library</a>.</p>
+<p><strong>Check it with Spektra:</strong> Avg Fast on the master during a riser: you should see the high end climb toward the drop and the peak-hold line mark its maximum. Infinite averaging + Freeze across a whole breakdown vs drop shows how much the low end changes between sections.</p>
+</section>
+
+<!-- ============================================================ 6 -->
+<section id="genres">
+<h2>6. Genre playbooks</h2>
+<div class="callout tip"><p><strong>New (30 Dec 2026):</strong> <a href="genres.html">Psy, psytech, tekno and acid</a> covers tempo ranges with sources, psytech, the artists La Kajofol, Molec(c), Dekel, Loud and Headroom (SA), and playable kick + bass patterns with .mid files for each genre.</p></div>
+<div class="callout warn"><p>Everything in this section is <span class="badge b-conv">Convention</span>: patterns that are common in released tracks and taught in tutorials. BPM ranges for full-on, dark psy and free tekno come from the Wikipedia articles in the resource library; other numbers are typical values, not rules. Bar counts are multiples of 8 because DJs mix in 8-, 16- and 32-bar phrases.</p></div>
+
+<h3 id="layout">6.1 Track and bus layout in Ableton</h3>
+<p>Your Set already separates <strong>kicks, bass, highs, atmospherics and other</strong>. A layout that grows from that:</p>
+<div class="tablewrap"><table>
+<thead><tr><th>Group (Group Track)</th><th>Tracks inside</th><th>Group processing (examples)</th><th>Spektra</th></tr></thead>
+<tbody>
+<tr><td><strong>KICK</strong></td><td>Kick (one rendered, tuned sample is common), optional click layer, ghost trigger (silent, for sidechain)</td><td>EQ Eight (HP ~20–30 Hz), Utility Bass Mono, maybe Saturator</td><td>FFT 16384, find the fundamental; S at floor</td></tr>
+<tr><td><strong>BASS</strong></td><td>Sub layer (mono sine), top layer (saw/FM, filtered), rumble (techno)</td><td>Compressor or Shaper/Utility duck from the kick, EQ Eight notch, Utility Bass Mono</td><td>Fundamental matches the kick's note; S below 120 Hz at floor</td></tr>
+<tr><td><strong>HIGHS / PERC</strong></td><td>Hats, rides, claps/snares, shakers, percussion loops</td><td>EQ Eight high-pass, Drum Buss or Glue Compressor, light pump</td><td>Check 2–10 kHz balance; correlation not negative</td></tr>
+<tr><td><strong>MUSIC</strong></td><td>Leads, acid line, stabs, arps, plucks</td><td>High-pass, Glue Compressor, sends to delay</td><td>Masking vs vocals/leads (Freeze trick)</td></tr>
+<tr><td><strong>ATMOS</strong></td><td>Pads, drones, field recordings, textures</td><td>High-pass 150–300 Hz, ducked from the kick, Utility width</td><td>S content is fine above ~200 Hz, not below</td></tr>
+<tr><td><strong>FX</strong></td><td>Risers, downlifters, impacts, sweeps, noise</td><td>Auto Filter automation, volume automation</td><td>Avg Fast to watch sweeps</td></tr>
+<tr><td><strong>VOX / SAMPLES</strong></td><td>Spoken samples, vocal chops, film dialogue (clear the rights)</td><td>EQ, delay throws, reverb</td><td>2–5 kHz space vs leads</td></tr>
+<tr><td><strong>Returns A–D</strong></td><td>Short reverb, long reverb, tempo delay, special FX</td><td>See <a href="#fx-recipes">6.5</a></td><td>No sub; S above 200 Hz only</td></tr>
+<tr><td><strong>Master</strong></td><td>—</td><td>Light glue, Limiter; keep headroom while mixing (<a href="kick-bass.html#headroom">where headroom goes and how to get it back</a>)</td><td>Full-mix view, clip LEDs, correlation</td></tr>
+</tbody></table></div>
+
+<h3 id="psytrance">6.2 Psytrance (progressive and full-on)</h3>
+<div class="grid2">
+<div class="card">
+<h4>Tempo, kick and bass</h4>
+<ul>
+  <li><strong>BPM:</strong> progressive psy about 132–138 (tipworld); full-on usually 140–148 (Wikipedia; tipworld says 138–144). Sources and disagreements: <a href="genres.html#bpm">tempo map</a>.</li>
+  <li><strong>Kick:</strong> short and punchy (often around an 8th note long), pitch-swept body landing on a tuned tail, fundamental often 40–60 Hz, tuned to the root.</li>
+  <li><strong>Bass:</strong> the <strong>rolling K-B-B-B</strong> pattern: kick on 16th 1, bass on 16ths 2–4 of every beat; short notes, zero sustain, same root as the kick tail. Variations: velocity/filter accents, occasional skipped note, pitch changes every 4–8 bars, triplet/"galloping" patterns in some progressive styles.</li>
+</ul>
+</div>
+<div class="card">
+<h4>Sound elements</h4>
+<ul>
+  <li>Off-beat open hats, 16th rides/shakers, claps or snares on 2 and 4, percussion fills at phrase ends.</li>
+  <li>Acid (303-style) lines, squelchy FM sequences, leads with 3/16 delays, arps.</li>
+  <li>Spoken samples, ethnic/organic textures, pads and drones in breakdowns.</li>
+  <li>Lots of transition FX: risers, sweeps, reversed crashes, impacts.</li>
+</ul>
+</div>
+</div>
+<h4>Arrangement template: full-on at 145 BPM (≈ 7:30)</h4>
+<div class="tablewrap"><table>
+<thead><tr><th>Bars</th><th>Section</th><th class="num">Length</th><th>What happens</th></tr></thead>
+<tbody>
+<tr><td>1–32</td><td>Intro</td><td class="num">32 bars · 53 s</td><td>Kick, hats, percussion, a filtered atmosphere. No bass (or a filtered hint) so DJs can mix in.</td></tr>
+<tr><td>33–64</td><td>Build A</td><td class="num">32 · 53 s</td><td>Bass enters on bar 33. One new element every 8 bars. Fill on bar 64.</td></tr>
+<tr><td>65–128</td><td>Groove A</td><td class="num">64 · 1:46</td><td>First hooks/leads; call-and-response; changes on 16-bar boundaries.</td></tr>
+<tr><td>129–160</td><td>Breakdown</td><td class="num">32 · 53 s</td><td>Kick and bass out. Pads, sample, main melody (filtered); long reverb sends up.</td></tr>
+<tr><td>161–176</td><td>Build B</td><td class="num">16 · 26 s</td><td>Riser, snare roll, filter opening, pump depth coming back; silence on the last 16th.</td></tr>
+<tr><td>177–240</td><td>Main drop</td><td class="num">64 · 1:46</td><td>Everything in; main lead; variations every 8–16 bars; maybe a short 8-bar break at 209.</td></tr>
+<tr><td>241–272</td><td>Outro</td><td class="num">32 · 53 s</td><td>Strip back to drums and bass, then drums only, for the DJ mix-out.</td></tr>
+</tbody></table></div>
+<h4>Mix checks with Spektra</h4>
+<ul class="check">
+  <li>Kick tail fundamental and bass fundamental read the same note (FFT 16384, Slope 0).</li>
+  <li>Kick + bass group, Channel M: the sub doesn't drop when the kick joins (no cancellation).</li>
+  <li>Channel S on the master: nothing below ~120 Hz.</li>
+  <li>Breakdown vs drop with Infinite + Freeze: the drop has clearly more 40–100 Hz; the breakdown carries the 200 Hz–5 kHz content.</li>
+  <li>Master meters: no clip LED; correlation stays positive in the drop.</li>
+</ul>
+<h4>What to add</h4>
+<ul class="check">
+  <li>A second groove element every 16 bars (perc loop, shaker, acid line) so the roll never gets static.</li>
+  <li>Bass variation: filter automation, accents, a 1-bar change every 8 bars.</li>
+  <li>A 3/16 delay throw on lead phrases; ducked long reverb for breakdown pads.</li>
+  <li>Risers and impacts at every section change; a sub drop or reversed crash into the drop.</li>
+  <li>One memorable hook (lead or sample) that returns in the main drop.</li>
+</ul>
+
+<h3 id="darkpsy">6.3 Dark psy, forest and hi-tech</h3>
+<div class="grid2">
+<div class="card">
+<h4>Tempo and groove</h4>
+<ul>
+  <li><strong>Forest:</strong> about 145–155 BPM (Trance Nexus, for dark/forest), organic and hypnotic.</li>
+  <li><strong>Dark psy:</strong> from around 150 BPM, often faster (Wikipedia); tipworld gives 150–170 for dark and hi-tech together.</li>
+  <li><strong>Hi-tech:</strong> sources disagree: 155–170 BPM (tipworld) vs 175–200 BPM (DJ Kaden). See the <a href="genres.html#bpm">tempo map</a>.</li>
+  <li>Same rolling-bass principle, but at 165 BPM a 16th is 91 ms and at 180 BPM 83 ms: kicks get <strong>shorter</strong> and bass notes tighter. At high tempos the kick tail has even less time to decay before the first bass 16th, so tuning and handover matter even more.</li>
+</ul>
+</div>
+<div class="card">
+<h4>Sound elements</h4>
+<ul>
+  <li>Metallic FM, granular and resampled textures, glitches, fast-modulated filters, screams/scrapes, horror/film samples.</li>
+  <li>Forest: field recordings, creaks, organic percussion, wet delays, deep reverbs.</li>
+  <li>Hi-tech: very fast, precise sequences, rapid pitch and filter modulation, ultra-tight low end.</li>
+  <li>Less "big breakdown", more constant evolution: new sounds every 4–8 bars.</li>
+</ul>
+</div>
+</div>
+<h4>Arrangement template: dark psy at 155 BPM (≈ 7:00)</h4>
+<div class="tablewrap"><table>
+<thead><tr><th>Bars</th><th>Section</th><th>What happens</th></tr></thead>
+<tbody>
+<tr><td>1–32</td><td>Intro</td><td>Kick + percussion + eerie atmosphere; first textures.</td></tr>
+<tr><td>33–96</td><td>Journey A</td><td>Bass on bar 33; a new sound or switch every 8 bars; short 4–8 bar kickless moments.</td></tr>
+<tr><td>97–112</td><td>Break</td><td>Short break (often 8–16 bars): sample, drone, granular sweep.</td></tr>
+<tr><td>113–208</td><td>Journey B (peak)</td><td>Most intense layer stack; bass pattern variations; chaotic leads.</td></tr>
+<tr><td>209–224</td><td>Second break</td><td>Tension: filtered bass, rolls, risers.</td></tr>
+<tr><td>225–256</td><td>Final section</td><td>Return of the strongest motifs.</td></tr>
+<tr><td>257–272</td><td>Outro</td><td>Drums and textures for mixing out.</td></tr>
+</tbody></table></div>
+<h4>Mix checks and what to add</h4>
+<ul class="check">
+  <li>At 150+ BPM, Spektra's Avg Fast (80 ms) is still slower than a 16th: judge low-end timing in the waveform, balance in Spektra.</li>
+  <li>Glitchy, wide FX: check Channel S and correlation on the FX/atmos groups; keep them out of the sub.</li>
+  <li>Harsh 2–6 kHz build-up from many metallic sounds: Avg Slow on the music group, carve with EQ Eight or dynamic EQ-style ducking.</li>
+  <li>Add: a recurring motif to anchor the chaos, contrast (one quiet, dry section), and space (long ducked reverb on one element only).</li>
+</ul>
+
+<h3 id="tekno">6.4 Tekno (free party) and techno</h3>
+<div class="callout"><p><strong>Tekno ≠ techno.</strong> <strong>Free tekno</strong> grew from the UK and European free-party and teknival scene (sound systems such as Spiral Tribe); the spelling "tekno" is deliberately used to distinguish it from techno. Wikipedia describes it as fast, usually <strong>150–185 BPM</strong>, with a pounding repetitive kick. <strong>Techno</strong> (Detroit roots, Berlin and global club scenes) mostly sits around 125–140 BPM, with hard techno faster.</p></div>
+<div class="grid2">
+<div class="card">
+<h4>Tekno</h4>
+<ul>
+  <li>Relentless four-to-the-floor kick, often distorted; acid (303-style) lines; breakbeats and tribal percussion; vocal/film samples; raw, live-jammed feel (hardware, live sets).</li>
+  <li>Low end: either a long distorted kick that <em>is</em> the bass, or a short kick with an off-beat or rolling bass.</li>
+  <li>Arrangement: long hypnotic runs with acid development, kickless breaks with samples, then slamming back in.</li>
+</ul>
+</div>
+<div class="card">
+<h4>Techno</h4>
+<ul>
+  <li>4/4 kick + <strong>rumble</strong>: send the kick to a 100%-wet reverb, distort it, band-limit it to the low end (~30–200 Hz) and duck it with the dry kick so it swells between hits.</li>
+  <li>Hypnotic loops, stabs, percussion; changes by addition and subtraction.</li>
+  <li>Arrangement builds in plateaus of 16–32 bars rather than big EDM drops.</li>
+</ul>
+</div>
+</div>
+<h4>Arrangement templates</h4>
+<div class="tablewrap"><table>
+<thead><tr><th>Bars</th><th>Tekno at 175 BPM (≈ 6:15)</th><th>Bars</th><th>Techno at 130 BPM (≈ 6:00)</th></tr></thead>
+<tbody>
+<tr><td>1–32</td><td>Intro: kick + hats, a filtered acid hint</td><td>1–32</td><td>Drum intro (kick, hats, percussion), no tonal content</td></tr>
+<tr><td>33–96</td><td>Acid run A: 303 line evolving (cutoff/resonance/accent automation)</td><td>33–64</td><td>Bass/rumble enters</td></tr>
+<tr><td>97–112</td><td>Break: sample, no kick, tension noise</td><td>65–96</td><td>Main stab/loop joins</td></tr>
+<tr><td>113–208</td><td>Slam back: distorted kick, second acid, breakbeat layer</td><td>97–128</td><td>Reduction / breakdown (kick out or filtered)</td></tr>
+<tr><td>209–224</td><td>Short break or kick roll</td><td>129–160</td><td>Peak: everything + one extra layer</td></tr>
+<tr><td>225–272</td><td>Final run, then outro for mixing</td><td>161–192</td><td>Outro mirroring the intro</td></tr>
+</tbody></table></div>
+<h4>Mix checks and what to add</h4>
+<ul class="check">
+  <li>Distorted kicks: Smooth Off, FFT 8192 to see the harmonic series; keep the fundamental mono and in key.</li>
+  <li>Rumble: Spektra on the rumble return, Avg Fast: the low band must dip on each kick and swell between.</li>
+  <li>Acid line: watch 300 Hz–3 kHz with Avg Fast while the cutoff moves; carve leads around it.</li>
+  <li>Add: acid automation (cutoff, resonance, accent, decay), a breakbeat or tom layer, a sample hook, a rumble or off-beat bass if the kick isn't carrying the low end.</li>
+</ul>
+
+<h3 id="fx-recipes">6.5 FX bus (return) recipes</h3>
+<div class="tablewrap"><table>
+<thead><tr><th>Return</th><th>Chain (Live 12 devices)</th><th>Typical settings <span class="badge b-conv">Convention</span></th><th>Use for</th></tr></thead>
+<tbody>
+<tr><td>A · Short space</td><td>Hybrid Reverb (or Reverb) → EQ Eight → Compressor (sidechain: kick)</td><td>Decay 0.6–1.5 s, 100% wet, Bass Mono on, HP 300–600 Hz, 3–5 dB duck</td><td>Percussion, claps, plucks: a sense of room without washing the groove</td></tr>
+<tr><td>B · Long space</td><td>Hybrid Reverb → EQ Eight → Compressor (sidechain: kick or ghost)</td><td>Decay 4–10 s, HP 200–400 Hz, LP 8–10 kHz, 4–7 dB duck, release 200–300 ms</td><td>Breakdown pads, samples, lead tails; automate the sends up in breakdowns</td></tr>
+<tr><td>C · Tempo delay</td><td>Echo (Ping Pong) → EQ Eight</td><td>3/16 (dotted 8th) or 1/8; feedback 20–50%; Echo's Ducking on; HP 300 Hz</td><td>Leads, acid, vocal throws; the classic psy 3/16 delay</td></tr>
+<tr><td>D · Special</td><td>Grain Delay / Spectral Time / Beat Repeat → Auto Filter → Utility</td><td>Automate wet/send only on transitions</td><td>Glitches, freezes, throws at phrase ends</td></tr>
+<tr><td>E · Rumble (techno/tekno)</td><td>Hybrid Reverb (100% wet) → Roar or Saturator → EQ Eight (≈ 30–200 Hz) → Compressor (sidechain: dry kick) → Utility (Bass Mono)</td><td>Long decay; heavy drive; deep duck</td><td>The rolling low end under a techno kick</td></tr>
+<tr><td>F · Parallel crush</td><td>Compressor or Glue Compressor (fast, high ratio) → Drum Buss</td><td>8–15 dB gain reduction, blend by send level</td><td>Drums that need density without losing transients</td></tr>
+</tbody></table></div>
+<p><strong>Check every return with Spektra:</strong> Range −120, Slope 4.5, Channel S: no sub, width only above ~200 Hz (except the rumble, which should be mono).</p>
+</section>
+
+<!-- ============================================================ 7 -->
+<section id="devices">
+<h2>7. Recommended Live 12 Suite devices by technique</h2>
+<p>Every name below appears in the <a href="https://www.ableton.com/en/live-manual/12/live-audio-effect-reference/">Live 12 Audio Effect Reference</a> or the <a href="https://www.ableton.com/en/live-manual/12/max-for-live-devices/">Max for Live Devices</a> chapter (checked 27 Dec 2026). LFO, Shaper, Envelope Follower and Align Delay are Max for Live devices included with Suite.</p>
+<div class="tablewrap"><table>
+<thead><tr><th>Technique</th><th>Devices</th><th>Key feature for this job (per the manual)</th></tr></thead>
+<tbody>
+<tr><td>Sidechain ducking</td><td>Compressor, Glue Compressor, Multiband Dynamics, Gate, Auto Filter</td><td>Sidechain section with source track, tap point and sidechain EQ; Compressor and Gate lookahead 0 / 1 / 10 ms; Glue Compressor sidechain Dry/Wet</td></tr>
+<tr><td>Volume-shaping pump</td><td>Shaper, LFO, Utility, Auto Pan-Tremolo</td><td>Shaper's breakpoint envelope and LFO map to any parameter (e.g. Utility Gain); Auto Pan-Tremolo's Shape control makes gating/pumping ramps</td></tr>
+<tr><td>Envelope-driven effects</td><td>Envelope Follower</td><td>Turns a signal's amplitude (or an external sidechain) into modulation for mapped parameters</td></tr>
+<tr><td>Multiband ducking</td><td>Multiband Dynamics, Audio Effect Rack + EQ Eight</td><td>Three bands with upward/downward compression/expansion per band and sidechain</td></tr>
+<tr><td>Kick/bass tuning</td><td>Tuner, Spectrum, Spektra</td><td>Pitch readout; Live's own Spectrum analyzer as a second opinion</td></tr>
+<tr><td>Phase/timing alignment</td><td>Utility, Align Delay, track delay</td><td>Utility phase invert per channel; Align Delay in samples, ms or distance</td></tr>
+<tr><td>Mono low end, width</td><td>Utility</td><td>Bass Mono with frequency 50–500 Hz and Audition; Width; Mid/Side; Mono</td></tr>
+<tr><td>EQ carving</td><td>EQ Eight, Channel EQ, EQ Three</td><td>EQ Eight: 8 bands, bells, shelves, cuts, M/S and L/R modes</td></tr>
+<tr><td>Bus glue</td><td>Glue Compressor, Drum Buss, Compressor</td><td>Glue: console-style bus compressor; Drum Buss: drive, transients, Boom low-end resonator</td></tr>
+<tr><td>Saturation and colour</td><td>Saturator, Roar, Overdrive, Pedal, Amp, Cabinet, Dynamic Tube, Erosion, Redux</td><td>Roar: up to three shaper stages, filters, feedback, compressor, sidechain</td></tr>
+<tr><td>Reverb</td><td>Hybrid Reverb, Reverb</td><td>Hybrid Reverb: convolution + algorithmic, Bass Mono below 180 Hz</td></tr>
+<tr><td>Delay</td><td>Echo, Delay, Filter Delay, Grain Delay</td><td>Echo: two delay lines, Stereo / Ping Pong / Mid/Side, modulation, Ducking</td></tr>
+<tr><td>Transitions and glitches</td><td>Auto Filter, Beat Repeat, Spectral Time, Shifter</td><td>Automatable filter sweeps; repeats/stutters; spectral freeze and delay</td></tr>
+<tr><td>Master safety</td><td>Limiter, Utility, Spektra</td><td>Limiter lookahead 1.5 / 3 / 6 ms; Spektra's clip LEDs and correlation</td></tr>
+</tbody></table></div>
+</section>
+
+<!-- ============================================================ 8 -->
+<section id="resources">
+<h2>8. Resource library</h2>
+<p>Every link below was checked on <strong>27 December 2026</strong>: fetched and returning the expected page (HTTP 200 and a matching title), except where noted "verified via search" (the site blocks automated requests, so its existence was confirmed through a web search result for that exact URL). Candidates that could not be verified were dropped. Costs: <strong>Free</strong>, <strong>Paid</strong>, <strong>Mixed</strong> (some free, some paid), or "Suite" (included with Live 12 Suite).</p>
+
+<h3>8.1 Max/MSP and Max for Live</h3>
+<div class="tablewrap"><table class="res">
+<thead><tr><th>Resource</th><th>Type</th><th>Cost</th><th>Why it's useful</th></tr></thead>
+<tbody>
+<tr><td><a href="https://docs.cycling74.com/">Cycling '74 Documentation</a></td><td>Docs</td><td>Free</td><td>Official Max 9 reference for every object; start here for any object in Spektra.</td></tr>
+<tr><td><a href="https://docs.cycling74.com/userguide/">Max User Guide</a></td><td>Docs</td><td>Free</td><td>Patching basics, messages, MSP signals, scheduling: the conceptual background.</td></tr>
+<tr><td><a href="https://docs.cycling74.com/userguide/gen/_gen_overview">Gen Overview</a></td><td>Docs</td><td>Free</td><td>How gen~ and GenExpr work (the counter in Spektra is GenExpr).</td></tr>
+<tr><td><a href="https://docs.cycling74.com/userguide/javascript/">JavaScript in Max</a></td><td>Docs</td><td>Free</td><td>The JS environment v8ui/jsui scripts run in: Task, Buffer, outlets, mgraphics.</td></tr>
+<tr><td><a href="https://docs.cycling74.com/reference/v8ui">v8ui reference</a></td><td>Docs</td><td>Free</td><td>The object that runs spektra.js; attributes, embedding, drawing callbacks.</td></tr>
+<tr><td><a href="https://docs.cycling74.com/reference/plugin~">plugin~ reference</a></td><td>Docs</td><td>Free</td><td>Read the argument section: the source of the 0.9.1 stereo bug.</td></tr>
+<tr><td><a href="https://docs.cycling74.com/reference/live.thisdevice">live.thisdevice reference</a></td><td>Docs</td><td>Free</td><td>Device load/init events, the start of every robust init sequence.</td></tr>
+<tr><td><a href="https://docs.cycling74.com/reference/live.routing">live.routing reference</a></td><td>Docs</td><td>Free</td><td>Pulling audio from other tracks inside a device (relevant to multi-track analysis ideas).</td></tr>
+<tr><td><a href="https://docs.cycling74.com/legacy/max8/vignettes/live_api_overview">Live API Overview (Max 8 docs)</a></td><td>Docs</td><td>Free</td><td>How devices read and control Live's tracks, clips and parameters.</td></tr>
+<tr><td><a href="https://www.ableton.com/en/live-manual/12/max-for-live/">Live 12 manual: Max for Live</a></td><td>Docs</td><td>Free</td><td>Ableton's own explanation of installing, editing and freezing devices.</td></tr>
+<tr><td><a href="https://www.ableton.com/en/live-manual/12/max-for-live-devices/">Live 12 manual: Max for Live Devices</a></td><td>Docs</td><td>Free</td><td>LFO, Shaper, Envelope Follower, Align Delay and others you'll use for pumping and alignment.</td></tr>
+<tr><td><a href="https://www.ableton.com/en/packs/building-max-devices/">Building Max Devices (Ableton Pack)</a></td><td>Course (Pack)</td><td>Suite</td><td>43 Live Sets and 92 devices of in-Live lessons; the best structured next step after this guide.</td></tr>
+<tr><td><a href="https://github.com/Ableton/maxdevtools">Ableton maxdevtools</a></td><td>Tools</td><td>Free</td><td>Diff and validation tools for .amxd/.maxpat (used by Spektra's validator) and patching standards.</td></tr>
+<tr><td><a href="https://github.com/Ableton/maxdevtools/blob/main/m4l-production-guidelines/m4l-production-guidelines.md">Max for Live Production Guidelines</a></td><td>Docs</td><td>Free</td><td>Ableton's checklist for shippable devices: parameters, naming, info text, UI, performance.</td></tr>
+<tr><td><a href="https://www.ableton.com/en/live/max-for-live/">Max for Live (Ableton)</a></td><td>Article</td><td>Free</td><td>Overview of what Max for Live can do, with links to device collections.</td></tr>
+<tr><td><a href="https://cycling74.com/tutorials">Cycling '74 Tutorials</a></td><td>Article/video</td><td>Free</td><td>Official tutorial series on MSP, Gen, Jitter and Max for Live topics.</td></tr>
+<tr><td><a href="https://cycling74.com/forums">Cycling '74 Forum</a></td><td>Forum</td><td>Free</td><td>Where Max developers answer specific patching questions.</td></tr>
+<tr><td><a href="https://www.youtube.com/channel/UCqSNdDNH1Iq25ucNmqaGvig">Cycling '74 on YouTube</a></td><td>Video</td><td>Free</td><td>Official video tutorials and talks.</td></tr>
+<tr><td><a href="https://www.youtube.com/watch?v=4Ib_-9TJ3T8">Philip Meyer: Microtiming Sequencer with Max for Live</a></td><td>Video</td><td>Free</td><td>Clock sources in M4L, buffer~ + gen~, plugsync~: very close to how Spektra 1.0's Groups keep time.</td></tr>
+<tr><td><a href="https://github.com/pdmeyer">Philip Meyer on GitHub</a></td><td>Code</td><td>Free</td><td>Patches accompanying his Max for Live tutorials.</td></tr>
+<tr><td><a href="https://cycling74.com/books/go">Generating Sound and Organizing Time (Wakefield &amp; Taylor)</a></td><td>Book</td><td>Paid</td><td>The Gen book from Cycling '74: per-sample thinking, the foundation for custom DSP.</td></tr>
+<tr><td><a href="https://musichackspace.org/">Music Hackspace</a></td><td>Course</td><td>Mixed</td><td>Live courses and workshops on Max, Max for Live and creative coding.</td></tr>
+</tbody></table></div>
+
+<h3>8.2 DSP, FFT and metering theory</h3>
+<div class="tablewrap"><table class="res">
+<thead><tr><th>Resource</th><th>Type</th><th>Cost</th><th>Why it's useful</th></tr></thead>
+<tbody>
+<tr><td><a href="https://www.youtube.com/watch?v=spUNpyF58BY">3Blue1Brown: But what is the Fourier Transform?</a></td><td>Video</td><td>Free</td><td>The most intuitive visual introduction to what an FFT measures.</td></tr>
+<tr><td><a href="https://www.dspguide.com/">The Scientist and Engineer's Guide to DSP (S. W. Smith)</a></td><td>Book (online)</td><td>Free</td><td>Readable chapters on the DFT/FFT, windows and filters, with little math.</td></tr>
+<tr><td><a href="https://ccrma.stanford.edu/~jos/mdft/">Mathematics of the DFT (J. O. Smith, CCRMA)</a></td><td>Book (online)</td><td>Free</td><td>The math behind bins, spectra and phase, written for audio.</td></tr>
+<tr><td><a href="https://ccrma.stanford.edu/~jos/sasp/">Spectral Audio Signal Processing (J. O. Smith)</a></td><td>Book (online)</td><td>Free</td><td>Windows, overlap, STFT and spectrum analysis in depth.</td></tr>
+<tr><td><a href="https://en.wikipedia.org/wiki/Window_function">Window function (Wikipedia)</a></td><td>Article</td><td>Free</td><td>Compares Hann with other windows: main-lobe width vs side-lobe level.</td></tr>
+<tr><td><a href="https://en.wikipedia.org/wiki/Hann_function">Hann function (Wikipedia)</a></td><td>Article</td><td>Free</td><td>The exact window Spektra uses.</td></tr>
+<tr><td><a href="https://en.wikipedia.org/wiki/Spectral_leakage">Spectral leakage (Wikipedia)</a></td><td>Article</td><td>Free</td><td>Why windows are needed at all.</td></tr>
+<tr><td><a href="https://en.wikipedia.org/wiki/Short-time_Fourier_transform">Short-time Fourier transform (Wikipedia)</a></td><td>Article</td><td>Free</td><td>Time/frequency trade-off and overlap, formally.</td></tr>
+<tr><td><a href="https://en.wikipedia.org/wiki/Pink_noise">Pink noise (Wikipedia)</a></td><td>Article</td><td>Free</td><td>Why −3 dB/oct is the reference for "flat" in octaves.</td></tr>
+<tr><td><a href="https://www.voxengo.com/product/span/">Voxengo SPAN</a></td><td>Tool</td><td>Free (Plus paid)</td><td>The analyzer Spektra is inspired by; useful as a second opinion on any DAW.</td></tr>
+<tr><td><a href="https://www.voxengo.com/files/userguides/VoxengoSPAN_en.pdf">Voxengo SPAN user guide (PDF)</a></td><td>Docs</td><td>Free</td><td>Explains block size, averaging, smoothing and slope settings in a pro analyzer.</td></tr>
+<tr><td><a href="https://www.voxengo.com/qna/spectrum-analysis-28/">Voxengo Q&amp;A: Spectrum analysis</a></td><td>Forum</td><td>Free</td><td>Voxengo's answer on 4.5 vs 3 dB/oct slope and pink noise.</td></tr>
+<tr><td><a href="https://www.itu.int/rec/R-REC-BS.1770">ITU-R BS.1770</a></td><td>Standard</td><td>Free</td><td>The loudness (LUFS) and true-peak measurement standard.</td></tr>
+<tr><td><a href="https://tech.ebu.ch/publications/r128">EBU R 128</a></td><td>Standard</td><td>Free</td><td>Loudness normalisation (−23 LUFS broadcast), loudness range, max true peak.</td></tr>
+<tr><td><a href="https://en.wikipedia.org/wiki/LUFS">LUFS (Wikipedia)</a></td><td>Article</td><td>Free</td><td>Short plain-language summary of loudness units.</td></tr>
+<tr><td><a href="https://docs.cycling74.com/reference/pfft~">pfft~ reference</a></td><td>Docs</td><td>Free</td><td>Max's built-in overlapped FFT framework, if you want to do spectral processing in MSP.</td></tr>
+</tbody></table></div>
+
+<h3>8.3 Mixing, ducking and Live's devices</h3>
+<div class="tablewrap"><table class="res">
+<thead><tr><th>Resource</th><th>Type</th><th>Cost</th><th>Why it's useful</th></tr></thead>
+<tbody>
+<tr><td><a href="https://www.ableton.com/en/live-manual/12/live-audio-effect-reference/">Live 12 Audio Effect Reference</a></td><td>Docs</td><td>Free</td><td>Every parameter of Compressor, Glue, Utility, EQ Eight, Echo, Hybrid Reverb, Roar…</td></tr>
+<tr><td><a href="https://www.ableton.com/en/live-manual/12/mixing/">Live 12 manual: Mixing</a></td><td>Docs</td><td>Free</td><td>Sends/returns, group tracks, track delay, the mixer.</td></tr>
+<tr><td><a href="https://www.ableton.com/en/live-manual/12/routing-and-i-o/">Live 12 manual: Routing and I/O</a></td><td>Docs</td><td>Free</td><td>How sidechain sources, resampling and ghost tracks are routed.</td></tr>
+<tr><td><a href="https://www.ableton.com/en/live-manual/12/instrument-drum-and-effect-racks/">Live 12 manual: Racks</a></td><td>Docs</td><td>Free</td><td>Parallel chains and macros for multiband and parallel processing.</td></tr>
+<tr><td><a href="https://www.ableton.com/en/blog/sidechain-compression-part-2-common-and-uncommon-uses/">Ableton: Sidechain Compression Part 2</a></td><td>Article</td><td>Free</td><td>Ducking, gating and Envelope Follower tricks with Live's own devices.</td></tr>
+<tr><td><a href="https://erikammann.com/articles/sidechain-compression-dynamic-ducking-groove-clarity-mixing">Erik Ammann: Sidechain compression guide</a></td><td>Article</td><td>Free</td><td>Attack/release reasoning and the "75–90% recovered before the next kick" target.</td></tr>
+<tr><td><a href="https://www.cambridge-mt.com/ms3/">Mixing Secrets for the Small Studio (Mike Senior), companion site</a></td><td>Book + site</td><td>Paid book, free site</td><td>The most practical mixing book for home studios; free audio examples. <small>(verified via search)</small></td></tr>
+<tr><td><a href="https://www.cambridge-mt.com/ms3/mtk/">'Mixing Secrets' Free Multitrack Library</a></td><td>Practice</td><td>Free</td><td>500+ multitracks to practise mixing. <small>(verified via search)</small></td></tr>
+<tr><td><a href="https://www.youtube.com/@DanWorrall">Dan Worrall</a></td><td>Video</td><td>Free</td><td>Clear, myth-free videos on compression, EQ, phase and saturation.</td></tr>
+<tr><td><a href="https://www.fabfilter.com/learn">FabFilter Learn</a></td><td>Article/video</td><td>Free</td><td>Well-illustrated lessons on EQ, compression, limiting and more.</td></tr>
+<tr><td><a href="https://www.izotope.com/en/learn/what-is-frequency-masking.html">iZotope: What is frequency masking?</a></td><td>Article</td><td>Free</td><td>Masking explained with practical fixes.</td></tr>
+<tr><td><a href="https://www.izotope.com/en/learn.html">iZotope Learn</a></td><td>Article</td><td>Free</td><td>Large library of mixing and mastering tutorials.</td></tr>
+<tr><td><a href="https://www.soundonsound.com/">Sound On Sound</a></td><td>Magazine</td><td>Mixed</td><td>Decades of technique articles and Mix Rescue columns.</td></tr>
+<tr><td><a href="https://www.kvraudio.com/forum/">KVR Audio Forum</a></td><td>Forum</td><td>Free</td><td>Plug-in and DSP discussions, including production subforums.</td></tr>
+<tr><td><a href="https://www.reddit.com/r/ableton/">r/ableton</a></td><td>Forum</td><td>Free</td><td>Quick answers to Live workflow questions.</td></tr>
+</tbody></table></div>
+
+<h3>8.4 Arrangement</h3>
+<div class="tablewrap"><table class="res">
+<thead><tr><th>Resource</th><th>Type</th><th>Cost</th><th>Why it's useful</th></tr></thead>
+<tbody>
+<tr><td><a href="https://learningmusic.ableton.com/">Ableton Learning Music</a></td><td>Course (interactive)</td><td>Free</td><td>Beats, basslines, chords and song structure in the browser.</td></tr>
+<tr><td><a href="https://makingmusic.ableton.com/">Making Music: 74 Creative Strategies (Dennis DeSantis)</a></td><td>Book</td><td>Mixed</td><td>Ableton's book on finishing tracks, arrangement and getting unstuck.</td></tr>
+<tr><td><a href="https://www.ableton.com/en/live-manual/12/arrangement-view/">Live 12 manual: Arrangement View</a></td><td>Docs</td><td>Free</td><td>Locators, sections, editing the timeline.</td></tr>
+<tr><td><a href="https://www.ableton.com/en/live-manual/12/automation-and-editing-envelopes/">Live 12 manual: Automation</a></td><td>Docs</td><td>Free</td><td>Drawing and editing automation for sweeps, risers and pump depth.</td></tr>
+<tr><td><a href="https://www.myloops.net/arranging-a-psytrance-track-from-start-to-finish">Myloops: Arranging a psytrance track, bar by bar</a></td><td>Article</td><td>Free</td><td>Concrete bar-by-bar psy blueprint to compare with section 6.2.</td></tr>
+<tr><td><a href="https://www.attackmagazine.com/technique/">Attack Magazine: Technique</a></td><td>Article</td><td>Free</td><td>Electronic-music-specific production and arrangement articles.</td></tr>
+</tbody></table></div>
+
+<h3>8.5 Psytrance</h3>
+<div class="tablewrap"><table class="res">
+<thead><tr><th>Resource</th><th>Type</th><th>Cost</th><th>Why it's useful</th></tr></thead>
+<tbody>
+<tr><td><a href="https://en.wikipedia.org/wiki/Psychedelic_trance">Psychedelic trance (Wikipedia)</a></td><td>Article</td><td>Free</td><td>History and subgenres (full-on, progressive, dark, forest) with tempo ranges.</td></tr>
+<tr><td><a href="https://www.myloops.net/how-to-make-a-psytrance-rolling-bassline">Myloops: Psytrance rolling bassline</a></td><td>Article</td><td>Free</td><td>K-B-B-B pattern, envelopes, light sidechain, notching the kick fundamental.</td></tr>
+<tr><td><a href="https://wtfplugins.com/en/learn/how-to-make-psytrance-bass/">WTF Plugins: How to make a psytrance bass</a></td><td>Article</td><td>Free</td><td>Second explanation of the rolling bass and kick/bass turn-taking.</td></tr>
+<tr><td><a href="https://www.myloops.net/sidechain-compression-techniques-for-trance">Myloops: Sidechain for trance</a></td><td>Article</td><td>Free</td><td>Nine ducking techniques including ducked returns and automated pump depth.</td></tr>
+<tr><td><a href="https://www.youtube.com/playlist?list=PLgu4YP1a2pHLqMt5Lc1x-6IjbTLqEYrnw">Psytrance Kick and Bass Tutorials (Ableton) playlist</a></td><td>Video</td><td>Free</td><td>Kick tuning, phase alignment, bass sampler and rolling-bass videos in Ableton.</td></tr>
+<tr><td><a href="https://www.youtube.com/@EClipChannel">E-Clip Music</a></td><td>Video</td><td>Free (course paid)</td><td>Channel of an established psytrance artist with kick/bass and arrangement lessons.</td></tr>
+<tr><td><a href="https://adaptmusicacademy.com/course/online-psytrance-music-production-course/">ADAPT Music Academy: Psytrance course</a></td><td>Course</td><td>Paid</td><td>Structured course covering full-on, progressive, dark and forest.</td></tr>
+<tr><td><a href="https://www.reddit.com/r/psytrance/">r/psytrance</a></td><td>Forum</td><td>Free</td><td>Scene news, track IDs, feedback threads.</td></tr>
+</tbody></table></div>
+
+<h3>8.6 Dark psy, forest and hi-tech</h3>
+<div class="tablewrap"><table class="res">
+<thead><tr><th>Resource</th><th>Type</th><th>Cost</th><th>Why it's useful</th></tr></thead>
+<tbody>
+<tr><td><a href="https://www.youtube.com/playlist?list=PL1ubryuAxNic0Lllnw898ojDkbtQ1EBfc">Music Production Tutorials (Forest Psytrance) playlist</a></td><td>Video</td><td>Free</td><td>Forest and darkpsy sound design in Ableton (Sampler, textures, dark basses).</td></tr>
+<tr><td><a href="https://www.youtube.com/playlist?list=PLPtcm2zLlm3pvVJIKBRr3iYR-cSrbU2pg">Hitech Psytrance Tutorials with Alien Chaos</a></td><td>Video</td><td>Free</td><td>Hi-tech arrangement, racks, kick and bass, mostly in Ableton.</td></tr>
+<tr><td><a href="https://www.youtube.com/@AlienNoiseAcademy">Alien Noise Academy</a></td><td>Video</td><td>Free</td><td>Hi-tech and darkpsy producers sharing full workflows.</td></tr>
+</tbody></table></div>
+
+<h3>8.7 Tekno and techno</h3>
+<div class="tablewrap"><table class="res">
+<thead><tr><th>Resource</th><th>Type</th><th>Cost</th><th>Why it's useful</th></tr></thead>
+<tbody>
+<tr><td><a href="https://en.wikipedia.org/wiki/Free_tekno">Free tekno (Wikipedia)</a></td><td>Article</td><td>Free</td><td>Origins, sound and tempo (150–185 BPM) of free-party tekno.</td></tr>
+<tr><td><a href="https://en.wikipedia.org/wiki/Spiral_Tribe">Spiral Tribe (Wikipedia)</a></td><td>Article</td><td>Free</td><td>The sound system most associated with the scene.</td></tr>
+<tr><td><a href="https://en.wikipedia.org/wiki/Teknival">Teknival (Wikipedia)</a></td><td>Article</td><td>Free</td><td>The free-party festival culture tekno is made for.</td></tr>
+<tr><td><a href="https://en.wikipedia.org/wiki/Techno">Techno (Wikipedia)</a></td><td>Article</td><td>Free</td><td>Techno history and characteristics, for the tekno/techno distinction.</td></tr>
+<tr><td><a href="https://sample.agency/blogs/news/how-to-make-a-rumble-kick">Sample Agency: How to make a rumble kick</a></td><td>Article</td><td>Free</td><td>Full rumble chain: reverb, distortion, filtering, sidechain.</td></tr>
+<tr><td><a href="https://www.myloops.net/creating-techno-kick-rumbles">Myloops: Techno kick rumbles</a></td><td>Article</td><td>Free</td><td>A second rumble signal chain with mixing notes.</td></tr>
+<tr><td><a href="https://www.seedj.com/learn/how-to-produce-techno">Seedj: How to produce techno</a></td><td>Article</td><td>Free</td><td>Step-by-step techno workflow: kick, rumble, loops, arrangement by tension and release.</td></tr>
+</tbody></table></div>
+
+<h3>8.8 Sound design</h3>
+<div class="tablewrap"><table class="res">
+<thead><tr><th>Resource</th><th>Type</th><th>Cost</th><th>Why it's useful</th></tr></thead>
+<tbody>
+<tr><td><a href="https://learningsynths.ableton.com/">Ableton Learning Synths</a></td><td>Course (interactive)</td><td>Free</td><td>Oscillators, filters, envelopes and LFOs, hands-on in the browser.</td></tr>
+<tr><td><a href="https://www.soundonsound.com/series/synth-secrets-sound-sound">Synth Secrets (Sound On Sound)</a></td><td>Article series</td><td>Free</td><td>Gordon Reid's classic series on how synthesis really works, incl. drum synthesis.</td></tr>
+<tr><td><a href="https://www.syntorial.com/">Syntorial</a></td><td>Course (software)</td><td>Paid (free demo)</td><td>Ear-training for synth programming: recreate sounds by ear.</td></tr>
+<tr><td><a href="https://vital.audio/">Vital</a></td><td>Tool</td><td>Free (paid tiers)</td><td>Wavetable synth widely used for psy basses and leads.</td></tr>
+<tr><td><a href="https://xferrecords.com/products/serum-2">Serum 2 (Xfer Records)</a></td><td>Tool</td><td>Paid</td><td>The wavetable synth many psy tutorials use.</td></tr>
+<tr><td><a href="https://www.youtube.com/@SadowickProduction">SadowickProduction</a></td><td>Video</td><td>Free</td><td>Ableton-focused sound design and device tutorials.</td></tr>
+<tr><td><a href="https://www.youtube.com/@mrbillstunes">Mr. Bill</a></td><td>Video</td><td>Mixed</td><td>Detailed Ableton sound design and workflow.</td></tr>
+<tr><td><a href="https://www.youtube.com/@Ableton">Ableton on YouTube</a></td><td>Video</td><td>Free</td><td>Official device tutorials and artist sessions, including Live 12 devices.</td></tr>
+<tr><td><a href="https://www.youtube.com/@ADSR">ADSR on YouTube</a></td><td>Video</td><td>Free</td><td>Short tutorials across genres and plug-ins.</td></tr>
+</tbody></table></div>
+
+<h3>8.9 Samples, presets, courses and practice material</h3>
+<div class="tablewrap"><table class="res">
+<thead><tr><th>Resource</th><th>Type</th><th>Cost</th><th>Why it's useful</th></tr></thead>
+<tbody>
+<tr><td><a href="https://www.ableton.com/en/packs/">Ableton Packs</a></td><td>Samples/devices</td><td>Mixed</td><td>Official instruments, kits and devices; many are free or included with Suite.</td></tr>
+<tr><td><a href="https://freesound.org/">Freesound</a></td><td>Samples</td><td>Free</td><td>Field recordings and textures for forest/dark atmospheres (check each licence).</td></tr>
+<tr><td><a href="https://splice.com/">Splice</a></td><td>Samples/presets</td><td>Paid</td><td>Large subscription library including psytrance and techno packs.</td></tr>
+<tr><td><a href="https://www.loopmasters.com/">Loopmasters</a></td><td>Samples</td><td>Paid</td><td>Genre sample packs, including psy and techno labels.</td></tr>
+<tr><td><a href="https://www.producertech.com/">Producertech</a></td><td>Course</td><td>Paid</td><td>Structured production courses, several Ableton-based.</td></tr>
+<tr><td><a href="https://www.sonicacademy.com/">Sonic Academy</a></td><td>Course</td><td>Paid</td><td>Subscription library of electronic-music production courses.</td></tr>
+</tbody></table></div>
+<p class="dim" id="res-count"></p>
+</section>
+
+<!-- ============================================================ 9 -->
+<section id="practice">
+<h2>9. Practice plan</h2>
+<p>Ten sessions of 1–2 hours. Each one ends with something you can hear and a Spektra check. Save a new version of the Set after each session so you can compare.</p>
+<ol class="steps">
+  <li><strong>Calibrate your eyes.</strong> On an empty audio track: Operator (sine) at 1 kHz → Spektra reads ~1.00 kHz / B5 +21c, ~0 dB at full scale. Then pink-ish noise: set Slope to 3 and see it flatten. Try every FFT size on the noise and note the floor dropping ~3 dB per doubling. Do the Live checklist checks: mono source → S silent, correlation +1.00; Utility phase-invert R → correlation −1.</li>
+  <li><strong>Make a tuned kick.</strong> At 145 BPM, design or pick a kick, render it, and tune its tail to F1 (43.65 Hz) or your chosen root. Verify with FFT 16384 + Slope 0 + the 2nd-harmonic trick + Tuner. Keep it about an 8th note long.</li>
+  <li><strong>16-bar K-B-B-B loop.</strong> Bass on 16ths 2–4 of every beat, same root, zero-sustain envelope, oscillator phase retrigger. Spektra on a kick+bass group, Channel M: check the sub doesn't drop when both play. Zoom into the resampled waveform: the kick tail must end before the first bass 16th.</li>
+  <li><strong>Separate them.</strong> Add (a) a 2–4 dB sidechain Compressor from the kick, (b) a narrow EQ Eight notch at the kick fundamental on the bass. Freeze before each move, compare after. Put Utility Bass Mono on both; Channel S below 120 Hz should be empty.</li>
+  <li><strong>Swap to volume shaping.</strong> Replace the compressor with Shaper → Utility Gain synced to 1/4. Compare the feel. Then try the multiband version (sub chain only).</li>
+  <li><strong>Build the groups.</strong> Lay out KICK / BASS / HIGHS / MUSIC / ATMOS / FX / VOX groups and returns A–C from <a href="#layout">6.1</a> and <a href="#fx-recipes">6.5</a>. Add hats, a clap, a ride, a pad, an acid line. Check every return with Channel S and Range −120.</li>
+  <li><strong>Glue and colour.</strong> Glue Compressor on HIGHS (1–3 dB GR), Drum Buss on percussion, Saturator/Roar on the bass top layer. Watch crest factor on the meters and harmonics on a Smooth-Off Spektra.</li>
+  <li><strong>Arrange.</strong> Turn the loop into the full-on template (272 bars). Mark sections with locators. Add one element every 8 bars in the build and a fill on every 16th bar.</li>
+  <li><strong>Transitions.</strong> Riser + snare roll + filter opening into the drop, impact on the downbeat, a 1/16 of silence before it, pump depth automated down in the breakdown and back 2 bars before the drop. Check with Avg Fast on the master.</li>
+  <li><strong>Reference and genre switch.</strong> Import a reference track you love, match loudness by ear, Freeze its Infinite curve on the master, and compare your drop. Then re-make the loop at 155 BPM (dark psy) and 175 BPM (tekno) and notice what has to get shorter.</li>
+</ol>
+<p>Bonus Max for Live track: do the <a href="#m4l-exercises">exercises in 4.3</a> alongside sessions 1–4, then the Building Max Devices pack lessons.</p>
+</section>
+
+<!-- ============================================================ glossary -->
+<section id="glossary">
+<h2>Glossary</h2>
+<dl class="gloss">
+  <dt>Bin</dt><dd>One frequency point of an FFT, spaced sample rate ÷ N apart.</dd>
+  <dt>Correlation (stereo)</dt><dd>How similar L and R are, from −1 (opposite) through 0 (unrelated) to +1 (identical/mono).</dd>
+  <dt>Crest factor</dt><dd>Peak level minus RMS level in dB; how "spiky" a signal is.</dd>
+  <dt>dBFS</dt><dd>Decibels relative to digital full scale; 0 dBFS is the largest possible sample value.</dd>
+  <dt>Ducking</dt><dd>Turning one sound down while another plays, by sidechain compression or a drawn volume curve.</dd>
+  <dt>FFT</dt><dd>Fast Fourier Transform: an efficient algorithm to compute a spectrum from a block of N samples.</dd>
+  <dt>Freeze (Spektra)</dt><dd>A stored, dashed snapshot of the curve for before/after comparison.</dd>
+  <dt>Freeze (Max for Live)</dt><dd>Bundling a device's dependencies into one .amxd file.</dd>
+  <dt>Fundamental</dt><dd>The lowest frequency of a pitched sound; it sets the note.</dd>
+  <dt>Ghost trigger</dt><dd>A silent track playing the kick pattern, used only as a sidechain source.</dd>
+  <dt>Hann window</dt><dd>A raised-cosine fade applied to each FFT block to reduce leakage.</dd>
+  <dt>K-B-B-B</dt><dd>Kick on the first 16th of each beat, bass on the other three: the psytrance rolling bass.</dd>
+  <dt>Leakage</dt><dd>Energy smeared into neighbouring bins because a block doesn't contain whole cycles.</dd>
+  <dt>LUFS</dt><dd>Loudness Units relative to Full Scale (ITU-R BS.1770): perceived loudness over time.</dd>
+  <dt>Masking</dt><dd>A louder sound hiding a quieter one in the same frequency range.</dd>
+  <dt>Mid / Side</dt><dd>Mid = (L+R)/2 (the mono part), Side = (L−R)/2 (the stereo difference).</dd>
+  <dt>Overlap</dt><dd>How much consecutive FFT windows share samples.</dd>
+  <dt>Peak hold</dt><dd>A line that remembers recent maxima and falls slowly (10 dB/s in Spektra's spectrum).</dd>
+  <dt>Pumping</dt><dd>Audible rhythmic level movement from ducking, used as a groove effect.</dd>
+  <dt>Return track</dt><dd>A track fed by sends from other tracks, normally hosting shared reverb/delay.</dd>
+  <dt>RMS</dt><dd>Root mean square level: average power, closer to loudness than peak.</dd>
+  <dt>Rumble</dt><dd>Techno low-end layer made from a reverberated, distorted, filtered and ducked kick.</dd>
+  <dt>Sidechain</dt><dd>Feeding a processor's detector from a different signal than the one it processes.</dd>
+  <dt>Slope (display tilt)</dt><dd>dB per octave added to the display around a pivot (1 kHz in Spektra) to make typical music look flat.</dd>
+  <dt>Smoothing (fractional-octave)</dt><dd>Averaging the spectrum over a fixed musical bandwidth (e.g. 1/6 octave).</dd>
+  <dt>True peak</dt><dd>The peak of the reconstructed analogue waveform, which can exceed the sample peak.</dd>
+  <dt><code>---</code> prefix</dt><dd>Max for Live replaces it with a per-device number, making names local to one device instance.</dd>
+</dl>
+</section>
+
+<footer style="margin-top:4em;padding-top:1.2em;border-top:1px solid var(--line)" class="dim">
+  <p>Written from the Spektra 0.9.1 sources (<code>README.md</code>, <code>src/spektra/spektra.js</code>, <code>counter.genexpr</code>, <code>tools/build-device.mjs</code>) and <code>docs/groups-proposal.md</code> on 27 Dec 2026, and updated for Spektra 1.0.5, 1.1.1 and then 1.2.3 (Groups, Pump) on 30–31 Dec 2026 from <code>group-core.js</code>, <code>group-ui.js</code>, <code>group-store.js</code>, <code>pump-ui.js</code> and the changelog. Device names checked against the Live 12 Reference Manual; links checked the same day. Genre numbers are conventions, not rules.</p>
+  <p><a href="#how-to-use">Back to top ↑</a></p>
+</footer>
+</main>
+</div>
+
+<script>
+(function () {
+  "use strict";
+  // Tempo calculator
+  var bpm = document.getElementById("bpm");
+  function fmtMs(ms) { return ms.toFixed(1) + " ms"; }
+  function upd() {
+    var b = parseFloat(bpm.value);
+    if (!(b >= 20 && b <= 400)) return;
+    var q = 60000 / b;
+    document.getElementById("o16").textContent = fmtMs(q / 4);
+    document.getElementById("o8").textContent = fmtMs(q / 2);
+    document.getElementById("o316").textContent = fmtMs(q * 0.75);
+    document.getElementById("o4").textContent = fmtMs(q);
+    document.getElementById("obar").textContent = (q * 4 / 1000).toFixed(3) + " s";
+    document.getElementById("o32").textContent = (q * 128 / 1000).toFixed(2) + " s";
+  }
+  if (bpm) { bpm.addEventListener("input", upd); upd(); }
+
+  // Resource count
+  var n = document.querySelectorAll("table.res tbody tr").length;
+  var rc = document.getElementById("res-count");
+  if (rc) rc.textContent = n + " verified resources in this library (plus the object reference links in section 4).";
+
+  // Highlight the current section in the table of contents
+  var links = Array.prototype.slice.call(document.querySelectorAll("nav.toc a[href^='#']"));
+  var map = {};
+  links.forEach(function (a) { map[a.getAttribute("href").slice(1)] = a; });
+  var targets = Object.keys(map).map(function (id) { return document.getElementById(id); }).filter(Boolean);
+  if ("IntersectionObserver" in window && targets.length) {
+    var current = null;
+    var io = new IntersectionObserver(function (entries) {
+      entries.forEach(function (e) {
+        if (e.isIntersecting) {
+          if (current) current.classList.remove("active");
+          current = map[e.target.id];
+          if (current) {
+            current.classList.add("active");
+            if (current.scrollIntoView && window.innerWidth > 1000) {
+              var nav = current.closest("nav");
+              var r = current.getBoundingClientRect(), nr = nav.getBoundingClientRect();
+              if (r.top < nr.top || r.bottom > nr.bottom) nav.scrollTop += r.top - nr.top - nr.height / 2;
+            }
+          }
+        }
+      });
+    }, { rootMargin: "0px 0px -75% 0px", threshold: 0 });
+    targets.forEach(function (t) { io.observe(t); });
+  }
+})();
+</script>
+</body>
+</html>

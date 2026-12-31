@@ -1,0 +1,229 @@
+# Spektra reference
+
+For Spektra 1.2.3 and Spektra Pump 1.2.3. Longer explanations with pictures are in the [guide](https://rawdatalabs.github.io/spektra/guide/).
+
+> These devices were mostly checked offline, and most of it isn't confirmed in Ableton Live yet. One problem is confirmed there: [the small view flickers](#known-issues-in-123).
+
+- [Install](#install)
+- [Controls](#controls)
+- [Groups](#groups)
+- [Spektra Pump](#spektra-pump)
+- [How it works](#how-it-works)
+- [Known issues in 1.2.3](#known-issues-in-123)
+- [Known limitations](#known-limitations)
+
+## Install
+
+1. Copy **all five** files from `devices/` (or the release zip) into one folder in your User Library:
+
+   ```
+   ~/Music/Ableton/User Library/Presets/Audio Effects/Max Audio Effect/Spektra/
+       Spektra.amxd
+       Spektra Pump.amxd
+       spektra.js
+       spektra-groups.js
+       spektra-pump.js
+   ```
+
+   All JavaScript and `gen~` code is embedded in the `.amxd` files. The `.js` files are fallbacks that Max loads from the device's folder if an embedded copy isn't used.
+2. In Live's browser go to **User Library → Presets → Audio Effects → Max Audio Effect → Spektra**. Drag **Spektra** onto each track you want to analyse; it works on any track, return or the master. Put it **last** on the track.
+3. **Groups:** put a Spektra on **each** track you want to compare and set the same **Group** (A by default) on all of them. Press Play, then press **⤢ Group** on any of them to open the Group window. See [Groups quick start](#quick-start).
+4. **Pump:** drag **Spektra Pump** onto the track to duck, and set its Group to match the Spektra on the track to follow. Choose **Follow**, then click *follows …* in its display to pick that track. See [Pump + Groups quick start](#pump--groups-quick-start).
+5. Optional, recommended before sharing: make each device a single file by freezing it (see below).
+
+### Edit, freeze, save in Max
+
+- Click the device's **Edit** button (the Max icon in its title bar) to open it in the Max editor.
+- Press **Freeze** (snowflake icon in the patcher's bottom toolbar), then **File → Save** (⌘S). Close the editor; Live reloads the device.
+- The patch is generated from source (see [development](development.md)). Edits made in the Max editor don't flow back into `tools/build-device.mjs`.
+
+## Controls
+
+| Control | Values | Default | What it does |
+|---|---|---|---|
+| **Channel** (St / L / R / M / S) | Stereo, Left, Right, Mid, Side | St | St averages the L and R power spectra; M = (L+R)/2; S = (L−R)/2 |
+| **FFT** | 2048, 4096, 8192, 16384 | 4096 | Hann-windowed FFT size: bigger means finer low-end resolution but a slower response |
+| **Avg** | Fast (80 ms), 300 ms, Slow (1 s), Infinite | 300 ms | Power averaging per bin. Infinite is a running mean; click the display to restart it |
+| **Smooth** | Off, 1/12, 1/6, 1/3 oct | 1/6 oct | Visual fractional-octave smoothing |
+| **Slope** | 0 – 6 dB/oct | 4.5 | Tilts the display around 1 kHz (display only) |
+| **Range** | −120 … −30 dB | −90 dB | Bottom of the dB scale (top is +6 dB) |
+| **Freeze** | toggle | off | Keeps a dashed snapshot of the current curve to compare against |
+| **Reset Pk** | button | | Resets peak hold, clip LEDs and Infinite averaging |
+| **⤢ Big View** | button | | Opens the large, resizable floating window (same renderer) |
+
+**Display:** hover for frequency, level and note name with cents (e.g. `A2 +12c`). Click to reset peak hold. The peak-hold curve decays at 10 dB/s.
+**Meter strip:** sample peak (line, with a 1.5 s hold tick and clip LED) and RMS (bar, 300 ms) for L and R, plus stereo correlation from −1 to +1 (500 ms).
+**Colours:** the background follows Live's theme (`live_lcd_bg`). The accent follows the theme's brightness: dark themes use Ice, mid themes Amber, light themes Indigo. Native controls follow the theme automatically.
+
+All settings are `live.*` parameters stored with the Set (visibility *Stored Only*). Freeze, Reset and Big View are *Hidden*.
+
+## Groups
+
+### Quick start
+
+Groups **A–D are Spektra's own labels, not Live's group tracks.** Each Spektra can only hear the track it sits on, so every track you want in the comparison needs its own Spektra.
+
+1. Put a **Spektra** on each track you want to compare: for example *Kick*, *Bass* and *Lead*. Put it last on each track.
+2. Set the same **Group** on all of them, for example **D**.
+3. Press **Play** in Live. Each track joins the analysis after one beat, and the picture fills in over a few bars.
+4. Press **⤢ Group** on any of those Spektras to open the Group window. Or set **View** to **Grp** to see this track's summary in the device strip.
+
+**Live group tracks:** a Spektra on a Live group track (the *bus*) hears only the summed bus. It joins the Spektra group as **one** member called after the group track. That's useful for comparing *Drums bus* against *Bass bus*, but it doesn't pull in the tracks inside the Live group. To compare the kick and the bass inside a Live group, put a Spektra on each of those tracks.
+
+**Until anything is analysed**, the Group window and the **Grp** view list every Spektra in the group with what it is waiting for:
+
+| Status | Meaning | Fix |
+|---|---|---|
+| *no tracks yet* | No Spektra is set to this Group letter | Set the same Group on the other tracks' Spektras |
+| *waiting for Play* | The device is in the group, but the transport is stopped | Press Play |
+| *no audio (track or device off?)* | The device receives no samples | Check that the track, the device and the audio engine are on |
+| *listening… (needs one beat)* | Playing; the first beat isn't complete yet | Wait a moment |
+| *This device is not in a group* | This device's Group is – | Pick A–D |
+
+When you stop the transport, the last analysis stays on screen.
+
+| Control | What it does |
+|---|---|
+| **View** Spec / Grp | The device display shows this track's spectrum, or a compact group summary (this track vs the group's lead, plus verdicts). |
+| **Group** – / A–D | Joins a group. Every track in the same group can be compared with every other one. |
+| **Key** – / C…B | Song key for the pitch check (– = off). |
+| **⤢ Group** | Opens the Group window (floating, resizable). |
+
+In the **Group window**:
+- **LEAD / COMPARE:** click a name to step through the tracks (shift steps back). **⇄ swap** exchanges them. **BAND** sets the range: Sub < 120 Hz, Low < 250 Hz or Full. Click any **correlation matrix** cell to pick that pair. The selection is saved with the Set and shared by every device in the group.
+- **Groove Lens:** one beat, averaged over the last few beats. Lead and compare are overlaid; every other track gets its own lane. It shows the overlap when one hands over to the other (lead tail at −24 dB vs compare onset) and how far each track dips under the lead's hit.
+- **Clash** (tab **SPECTRA**): each track's spectrum while it sounds, plus the part where both sound at once, with an EQ-cut suggestion. In the Full band it stops just under the beat waveform's Nyquist (about 4.9 kHz at 145 BPM); the click is measured separately (*Attack / click* below).
+- **Clash › TIME-FREQ:** one beat of the lead and compare as a time–frequency picture (Low band, 25–250 Hz): the kick's sweep, its tail and the bass notes, with the measured pitch curves drawn on top. Constant-Q (4 cycles per band), so a low note is smeared over ~90 ms and a few semitones: read notes from the PITCH tab. It is computed only while the tab is shown.
+- **Time in the PITCH, TIME-FREQ and WAVE views** counts from the lead's hit: *0 ms = Kick hit*, then every 16th (the Groove Lens counts from the beat).
+- **Waveforms › PITCH:** each track's pitch over time from its onset, one reading per cycle. The **tail note** is the last stretch of at least 2 cycles within ±8 c; the card also gives the sweep's start and when it comes within 20 c of the tail: for the lead as a time on the axis, for the compare as its onset on the axis and the time after that onset. Tuning and phase use these tail notes. A kick that never settles reads *still falling*, with no note and no phase advice. Uses the Low band (the Sub band cuts the start of a sweep); in the Full band the old single-window pitch is used.
+- **Waveforms** (tab **WAVE**): coherent one-beat waveforms. **wave r** (cross-correlation with lag) finds layers that are delayed or polarity-flipped. Polarity and delay advice (and a verdict colour, here, in the header's WAVE pill and in What to fix) appear only when |wave r| ≥ 0.5, i.e. the two tracks are layers of one sound; below that the card says *not a layer of the same sound* (1.2.1). Phase at the handover suggests *flip polarity of Bass*, *delay Bass x ms* or *move Bass x ms earlier*: the shortest shift on the compare track. There's no advice when the notes are apart, change, or vary from beat to beat. An octave apart, the phase is compared at the shared frequency (the lower track's 2nd harmonic), if it has the energy. The Pair card also shows what the suggested move does at the 2nd harmonics, and checks every transition in the beat (bass note to bass note, last bass note into the next kick).
+- **What to fix** (first tab of the right-hand card, 1.2.0): problems worst first. Its first line says what was checked: overlap, tuning, phase, layers and clash for the **selected pair** only, listing only the checks that could be judged now and naming the others with the reason (*not judged: tuning, phase, layers (Bass varies beat to beat)*, *Bass is silent*); the mono sub for every track that is playing and has a sub. The green *Nothing to fix* appears only when every check for the pair was judged; otherwise it says *Nothing found in what was checked* (chip PARTIAL). Other pairs are in the correlation matrix, and pairs over the clash limit there are named in one line (*Also loud together in the same range*), without a fix. Each row has the measured value, the target, and one fix with a stock Live device and a setting; hover a row for the full fix and a note. The problems and their fixes follow *site/guide/kick-bass.html* section 9:
+  - **Overlap** (kick tail under the bass, > 5 ms): shorten the kick's decay, or Spektra Pump on the bass (Follow → Kick, Psy roll). The note says whether the overlap also costs peak: a shorter tail gives headroom back only when the bass level or the tail length makes them add up.
+  - **Tuning** (> 15 c apart): retune the kick (DS Kick Pitch in Hz) or transpose the bass.
+  - **Handover phase** (> 60°): Utility Phase Ø L + Ø R on the bass, or Track Delay ± x ms.
+  - **Layers** (layers of one sound, |wave r| ≥ 0.5): flip with Utility, align with Track Delay or Align Delay.
+  - **Clash** (two tracks loud together in the same range; not listed next to an overlap of the same pair): EQ Eight cut on the compare at the lead's fundamental, Q 4.5.
+  - **Sub not mono** (S/M > −20 dB): Utility Bass Mono at 120 Hz.
+
+  Nothing is listed when a reading isn't reliable: a silent track, a waveform that varies from beat to beat (no tuning, phase or layer advice), or advice that is withheld. **Capture before** stores the current readings; each row then shows its before value. A captured problem that is no longer listed shows **✓ fixed** only if the same check, for the same pair or track, was judged now and is within target. Otherwise it stays in grey as *not checked now* with the reason (*select Kick → Bass*, *Bass is silent*, *Bass varies beat to beat*). A capture belongs to its band (*BEFORE (Sub)*): in another band the pair checks show no before value and no *✓ fixed* (*not checked now (switch to Sub)*); the mono sub and headroom don't depend on the band and keep their comparison. When tuning isn't judged, the header's TUNE pill reads *TUNE n/a* and the Pair card and PITCH tab show it in the neutral colour, like the PHASE pill. Spektra never inserts devices.
+- **Headroom** (bottom of What to fix): a reading, never a problem (1.2.1). Spektra can't measure the master: it assumes faders at 0 dB and nothing after Spektra, while faders, later devices, sends and other tracks all change what the master gets. It shows:
+  - each track's own sample peak over the last 4 bars, measured before that track's fader (Spektra sits in the device chain);
+  - an **estimate** of these tracks' summed peak, from their beat-averaged mono waveforms. It misses content above ~4.9 kHz and anything that doesn't repeat, so the real peak is higher;
+  - *if every peak met*: the worst case, the track peaks added up.
+
+  It tells you to check the master's peak meter (−6 to −3 dBFS while mixing is a rule of thumb, not a standard). If the master reads higher, lower **every track by the same amount** (select them and move one fader, or the same Utility Gain on each): the sum falls by exactly that much and the balance stays. Turning down only the loudest track changes the balance and lowers the sum by less. With *Capture before*, the reading shows its before value too.
+- **Grp strip** (1.2.0): the groove plus the single top problem, preferring one about this track, with its value, target and a short fix. When there is none, it says which checks were judged for the pair (*overlap, tuning OK*), names any that weren't with the reason, and shows *Nothing to fix* in green only when all of them were judged; otherwise *Nothing found, partly checked*.
+- **Pair card** (second tab), including **Attack / click** per track: attack = 10 → 90 % of the rise into the track's loudest hit (0.4 ms steps); click = 2–8 kHz energy in the first 10 ms of that hit vs the whole band there (*none* under −40 dB). Measured by each Spektra from full-rate audio. Then **mono below 120 Hz** for every track, and **sections** (last 32 bars per track, plus how much the compare track clears the lead each bar).
+
+## Spektra Pump
+
+| Control | What it does |
+|---|---|
+| **Pump On** | On/off. Off is a bit-exact bypass. |
+| **Grid / Follow** | Grid: the curve starts on the beat. Follow: the curve starts on the hit of the track you pick (click *follows …* in the display). |
+| **Preset** | Psy roll, Psy tight, Techno pump, Rumble swell, Hat breathe, Pad duck. Each sets the curve, Band and Depth. |
+| **Band** | Sub < 120 Hz or Low < 250 Hz through a Linkwitz-Riley crossover (the rest passes untouched), or Full band. |
+| **Depth / Mix** | Gain reduction at the bottom of the curve, and the amount of the duck. |
+| **Group** | Group to read tracks from: the same Group as the Spektra on the track to follow. |
+| **Fit to groove** | Holds through the hit, then releases so the level is ~85% back just before the next 16th. |
+| Display | Drag points; click to add (up to 8); shift-click to delete. Faint level shapes of the followed track and this track show behind the curve. The playhead and **GR** meter move while Live plays. |
+
+**Pump is not a sidechain compressor.** It never hears the followed track's audio. It plays a drawn gain curve locked to Live's beat (`plugphasor~`). In **Follow** mode it shifts that curve so it starts where the followed track's hit lands in the beat. That position comes from the **Spektra** on the followed track. So Follow needs three things: a Spektra on the followed track, the same Group on that Spektra and on Pump, and the transport playing.
+
+### Pump + Groups quick start
+
+Example: duck the bass's sub under the kick.
+
+1. Put a **Spektra** on the **Kick** track and set its **Group** to **A**.
+2. Put **Spektra Pump** on the **Bass** track and set its **Group** to **A** too. Optionally add a Spektra on the Bass track as well, in Group A, to see the bass's level shape behind the curve.
+3. On Pump choose **Follow** and a preset (e.g. **Psy roll**, Band **Sub**).
+4. Press **Play**. Click **follows — pick ▾** in Pump's display until it says **follows Kick**. Shift-click steps back. The list holds every Spektra in Group A, playing or not, except the one on this track.
+5. After about a beat, the Kick's level shape appears behind the curve and the curve's start (*hit*) snaps to the kick. Shape the release by dragging points, or press **Fit to groove**.
+
+Use **Grid** instead when the duck should simply start on every beat; it needs no Spektra and no Group.
+
+Until Follow has what it needs, the display says what is missing:
+
+| Message | Fix |
+|---|---|
+| *Group is –* | Set Pump's Group to the Group of the Spektra on the track to follow |
+| *No Spektra in Group A yet* | Add Spektra to the track to follow and set its Group to A |
+| *Click "follows — pick"* | Pick the track to follow |
+| *Kick: waiting for Play* | Press Play; Pump times the duck from Kick's analysis |
+| *Kick: no audio (track or device off?)* | Check that the Kick track and its Spektra are on |
+| *Kick is not in Group A* | That Spektra changed group or was removed: pick another track |
+| *Stopped: the curve runs only while Live plays* | The duck follows the beat, so it only moves while the transport runs |
+| *Add Spektra on this track to see its level here* | Optional: shows this track's level shape behind the curve |
+
+When you stop the transport, the last analysed shapes stay on screen.
+
+## How it works
+
+```mermaid
+flowchart LR
+  IN[plugin~] --> OUT[plugout~]
+  IN -- L/R --> POKE[poke~ ring L/R]
+  GEN[gen~ counter 0..65535] --> POKE
+  GEN --> META[poke~ meta: write index]
+  POKE --> RING[(buffer~ ---spektra_ring)]
+  META --> MB[(buffer~ ---spektra_meta)]
+  RING --> V8[v8ui spektra.js]
+  MB --> V8
+  PARAMS[live.* params] --> BUS[s/r ---spektra_cfg]
+  BUS --> V8
+  BUS --> BIG[v8ui in floating p Spektra]
+```
+
+- The audio thread only counts samples and writes L/R into a 65536-frame ring `buffer~`.
+- `spektra.js` (v8ui) runs entirely inside `paint()`, so it only works while the view is on screen. Each frame it:
+  - reads the newest N samples
+  - applies a Hann window and a radix-2 FFT (Stereo mode packs L and R into one complex FFT)
+  - averages power per bin, then integrates onto a 640-point log-frequency grid (fractional-octave smoothing)
+  - adds the slope, updates peak hold, and computes meters from the samples that arrived since the last frame.
+- A `Task` requests a redraw at ~30 fps.
+- Both views receive every setting over a device-local `---spektra_cfg` bus. Clicking either view broadcasts `resetpeak`.
+- Init is synchronous: `live.thisdevice → t b b b b b` sizes the ring buffer, sends the sample rate and buffer names, and re-sends all parameter values.
+
+### How Groups work across tracks
+
+Live runs tracks on separate threads, so Spektra never compares raw audio between tracks.
+
+- **Tagging:** each Spektra records `plugphasor~`'s beat phase sample-aligned with its own audio. It folds its audio by **musical time**: 96 slots per beat for levels, a 4096-point coherent average for waveforms, per-16th energy per bar, per-16th note readings (1.0.6+), and 1024-slot full-band and 2–8 kHz level envelopes for attack and click (1.1.0+).
+- **Publishing:** it writes that summary into its own `---spektra_pub` buffer~. Once a second, whether or not the transport is running, it announces itself in the shared `Dict spektra_groups`. The announcement carries its id, group, track name and colour from the Live API, track order, and `state` (`live` / `stopped` / `silent`) with the number of analysed beats.
+- **Reading:** the Group view and Pump find the members through that dict, read their buffers and line them up by beat position. Members with no analysed beat yet only appear in the waiting list.
+- **Stability:** a member's buffer is re-read only when the beat count in its header changes. A failed or invalid read keeps the last good summary.
+  - **Registry lifetime:** Max frees a JS `Dict`'s native peer when its JS garbage collector runs, and a named dictionary nothing references goes with it. Each script keeps one `Dict` for its whole life, and both device patches hold a `[dict spektra_groups]`, so the registry lives as long as any Spektra or Pump is loaded.
+  - **Listing:** a member stays listed for 10 s after its last heartbeat. It's marked *not updating* after 4 s without one, and the mark clears once heartbeats are under 2 s old again (hysteresis). Leaving a group or deleting the device writes a *left* marker (tombstone), so views remove it at once. A registry entry that disappears without one is held, with its last data, until its 10 s are up.
+  - **Analysis rate:** the Group view re-analyses immediately when you change the selection. Otherwise it waits until the data changes, then runs at most once a second, and never takes more than ~10% of the time (the interval grows to 10× the last analysis time). The compact **Grp** strip runs a lighter analysis, without the clash spectra, matrix or sections it doesn't draw.
+  - **Smoothing:** matrix values are smoothed across analyses, and the *active* threshold has hysteresis, so loops with silent bars don't flip in and out.
+  - **Holding:** if every member briefly disappears, the view keeps drawing the last analysis for 6 s before it shows the waiting screen.
+  - **Header:** *N waiting* counts only tracks that have never analysed a beat. While every track is stopped the header says *stopped: holding the last analysis*, and nothing is re-analysed.
+  - **Selection:** each view remembers the last shared pair it saw. If the registry's `sel_` entry goes missing, the view keeps that pair and writes it back.
+  - **Console:** each view prints one line, at most every 3 s, when its member set changes or it falls back to the waiting screen, with the reason.
+  - **Mixed versions:** each Spektra's summary starts with the 1.0.x layout, and newer data is appended after it (header slot 9 = layout minor). An older Group window reads the common part. A newer one reads an older member and, for readings that need newer data, says *update Spektra on <track>* instead of guessing.
+- **Clip lengths don't matter:** Spektra folds each track by Live's beat, so 2-, 3- and 4-bar loops playing together are fine. The header's *song bar N* is Live's song position, not a sum of clip lengths. Per-bar values in **Sections** naturally change as loops of different lengths phase against each other; that's the music, not a glitch.
+- **Drawing (1.1.2):** every view asks for a redraw through one scheduler (`render-gate.js`). It asks only while it is shown, only when something it shows changed, and only while Max is actually painting it:
+  - The strip view that is hidden by **View** is also out of the device's presentation, so the two strip views never share screen area.
+  - A closed window asks for nothing, from load on.
+  - A Spektra Live isn't displaying (another track is selected) drops to two requests a second.
+  - Publishing runs on its own timer, independent of drawing.
+  - A failed theme-colour read keeps the last good colours.
+  - An error while drawing drops only one layer, never the whole frame.
+- **Rule:** put Spektra last on each track. A plug-in with latency *after* it would shift that track.
+
+## Known issues in 1.2.3
+
+1. **The small view still flickers.** Confirmed in Live: it happens when you move the mouse over the view while Big View is closed, and only on the last Spektra in a chain. 1.1.2 reduced redraws but didn't cure it.
+2. **What to fix can suggest Spektra Pump where it can't help.** It suggests Pump for an overlap even when the first bass note starts at or after 25% of the beat. Pump's curves are already back to 0 dB there. Shorten the kick's decay instead.
+3. **Pump's Band Sub and Low shift the bass's phase even with no ducking**, because of the crossover. Insert Pump before you correct phase.
+4. **For time shifts, prefer Align Delay placed before Spektra.** What to fix also names Track Delay; whether Spektra sees Track Delay is not verified.
+5. **The predicted result for the 2nd harmonic can be wrong** when the lead has almost no real 2nd harmonic.
+
+## Known limitations
+
+- If the big window doesn't auto-resize, the analyzer stays at 900×500 (the JS window API is wrapped in `try`).
+- Groups need the transport running to analyse; stopped tracks are listed but not analysed. The analysis averages the last ~5 beats, so it takes a bar or two to settle after changes.
+- A Spektra hears only its own track. Groups can't read the tracks inside a Live group from the group track.
+- Follow mode lines the curve up with the followed track's average hit position in the beat. It doesn't listen to that track's audio, so it doesn't react to individual off-grid hits.
+- The Groups' waveforms (and so Clash, pitch and the time–frequency view) stop at about 4.9 kHz at 145 BPM (lower at slower tempos): the attack and click are the only readings above that.
+- Still not built: dual curves on one spectrum, LUFS. Background and design: [groups-proposal.md](groups-proposal.md).

@@ -1,0 +1,110 @@
+// Spektra Pump: beat-synced, band-limited ducker.
+// in1/in2: audio L/R  ·  in3: beat phase 0..1 (plugphasor~)  ·  out1/out2: audio L/R
+// The curve (0 = no duck, 1 = full depth) is 8 breakpoints x0..x7 / y0..y7 over one beat,
+// sent by the display as Params. Band 0 ducks < 120 Hz, 1 ducks < 250 Hz (Linkwitz-Riley
+// 4th-order crossover: low + high sum all-pass, only the low part is ducked), 2 ducks the
+// full band. Off = bit-exact pass-through.
+Param on(1, min=0, max=1);
+Param depth(4, min=0, max=24);
+Param wet(1, min=0, max=1);
+Param band(0, min=0, max=2);
+Param offset(0, min=0, max=1);
+Param x0(0, min=0, max=1);
+Param y0(1, min=0, max=1);
+Param x1(0.04, min=0, max=1);
+Param y1(1, min=0, max=1);
+Param x2(0.22, min=0, max=1);
+Param y2(0.12, min=0, max=1);
+Param x3(0.25, min=0, max=1);
+Param y3(0, min=0, max=1);
+Param x4(1, min=0, max=1);
+Param y4(0, min=0, max=1);
+Param x5(1, min=0, max=1);
+Param y5(0, min=0, max=1);
+Param x6(1, min=0, max=1);
+Param y6(0, min=0, max=1);
+Param x7(1, min=0, max=1);
+Param y7(0, min=0, max=1);
+History gs(1);
+History zLlo1a(0);
+History zLlo1b(0);
+History zLlo2a(0);
+History zLlo2b(0);
+History zLhi1a(0);
+History zLhi1b(0);
+History zLhi2a(0);
+History zLhi2b(0);
+History zRlo1a(0);
+History zRlo1b(0);
+History zRlo2a(0);
+History zRlo2b(0);
+History zRhi1a(0);
+History zRhi1b(0);
+History zRhi2a(0);
+History zRhi2b(0);
+
+// position in the beat, relative to the followed hit
+ph = wrap(in3 - offset, 0, 1);
+
+// piecewise-linear curve
+yv = y0;
+yv = (ph >= x0 && ph < x1) ? y0 + (y1 - y0) * (ph - x0) / max(x1 - x0, 0.000001) : yv;
+yv = (ph >= x1 && ph < x2) ? y1 + (y2 - y1) * (ph - x1) / max(x2 - x1, 0.000001) : yv;
+yv = (ph >= x2 && ph < x3) ? y2 + (y3 - y2) * (ph - x2) / max(x3 - x2, 0.000001) : yv;
+yv = (ph >= x3 && ph < x4) ? y3 + (y4 - y3) * (ph - x3) / max(x4 - x3, 0.000001) : yv;
+yv = (ph >= x4 && ph < x5) ? y4 + (y5 - y4) * (ph - x4) / max(x5 - x4, 0.000001) : yv;
+yv = (ph >= x5 && ph < x6) ? y5 + (y6 - y5) * (ph - x5) / max(x6 - x5, 0.000001) : yv;
+yv = (ph >= x6 && ph < x7) ? y6 + (y7 - y6) * (ph - x6) / max(x7 - x6, 0.000001) : yv;
+yv = (ph >= x7) ? y7 : yv;
+
+// gain, wet amount, ~1 ms smoothing
+target = (on > 0.5) ? dbtoa(-yv * depth) : 1;
+target = 1 + (target - 1) * wet;
+gs = gs + (target - gs) * 0.02;
+
+// Butterworth coefficients (Q = 0.7071); each path is two cascaded biquads = LR4
+fc = (band < 0.5) ? 120 : 250;
+wc = twopi * fc / samplerate;
+cw = cos(wc);
+al = sin(wc) * 0.70710678;
+a0 = 1 + al;
+a1 = -2 * cw / a0;
+a2 = (1 - al) / a0;
+cl0 = (1 - cw) * 0.5 / a0;
+cl1 = (1 - cw) / a0;
+ch0 = (1 + cw) * 0.5 / a0;
+ch1 = -(1 + cw) / a0;
+
+// left: low and high paths (transposed direct-form II)
+loL1 = cl0 * in1 + zLlo1a;
+zLlo1a = cl1 * in1 - a1 * loL1 + zLlo1b;
+zLlo1b = cl0 * in1 - a2 * loL1;
+loL = cl0 * loL1 + zLlo2a;
+zLlo2a = cl1 * loL1 - a1 * loL + zLlo2b;
+zLlo2b = cl0 * loL1 - a2 * loL;
+hiL1 = ch0 * in1 + zLhi1a;
+zLhi1a = ch1 * in1 - a1 * hiL1 + zLhi1b;
+zLhi1b = ch0 * in1 - a2 * hiL1;
+hiL = ch0 * hiL1 + zLhi2a;
+zLhi2a = ch1 * hiL1 - a1 * hiL + zLhi2b;
+zLhi2b = ch0 * hiL1 - a2 * hiL;
+
+// right: low and high paths (transposed direct-form II)
+loR1 = cl0 * in2 + zRlo1a;
+zRlo1a = cl1 * in2 - a1 * loR1 + zRlo1b;
+zRlo1b = cl0 * in2 - a2 * loR1;
+loR = cl0 * loR1 + zRlo2a;
+zRlo2a = cl1 * loR1 - a1 * loR + zRlo2b;
+zRlo2b = cl0 * loR1 - a2 * loR;
+hiR1 = ch0 * in2 + zRhi1a;
+zRhi1a = ch1 * in2 - a1 * hiR1 + zRhi1b;
+zRhi1b = ch0 * in2 - a2 * hiR1;
+hiR = ch0 * hiR1 + zRhi2a;
+zRhi2a = ch1 * hiR1 - a1 * hiR + zRhi2b;
+zRhi2b = ch0 * hiR1 - a2 * hiR;
+
+// Off: bit-exact input. Full band: whole signal x gain. Sub/Low: high + gain x low (LR4 sums all-pass).
+fullband = band > 1.5;
+bypass = on < 0.5;
+out1 = bypass ? in1 : (fullband ? in1 * gs : hiL + loL * gs);
+out2 = bypass ? in2 : (fullband ? in2 * gs : hiR + loR * gs);

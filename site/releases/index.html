@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Spektra releases</title>
+<meta name="description" content="Downloads, changes and the matching guide for each Spektra release.">
+<link rel="stylesheet" href="../site.css">
+</head>
+<body>
+<header class="top"><nav aria-label="Site">
+<a href="../index.html"><b>Spektra</b></a>
+<a href="../guide/index.html">Guides</a>
+<a href="index.html">Releases</a>
+<a href="https://github.com/RawDataLabs/spektra">GitHub</a>
+</nav></header>
+<main>
+<h1>Releases</h1>
+<p class="lead">Each release links to its download, its changes and the guide written for it.</p>
+<div class="note"><p><strong>Mostly checked offline.</strong> Most of it isn't confirmed in Ableton Live yet. All of them need Live 12 Suite with Max 9.</p></div>
+
+<article class="release" id="v1.2.3">
+<h2>Spektra 1.2.3 <span class="tag ok">Latest</span></h2>
+<p>
+<a class="btn" href="https://github.com/RawDataLabs/spektra/releases/download/v1.2.3/Spektra-1.2.3.zip">Download zip</a>
+<a class="btn alt" href="../v1.2.3/guide/index.html">Guide for 1.2.3</a>
+<a class="btn alt" href="https://github.com/RawDataLabs/spektra/blob/main/CHANGELOG.md#123">Changes</a>
+</p>
+<p>Spektra and Spektra Pump. The first public release.</p>
+<ul>
+<li><strong>What to fix</strong> no longer calls a problem fixed after you switch the band, and tuning that can't be judged is shown as neutral instead of good or bad.</li>
+</ul>
+<h3 id="v1.2.3-issues">Known issues</h3>
+<ol>
+<li><strong>The small view still flickers.</strong> Confirmed in Live: it happens when you move the mouse over the view while Big View is closed, and only on the last Spektra in a chain. 1.1.2 reduced redraws but didn't cure it.</li>
+<li><strong>What to fix can suggest Spektra Pump where it can't help.</strong> If the first bass note starts at or after 25% of the beat, Pump's curves are already back to 0 dB. Shorten the kick's decay instead.</li>
+<li><strong>Pump's Band Sub and Low shift the bass's phase</strong> even with no ducking, because of the crossover. Insert Pump before you correct phase.</li>
+<li><strong>For time shifts, prefer Align Delay placed before Spektra.</strong> We haven't verified whether Spektra sees Track Delay.</li>
+<li><strong>The predicted result for the 2nd harmonic can be wrong</strong> when the lead has almost no real 2nd harmonic.</li>
+</ol>
+<p class="dim">This version was called 2.2.3 before the public release. <a href="https://github.com/RawDataLabs/spektra/releases/tag/v1.2.3">Release on GitHub</a></p>
+</article>
+
+<article class="release" id="alien-v1.1.0">
+<h2>Spektra Alien 1.1.0 <span class="tag">Experimental pre-release</span></h2>
+<p>
+<a class="btn alt" href="https://github.com/RawDataLabs/spektra/releases/download/alien-v1.1.0/Spektra-Alien-1.1.0.zip">Download zip</a>
+<a class="btn alt" href="../alien/index.html">Try it in the browser</a>
+<a class="btn alt" href="https://github.com/RawDataLabs/spektra/blob/main/experiments/alien-skins/README.md">About</a>
+</p>
+<p>The analyzer with five animated displays. It has its own version line and is not a newer Spektra.</p>
+<ul>
+<li>It's built on the early 0.9.1 prototype: no Groups, no What to fix, no Spektra Pump support.</li>
+<li>It has none of the fixes made since.</li>
+<li>It has no guide of its own. The <a href="../guide/index.html#spektra">Spektra guide</a> explains the shared analyzer controls.</li>
+</ul>
+<p class="dim"><a href="https://github.com/RawDataLabs/spektra/releases/tag/alien-v1.1.0">Release on GitHub</a></p>
+</article>
+
+<h2>Older versions</h2>
+<p>Versions 0.9.0 to 1.2.2 were private and aren't available as downloads. The <a href="https://github.com/RawDataLabs/spektra/blob/main/CHANGELOG.md">changelog</a> lists what changed in each, and how the old numbers map to the public ones.</p>
+</main>
+<footer><p>© RawData Labs, MIT licence. Not affiliated with Ableton or Cycling '74.</p></footer>
+</body>
+</html>

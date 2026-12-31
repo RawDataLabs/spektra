@@ -1,0 +1,6 @@
+// Spektra ring-buffer write head.
+// Counts 0..65535 and wraps; drives poke~ ---spektra_ring (L/R) and
+// poke~ ---spektra_meta (latest write index for the v8ui reader).
+History count(0);
+out1 = count;
+count = wrap(count + 1, 0, 65536);

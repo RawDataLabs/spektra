@@ -1,0 +1,110 @@
+# Checklist for testing in Live
+
+Nothing on this list has been confirmed in Ableton Live by us yet. If you run it, please report what you see in an [issue](https://github.com/RawDataLabs/spektra/issues), with your Live and Max versions.
+
+## Spektra
+
+- [ ] **1 kHz sine** (Operator, sine, or a test tone): the peak sits on the 1k grid line and the hover readout says ~1.00 kHz / B5 +21c.
+- [ ] **Sweep** (automate an oscillator's pitch): the peak tracks smoothly from 20 Hz to 20 kHz.
+- [ ] **Mono source**: **S** (Side) shows nothing (curve at the floor) and correlation reads +1.00.
+- [ ] **Phase-inverted R** (Utility, invert R): correlation goes to −1 and M collapses.
+- [ ] **FFT / Avg / Smooth / Slope / Range** each visibly change the curve; Freeze leaves a dashed ghost; clicking the display resets peaks.
+- [ ] **Save and reload the Set**: every control comes back as you left it, and Freeze is off.
+- [ ] **Theme switch** (Settings → Theme & Colors): display and accent follow the theme without reloading.
+- [ ] **⤢ Big View** opens a floating window that stays on top. Resizing it resizes the analyzer.
+- [ ] **CPU**: 5–10 instances on different tracks stay light. Hidden devices (other track selected, collapsed, window closed) stop analysing.
+- [ ] **No console errors**: open the device in Max (Edit) and check *Window → Max Console* while it runs.
+- [ ] Audio is bit-identical with the device on and off (null test against a copy of the track).
+
+## Groups and Pump
+
+Transport playing.
+
+- [ ] Put Spektra on 3+ tracks in Group A. Within a few bars, the Group window lists them by their Live track names and colours, in track order.
+- [ ] Rename a track or change its colour: the Group window follows within ~5 s.
+- [ ] Pick a kick track as LEAD and a bass as COMPARE. Lengthen the kick's decay and the overlap grows; shorten it and you get *clean handover*.
+- [ ] Duplicate a track and invert its polarity (Utility, Phase L+R): with that pair selected, the waveform card says *flip polarity*.
+- [ ] Widen a pad's low end: MONO BELOW 120 Hz flags that track.
+- [ ] Set one track's Group to –: it disappears from the window. Delete a device: it disappears within ~4 s.
+- [ ] With the transport **stopped**, put Spektra on two tracks in Group D: the Group window lists both as *waiting for Play*. Press Play: both are analysed within a bar. Stop again: the analysis stays on screen.
+- [ ] Spektra on a Live group track and on one track inside it, both in Group D: the window shows two members, the bus (named after the group track) and the inner track.
+- [ ] Spektra Pump on a bass, **Follow** set to the kick, Psy roll: the bass sub ducks under each kick while the bass's mids are untouched (solo it with Spektra on S/M to check). **Pump Off** nulls against the dry track.
+- [ ] Pump with the transport **stopped** and a Spektra on the kick in the same Group: *follows — pick* steps to the kick and the display says *Kick: waiting for Play*. Press Play: the playhead and GR meter move, the kick's level shape appears and *hit* lines up with it. Stop: the shapes stay.
+- [ ] Pump with no Spektra in its Group says *No Spektra in Group A yet*; with Group – it says *Group is –*.
+- [ ] Save and reload the Set: the Group, Key, View, pair selection and Pump curve and source all come back.
+
+## Stopped-transport flicker (1.0.5)
+
+Spektra on 3 tracks in one Group, Group window open, a second Group window or **Grp** view on another track, *Window → Max Console* open.
+- [ ] The console shows one `Spektra Groups 1.2.3 loaded` line per view. If it shows an older number, Live is still using an old copy.
+- [ ] Play for a few bars, pick a pair, then **stop** and leave it stopped for 2 minutes. The window keeps "3 tracks · stopped: holding the last analysis", never shows the waiting screen or "N waiting", and the pair in every window stays the same.
+- [ ] While stopped, set one track's Group to –. It leaves the window within a second, and the console prints one *left the group* line.
+- [ ] The console stays quiet while nothing changes. Any line it prints names the track and the reason (*left*, *moved*, *registry entry missing*, *dropped: no heartbeat for 10 s*, *showing the waiting screen: …*): send those lines if the flicker comes back.
+
+## Kick pitch, click and time–frequency (1.1.0)
+
+A kick (e.g. DS Kick, tuned to a known note) and a bass on its root, both with Spektra in one Group, transport playing, LEAD = kick, COMPARE = bass, BAND Sub.
+- [ ] Waveforms › **PITCH**: the kick's curve falls from its start into a flat tail, and the tail note matches the note you tuned (also check with Spektra's spectrum at FFT 16384). Lengthen the kick's pitch envelope: the settle time grows, and with a long enough sweep and a short decay the card says *still falling*.
+- [ ] Clash › **TIME-FREQ**: the kick's sweep and the bass notes are visible, with the measured curves on top.
+- [ ] Pair card **Attack / click**: turning the kick's click layer up raises the click level; a slower amp attack on the bass raises its attack time.
+- [ ] Mixed versions: replace the bass's Spektra with 1.0.6 (or 1.0.5). The window keeps both tracks and says *update Spektra on Bass (1.1.0+) to see attack and click*, with no waiting screen.
+
+## What to fix (1.2.0)
+
+Kick and bass with Spektra in one Group, plus a wide pad, transport playing, Group window open.
+- [ ] *What to fix* lists the problems worst first, each with its value, target and one fix, and hovering a row shows the full fix. With a long kick tail, the overlap comes first.
+- [ ] Press **Capture before**, shorten the kick's decay: the overlap row shows *(before … ms)*, then disappears and is listed as *fixed* with before → now.
+- [ ] Widen the pad's low end: *Sub not mono: Pad* appears. Utility Bass Mono 120 Hz on the pad clears it.
+- [ ] Turn the bass's oscillator retrigger off (free-running): no tuning, phase or layer problem is listed for it.
+- [ ] Headroom line: grey, never a problem. The track peaks roughly match each track's Spektra peak meter. Lower a fader: the reading doesn't change (it's before the faders), which is why it tells you to read the master's meter.
+- [ ] Select a pair with a wave r between 0.2 and 0.5 (kick vs bass usually): no WAVE pill, no flip or delay advice anywhere.
+- [ ] Capture with an overlap listed, then select another pair: the overlap row turns grey, *not checked now (select Kick → Bass)*, never *✓ fixed*. Mute the bass for half a minute: *not checked now (Bass is silent)*.
+- [ ] Capture in Sub, then switch BAND to Full: the capture button reads *BEFORE (Sub)*, pair rows show no before values, and a captured tuning or overlap row reads *not checked now (switch to Sub)*, never *✓ fixed*.
+- [ ] Turn the bass oscillator's retrigger off: the header reads *TUNE n/a* (grey); the card says *Nothing found in what was checked* and *not judged: tuning, phase, layers (Bass varies beat to beat)*; the strip says *Nothing found, partly checked* on a grey panel, not a green *Nothing to fix*.
+- [ ] Put a wide pad in the same range as the bass: What to fix names *Bass / Pad* as loud together in the matrix, while the checks stay on the selected pair.
+- [ ] Grp strip on the bass: one problem, readable, or *Nothing to fix*.
+- [ ] Mixed versions: a 1.1.x Spektra in the group is analysed; the headroom line says *update Spektra on X (1.2.0+) for its peak*.
+
+## Small Spec view flicker (1.1.2)
+
+**Known to fail in 1.2.3** (confirmed in Live): with Big View closed, the small view flickers when you move the mouse over it, only on the last Spektra in a chain. 1.1.2 reduced redraws but didn't cure it.
+
+Spektra on 8 or more tracks (most of them in one Group), select one of those tracks, View = **Spec**, *Window → Max Console* open. Do each step once while Live plays and once while it is stopped.
+- [ ] The console shows `Spektra Groups 1.2.3 loaded` lines (1.1.2 or later).
+- [ ] Big View **closed**: watch the small Spec view for 30 s. It doesn't flicker. While stopped with silent tracks, it settles and stays still (peaks fall to the floor, then nothing moves).
+- [ ] Big View **closed**: move the mouse over the small view of the last Spektra in a chain, then of an earlier one. Neither flickers.
+- [ ] **Open** Big View: both views draw steadily.
+- [ ] **Resize** Big View by dragging its corner for a few seconds: the small view keeps its steady updates; Big View follows the new size in steps and ends exactly at the final size.
+- [ ] **Close** Big View again: the small view still doesn't flicker. Reopen it: it shows the current audio at once.
+- [ ] Switch View to **Grp** and back to **Spec** a few times: each switch shows a current picture at once, with no frame of the other view.
+- [ ] Save the Set with View = Grp, reload it: the Grp view comes back and nothing flickers.
+- [ ] **Alt-click** the small view: the console gets one line per view of that device (strip Spec, strip Grp, Big View, Group window). With View = Spec and both windows closed, *strip Grp*, *Big View* and *Group window* show 0.0 redraw requests/s.
+
+### If the small view still flickers
+
+Alt-click it during the flicker and send the four console lines. They separate the remaining suspects:
+- *strip Spec* with **paints without a request** close to its paints/s: Max or Live repaints the view from outside (not Spektra's redraws).
+- *strip Spec* with **paint avg** or **slowest** above ~15 ms: the main thread is short of time; note how many tracks have Spektra.
+- **paint errors** above 0: a drawing error (the console has one line naming the layer).
+- *strip Grp*, *Big View* or *Group window* with redraw requests above 0.0 while hidden or closed: a scheduling bug; please report.
+
+Then try, one at a time, and note which one stops it:
+1. Set **Group** to – on every Spektra (this stops publishing and the shared registry).
+2. Open Big View and leave it open.
+3. Remove the Spektras on other tracks one by one, and note the count at which the flicker stops.
+
+## Can only be verified in Live/Max
+
+Everything above. In particular:
+
+- that Max 9 loads the embedded `v8ui` source (otherwise it falls back to `spektra.js` next to the device)
+- that `---` names are substituted inside the init message box
+- `max.getcolor("live_lcd_bg")` theme tracking
+- the floating window's `window flags float` and auto-resize (`patcher.wind.size`)
+- real CPU use
+- the Groups plumbing in Live:
+  - `Dict` sharing across devices
+  - `LiveAPI` track name and colour lookup from `v8ui`
+  - `plugphasor~` / `plugsync~` timing
+  - `gen~` accepting `x0…y7` / `offset` Param messages
+  - `script show/hide` of the stacked displays.

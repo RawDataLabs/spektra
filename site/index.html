@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Spektra: spectrum analyzer and ducker for Ableton Live</title>
+<meta name="description" content="Free Max for Live devices that show how kick, bass and lead work together: spectrum, tuning, phase, overlap and beat-synced ducking.">
+<link rel="stylesheet" href="site.css">
+</head>
+<body>
+<header class="top"><nav aria-label="Site">
+<a href="index.html"><b>Spektra</b></a>
+<a href="guide/index.html">Guides</a>
+<a href="releases/index.html">Releases</a>
+<a href="https://github.com/RawDataLabs/spektra">GitHub</a>
+</nav></header>
+<main>
+<h1>See how your kick, bass and lead work together</h1>
+<p class="lead">Spektra is a spectrum analyzer for Ableton Live. Put it on each track and it compares them: tuning, phase, overlap and level, with a list of what to fix first. Spektra Pump ducks the bass in time with the beat.</p>
+<p>
+<a class="btn" href="https://github.com/RawDataLabs/spektra/releases/download/v1.2.3/Spektra-1.2.3.zip">Download Spektra 1.2.3</a>
+<a class="btn alt" href="releases/index.html#v1.2.3">Release notes</a>
+</p>
+<p class="dim">Free, MIT licence. Needs Ableton Live 12 Suite with Max 9.</p>
+<div class="note"><p><strong>Mostly checked offline.</strong> The devices pass our offline checks, but most of it isn't confirmed in Ableton Live yet. One problem is confirmed there: <a href="releases/index.html#v1.2.3-issues">the small view flickers</a>. Try them on a copy of your Set, and <a href="https://github.com/RawDataLabs/spektra/issues">tell us what you see</a>.</p></div>
+
+<figure><img src="guide/images/spektra-groups-dark.png" width="1260" height="1250" alt="The Groups window comparing kicks and bass, with a What to fix list, correlation matrix and waveforms, and the Spektra and Spektra Pump devices above it">
+<figcaption>Groups comparing the kick with the bass in a five-track mix, with Spektra Pump on the bass. This is the browser mockup, which runs the devices' own drawing code on a made-up test mix. <a href="guide/mockup/groups.html">Try it</a>.</figcaption></figure>
+
+<h2>Guides</h2>
+<div class="cards">
+<div class="card"><h3><a href="guide/index.html">Spektra, Max for Live and mixing</a></h3><p>How spectrum analysis works, what every part of Spektra does, and mixing techniques for psytrance and tekno.</p></div>
+<div class="card"><h3><a href="guide/kick-bass.html">Kick, bass, phase and correlation</a></h3><p>What happens below 150 Hz, with interactive pictures and sound, and which Live device fixes what.</p></div>
+<div class="card"><h3><a href="guide/genres.html">Genres, tempos and MIDI</a></h3><p>Editable kick and bass patterns per genre, with MIDI files to drag into Live.</p></div>
+</div>
+
+<h2>Try it in the browser</h2>
+<div class="cards">
+<div class="card"><h3><a href="guide/mockup/analyzer.html?big=1&amp;demo=1">Spektra</a></h3><p>The analyzer and its Big View, in three Live themes.</p></div>
+<div class="card"><h3><a href="guide/mockup/groups.html">Groups and Spektra Pump</a></h3><p>Change the kick and bass and watch the readings follow.</p></div>
+<div class="card"><h3><a href="alien/index.html">Spektra Alien</a> <span class="tag">Experimental</span></h3><p>Five animated displays on an early prototype. No Groups and none of the later fixes. <a href="releases/index.html#alien-v1.1.0">Download</a></p></div>
+</div>
+
+<h2>Install</h2>
+<ol>
+<li>Unzip the download and keep all the files together in one folder, for example <code>~/Music/Ableton/User Library/Presets/Audio Effects/Max Audio Effect/Spektra/</code>.</li>
+<li>In Live, drag <strong>Spektra</strong> from the browser onto each track you want to compare, last in the chain.</li>
+<li>Set the same <strong>Group</strong> letter on all of them, press Play, then press <strong>⤢ Group</strong> on any of them.</li>
+<li>Optional: put <strong>Spektra Pump</strong> on the bass, before Spektra.</li>
+</ol>
+<p>Every control is described in the <a href="https://github.com/RawDataLabs/spektra/blob/main/docs/reference.md">reference</a>.</p>
+</main>
+<footer><p>© RawData Labs, MIT licence. Not affiliated with Ableton or Cycling '74.</p></footer>
+</body>
+</html>

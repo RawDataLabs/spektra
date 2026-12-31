@@ -1,0 +1,19 @@
+{
+  "name": "spektra",
+  "version": "1.2.3",
+  "private": true,
+  "description": "Spektra: Max for Live spectrum analyzer and beat-synced ducker for Ableton Live 12 Suite",
+  "license": "MIT",
+  "type": "module",
+  "engines": { "node": ">=22" },
+  "scripts": {
+    "build": "node tools/build-device.mjs && node tools/build-pages.mjs",
+    "build:alien": "node experiments/alien-skins/build/build-alien.mjs",
+    "test": "node --test tests/*.test.mjs",
+    "setup:validator": "sh tools/setup-validator.sh",
+    "validate": "python3 tools/validate_device.py",
+    "check:site": "node tools/check-site.mjs",
+    "shots": "node tools/shot.mjs site/guide/images",
+    "all": "npm run build && npm test && npm run validate"
+  }
+}

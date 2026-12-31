@@ -1,0 +1,246 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=1460">
+<title>Spektra — UI mockup</title>
+<style>
+  :root { --page:#141414; --chain:#1c1c1c; --dev:#2b2b2b; --title:#373737; --text:#d4d4d4; --muted:#8c8c8c;
+          --ctl:#1b1b1b; --ctlb:#0e0e0e; --la:#ffad56; --latext:#111; --hl:#3a3a3a; }
+  body.mid   { --page:#6c6c6c; --chain:#828282; --dev:#a6a6a6; --title:#979797; --text:#151515; --muted:#3e3e3e;
+               --ctl:#c3c3c3; --ctlb:#7d7d7d; --la:#f2a73b; --latext:#151515; --hl:#b8b8b8; }
+  body.light { --page:#b9b9b9; --chain:#cdcdcd; --dev:#e3e3e3; --title:#d2d2d2; --text:#1e1e1e; --muted:#666;
+               --ctl:#f5f5f5; --ctlb:#a9a9a9; --la:#2f7de1; --latext:#fff; --hl:#d8d8d8; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--page); color:var(--text);
+         font: 500 12px "Ableton Sans", "Ableton Sans Medium", -apple-system, "Helvetica Neue", Arial, sans-serif; }
+  header { display:flex; align-items:center; gap:18px; padding:14px 22px; }
+  header h1 { font-size:15px; margin:0; letter-spacing:.3px; }
+  header .sub { color:var(--muted); }
+  .seg { display:flex; border:1px solid var(--ctlb); border-radius:3px; overflow:hidden; }
+  .seg button { all:unset; cursor:pointer; padding:5px 11px; background:var(--ctl); color:var(--text); border-right:1px solid var(--ctlb); }
+  .seg button:last-child { border-right:0; }
+  .seg button.on { background:var(--la); color:var(--latext); }
+  .chain { margin:8px 22px; padding:12px; background:var(--chain); border-radius:4px; display:inline-block; }
+  .device { width:470px; background:var(--dev); border-radius:3px; overflow:hidden; box-shadow:0 1px 0 rgba(0,0,0,.35); }
+  .dtitle { height:20px; background:var(--title); display:flex; align-items:center; gap:6px; padding:0 6px; font-size:11px; }
+  .power { width:11px; height:11px; border-radius:50%; background:var(--la); box-shadow: inset 0 0 0 2px var(--title); border:1px solid var(--la); }
+  .dtitle .grow { flex:1; }
+  .dtitle .ico { color:var(--muted); font-size:10px; }
+  .content { position:relative; width:470px; height:169px; }
+  .content > * { position:absolute; }
+  canvas { display:block; }
+  #inline { left:4px; top:4px; width:344px; height:161px; cursor:crosshair; }
+  .ltab { display:flex; height:16px; border:1px solid var(--ctlb); border-radius:2px; overflow:hidden; }
+  .ltab div { flex:1; text-align:center; line-height:14px; font-size:9.5px; background:var(--ctl); border-right:1px solid var(--ctlb); cursor:pointer; user-select:none; }
+  .ltab div:last-child { border-right:0; }
+  .ltab div.on { background:var(--la); color:var(--latext); }
+  .lbl { font-size:9.5px; color:var(--text); line-height:15px; }
+  .lmenu { position:absolute; height:15px; background:var(--ctl); border:1px solid var(--ctlb); border-radius:2px; font-size:9.5px; line-height:13px;
+           padding:0 14px 0 5px; cursor:pointer; user-select:none; white-space:nowrap; overflow:hidden; }
+  .lmenu::after { content:""; position:absolute; right:5px; top:5px; border:3px solid transparent; border-top:4px solid var(--text); }
+  .lmenu select { position:absolute; inset:0; opacity:0; cursor:pointer; font-size:12px; }
+  .ldial { width:52px; height:48px; text-align:center; user-select:none; cursor:ns-resize; }
+  .ldial .n { font-size:9.5px; line-height:11px; }
+  .ldial svg { display:block; margin:1px auto 0; }
+  .ldial .v { font-size:9.5px; line-height:11px; }
+  .ltext { height:16px; border:1px solid var(--ctlb); border-radius:2px; background:var(--ctl); text-align:center; font-size:9.5px; line-height:14px; cursor:pointer; user-select:none; }
+  .ltext.on, .ltext:active { background:var(--la); color:var(--latext); }
+  .notes { margin:8px 22px 22px; color:var(--muted); max-width:900px; line-height:1.55; }
+  .notes b { color:var(--text); }
+  /* big view: in-page stand-in for the floating Max window */
+  #bigwin { position:fixed; left:540px; top:70px; width:900px; height:500px; min-width:420px; min-height:260px; resize:both; overflow:hidden;
+            background:var(--dev); border-radius:6px; box-shadow:0 18px 50px rgba(0,0,0,.55); display:none; flex-direction:column; border:1px solid rgba(0,0,0,.5); }
+  #bigwin.open { display:flex; }
+  #bigbar { height:24px; flex:none; background:var(--title); display:flex; align-items:center; padding:0 8px; gap:8px; cursor:move; font-size:11px; }
+  #bigbar .dots span { display:inline-block; width:10px; height:10px; border-radius:50%; margin-right:5px; background:#ff5f57; }
+  #bigbar .dots span:nth-child(2){ background:#febc2e } #bigbar .dots span:nth-child(3){ background:#28c840 }
+  #bigbar .grow { flex:1; text-align:center; color:var(--muted); }
+  #big { flex:1; width:100%; min-height:0; cursor:crosshair; }
+</style>
+</head>
+<body class="dark">
+<!-- sitebar -->
+<style>
+.sitebar{display:flex;flex-wrap:wrap;gap:4px 18px;align-items:center;padding:9px 20px;background:#14171c;border-bottom:1px solid #262b33;color:#9aa4b1;font:14px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
+.sitebar a{color:#4ddbf2;text-decoration:none} .sitebar a:hover{text-decoration:underline}
+.sitebar b{color:#f2f5f8}
+@media (pointer:coarse){.sitebar{font-size:26px;padding:16px 24px}}
+</style>
+<nav class="sitebar" aria-label="Site">
+<a href="../../index.html"><b>Spektra</b></a>
+<a href="../index.html">Guide</a>
+<span>Interactive mockup with a made-up test signal, from <a href="../../releases/index.html#v1.2.3">release 1.2.3</a></span>
+<a href="../../releases/index.html">Releases</a>
+<a href="https://github.com/RawDataLabs/spektra">GitHub</a>
+</nav>
+<script>if(new URLSearchParams(location.search).has('shot'))document.querySelector('.sitebar').remove()</script>
+<!-- /sitebar -->
+<header>
+  <h1>Spektra</h1>
+  <span class="sub">Max for Live spectrum analyzer: UI mockup running the real device renderer</span>
+  <div class="seg" id="variants">
+    <button data-v="dark" class="on">Dark · Ice</button>
+    <button data-v="mid">Mid · Amber</button>
+    <button data-v="light">Light · Indigo</button>
+  </div>
+  <div class="seg"><button id="openBig">Open big view</button></div>
+</header>
+
+<div class="chain">
+  <div class="device">
+    <div class="dtitle"><div class="power"></div><span>Spektra</span><span class="grow"></span><span class="ico">⌄ ⚙</span></div>
+    <div class="content">
+      <canvas id="inline"></canvas>
+
+      <div class="ltab" id="chan" style="left:352px;top:4px;width:114px" title="Channel: Stereo / Left / Right / Mid / Side">
+        <div class="on">St</div><div>L</div><div>R</div><div>M</div><div>S</div>
+      </div>
+
+      <div class="lbl" style="left:352px;top:24px">FFT</div>
+      <div class="lmenu" style="left:388px;top:24px;width:78px" title="FFT size"><span>4096</span>
+        <select data-msg="fft"><option>2048</option><option selected>4096</option><option>8192</option><option>16384</option></select></div>
+
+      <div class="lbl" style="left:352px;top:42px">Avg</div>
+      <div class="lmenu" style="left:388px;top:42px;width:78px" title="Averaging"><span>300 ms</span>
+        <select data-msg="avg"><option>Fast</option><option selected>300 ms</option><option>Slow</option><option>Infinite</option></select></div>
+
+      <div class="lbl" style="left:352px;top:60px">Smooth</div>
+      <div class="lmenu" style="left:388px;top:60px;width:78px" title="Visual smoothing"><span>1/6 oct</span>
+        <select data-msg="smooth"><option>Off</option><option>1/12 oct</option><option selected>1/6 oct</option><option>1/3 oct</option></select></div>
+
+      <div class="ldial" id="dSlope" style="left:352px;top:80px" data-msg="slope" data-min="0" data-max="6" data-def="4.5" data-step="0.1" data-unit="dB" data-name="Slope"></div>
+      <div class="ldial" id="dRange" style="left:412px;top:80px" data-msg="range" data-min="-120" data-max="-30" data-def="-90" data-step="1" data-unit="dB" data-name="Range"></div>
+
+      <div class="ltext" id="bFreeze" style="left:352px;top:131px;width:55px">Freeze</div>
+      <div class="ltext" id="bReset" style="left:411px;top:131px;width:55px">Reset Pk</div>
+      <div class="ltext" id="bBig" style="left:352px;top:150px;width:114px">⤢ Big View</div>
+    </div>
+  </div>
+</div>
+
+<div class="notes">
+  <b>Try it:</b> hover the display for Hz / dB / note readout · click it to reset peak hold (and Infinite averaging) ·
+  drag the dials vertically (double-click resets) · Side shows only the stereo pad, hats and noise · Freeze keeps a dashed ghost curve.
+  The fake signal is 120 BPM: kick (~55 Hz), bass line, a detuned stereo pad, snare and 16th-note hats over a pink-noise floor.<br>
+  <b>Device mapping:</b> the canvas is a <code>v8ui</code> running the device script unchanged through an mgraphics → canvas shim; the controls on the right
+  stand in for native <code>live.tab</code> / <code>live.menu</code> / <code>live.dial</code> / <code>live.text</code>, which follow the Live theme automatically.
+</div>
+
+<div id="bigwin">
+  <div id="bigbar"><span class="dots"><span></span><span></span><span></span></span><span class="grow">Spektra</span></div>
+  <canvas id="big"></canvas>
+</div>
+
+<script id="spektra-src" type="text/plain">/*__SPEKTRA_JS__*/</script>
+<script>/*__SHIM_JS__*/</script>
+<script>
+(() => {
+  const THEMES = {
+    dark:  { live_lcd_bg: [0.075, 0.08, 0.09, 1] },
+    mid:   { live_lcd_bg: [0.36, 0.37, 0.39, 1] },
+    light: { live_lcd_bg: [0.93, 0.94, 0.95, 1] },
+  };
+  const q = new URLSearchParams(location.search);
+  const src = document.getElementById('spektra-src').textContent;
+  SpektraShim.createFakeAudio();
+
+  const views = [];
+  const send = (msg, ...args) => views.forEach((v) => v[msg](...args));     // [s ---spektra_cfg]
+  const onOutlet = (a) => send(...a);                                        // v8ui outlet → s ---spektra_cfg
+  const make = (el) => {
+    const v = SpektraShim.createV8ui(el, src, onOutlet);
+    v.ring('---spektra_ring'); v.meta('---spektra_meta'); v.sr(SpektraShim.SR);
+    views.push(v); return v;
+  };
+
+  function setVariant(name) {
+    document.body.className = name;
+    SpektraShim.setTheme(THEMES[name]);
+    document.querySelectorAll('#variants button').forEach((b) => b.classList.toggle('on', b.dataset.v === name));
+  }
+  document.querySelectorAll('#variants button').forEach((b) => b.onclick = () => setVariant(b.dataset.v));
+  setVariant(q.get('variant') || 'dark');
+
+  make(document.getElementById('inline'));
+
+  // live.tab
+  document.querySelectorAll('#chan div').forEach((d, i, all) => d.onclick = () => {
+    all.forEach((x) => x.classList.remove('on')); d.classList.add('on'); send('chan', i);
+  });
+  // live.menu
+  document.querySelectorAll('.lmenu select').forEach((s) => s.onchange = () => {
+    s.parentElement.querySelector('span').textContent = s.options[s.selectedIndex].text; send(s.dataset.msg, s.selectedIndex);
+  });
+  // live.dial
+  document.querySelectorAll('.ldial').forEach((d) => {
+    const min = +d.dataset.min, max = +d.dataset.max, step = +d.dataset.step;
+    let val = +d.dataset.def;
+    const render = () => {
+      const t = (val - min) / (max - min), a0 = -225 * Math.PI / 180, a1 = 45 * Math.PI / 180, a = a0 + (a1 - a0) * t;
+      const P = (ang, r) => [20 + r * Math.cos(ang), 15 + r * Math.sin(ang)];
+      const arc = (from, to, r) => { const [x0, y0] = P(from, r), [x1, y1] = P(to, r); return `M${x0},${y0} A${r},${r} 0 ${to - from > Math.PI ? 1 : 0} 1 ${x1},${y1}`; };
+      const [nx, ny] = P(a, 9);
+      d.innerHTML = `<div class="n">${d.dataset.name}</div>
+        <svg width="40" height="26"><path d="${arc(a0, a1, 11)}" stroke="var(--ctlb)" stroke-width="2.2" fill="none"/>
+        <path d="${arc(a0, Math.max(a0 + 0.001, a), 11)}" stroke="var(--la)" stroke-width="2.2" fill="none"/>
+        <line x1="20" y1="15" x2="${nx}" y2="${ny}" stroke="var(--text)" stroke-width="1.6" stroke-linecap="round"/></svg>
+        <div class="v">${step < 1 ? val.toFixed(1) : Math.round(val)} ${d.dataset.unit}</div>`;
+    };
+    const set = (v) => { val = Math.min(max, Math.max(min, Math.round(v / step) * step)); render(); send(d.dataset.msg, val); };
+    d.onmousedown = (ev) => {
+      const y0 = ev.clientY, v0 = val;
+      const mv = (e) => set(v0 + (y0 - e.clientY) * (max - min) / 150);
+      const up = () => { removeEventListener('mousemove', mv); removeEventListener('mouseup', up); };
+      addEventListener('mousemove', mv); addEventListener('mouseup', up);
+    };
+    d.ondblclick = () => set(+d.dataset.def);
+    set(val);
+  });
+  // live.text
+  const fz = document.getElementById('bFreeze');
+  fz.onclick = () => { fz.classList.toggle('on'); send('freeze', fz.classList.contains('on') ? 1 : 0); };
+  document.getElementById('bReset').onclick = () => send('resetpeak');
+
+  // big view (pcontrol open → floating subpatcher with a second v8ui)
+  const win = document.getElementById('bigwin');
+  let bigView = null;
+  const openBig = () => {
+    if (!win.classList.contains('open') && innerWidth < 1400) {
+      win.style.left = '22px'; win.style.top = '300px';
+      win.style.width = Math.min(900, innerWidth - 44) + 'px'; win.style.height = Math.min(500, Math.max(280, innerHeight - 320)) + 'px';
+    }
+    win.classList.add('open');
+    if (!bigView) {
+      bigView = make(document.getElementById('big')); bigView.bigview(1);
+      const inl = views[0];
+      // sync current settings to the new view, as [s ---spektra_cfg] would have
+      document.querySelectorAll('.lmenu select').forEach((s) => bigView[s.dataset.msg](s.selectedIndex));
+      document.querySelectorAll('#chan div').forEach((d, i) => d.classList.contains('on') && bigView.chan(i));
+      document.querySelectorAll('.ldial').forEach((d) => bigView[d.dataset.msg](+d.querySelector('.v').textContent.split(' ')[0]));
+    }
+  };
+  document.getElementById('openBig').onclick = openBig;
+  document.getElementById('bBig').onclick = openBig;
+  // drag window by its title bar
+  document.getElementById('bigbar').onmousedown = (ev) => {
+    const r = win.getBoundingClientRect(), dx = ev.clientX - r.left, dy = ev.clientY - r.top;
+    const mv = (e) => { win.style.left = (e.clientX - dx) + 'px'; win.style.top = (e.clientY - dy) + 'px'; };
+    const up = () => { removeEventListener('mousemove', mv); removeEventListener('mouseup', up); };
+    addEventListener('mousemove', mv); addEventListener('mouseup', up);
+  };
+  win.querySelector('.dots span').onclick = () => win.classList.remove('open');
+
+  // screenshot / demo hooks: ?big=1&demo=1
+  if (q.get('big') === '1') openBig();
+  if (q.get('demo') === '1') {
+    setTimeout(() => { fz.click(); }, 1500);
+    setTimeout(() => {
+      views[0].onidle(118, 70);
+      if (bigView) bigView.onidle(330, 170);
+    }, 2600);
+  }
+})();
+</script>
+</body>
+</html>

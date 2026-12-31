@@ -1,0 +1,299 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=1260">
+<title>Spektra · Groups — UI mockup</title>
+<style>
+  :root { --page:#141414; --chain:#1c1c1c; --dev:#2b2b2b; --title:#373737; --text:#d4d4d4; --muted:#8c8c8c;
+          --ctl:#1b1b1b; --ctlb:#0e0e0e; --la:#ffad56; --latext:#111; }
+  body.mid   { --page:#6c6c6c; --chain:#828282; --dev:#a6a6a6; --title:#979797; --text:#151515; --muted:#3e3e3e;
+               --ctl:#c3c3c3; --ctlb:#7d7d7d; --la:#f2a73b; --latext:#151515; }
+  body.light { --page:#b9b9b9; --chain:#cdcdcd; --dev:#e3e3e3; --title:#d2d2d2; --text:#1e1e1e; --muted:#666;
+               --ctl:#f5f5f5; --ctlb:#a9a9a9; --la:#2f7de1; --latext:#fff; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--page); color:var(--text);
+         font: 500 12px "Ableton Sans", "Ableton Sans Medium", -apple-system, "Helvetica Neue", Arial, sans-serif; }
+  header { display:flex; align-items:center; gap:18px; padding:12px 20px; flex-wrap:wrap; }
+  header h1 { font-size:15px; margin:0; }
+  header .sub { color:var(--muted); }
+  .seg { display:flex; border:1px solid var(--ctlb); border-radius:3px; overflow:hidden; }
+  .seg button { all:unset; cursor:pointer; padding:5px 11px; background:var(--ctl); color:var(--text); border-right:1px solid var(--ctlb); }
+  .seg button:last-child { border-right:0; }
+  .seg button.on { background:var(--la); color:var(--latext); }
+  .row { display:flex; gap:14px; margin:0 20px 12px; align-items:flex-start; flex-wrap:wrap; }
+  .chain { padding:10px; background:var(--chain); border-radius:4px; display:flex; gap:6px; }
+  .chain .track { writing-mode:vertical-rl; transform:rotate(180deg); font-size:11px; color:var(--muted); padding:4px 2px; }
+  .device { background:var(--dev); border-radius:3px; overflow:hidden; box-shadow:0 1px 0 rgba(0,0,0,.35); }
+  .dtitle { height:20px; background:var(--title); display:flex; align-items:center; gap:6px; padding:0 6px; font-size:11px; }
+  .power { width:11px; height:11px; border-radius:50%; background:var(--la); box-shadow: inset 0 0 0 2px var(--title); border:1px solid var(--la); }
+  .dtitle .grow { flex:1; }
+  .content { position:relative; height:169px; }
+  .content > * { position:absolute; }
+  canvas { display:block; }
+  .ltab { display:flex; height:16px; border:1px solid var(--ctlb); border-radius:2px; overflow:hidden; }
+  .ltab div { flex:1; text-align:center; line-height:14px; font-size:9.5px; background:var(--ctl); border-right:1px solid var(--ctlb); cursor:pointer; user-select:none; }
+  .ltab div:last-child { border-right:0; }
+  .ltab div.on { background:var(--la); color:var(--latext); }
+  .lbl { font-size:9.5px; line-height:15px; }
+  .lmenu { height:15px; background:var(--ctl); border:1px solid var(--ctlb); border-radius:2px; font-size:9.5px; line-height:13px;
+           padding:0 14px 0 5px; cursor:pointer; user-select:none; white-space:nowrap; overflow:hidden; }
+  .lmenu::after { content:""; position:absolute; right:5px; top:5px; border:3px solid transparent; border-top:4px solid var(--text); }
+  .lmenu select { position:absolute; inset:0; opacity:0; cursor:pointer; font-size:12px; }
+  .ldial { width:52px; height:48px; text-align:center; user-select:none; cursor:ns-resize; }
+  .ldial .n, .ldial .v { font-size:9.5px; line-height:11px; }
+  .ldial svg { display:block; margin:1px auto 0; }
+  .ltext { height:16px; border:1px solid var(--ctlb); border-radius:2px; background:var(--ctl); text-align:center; font-size:9.5px; line-height:14px; cursor:pointer; user-select:none; }
+  .ltext.on { background:var(--la); color:var(--latext); }
+  .ltext.new, .ltab.new, .lmenu.new { outline:1px dashed var(--la); outline-offset:1px; }
+  .card { background:var(--chain); border-radius:4px; padding:10px 12px; min-width:250px; }
+  .card h3 { margin:0 0 8px; font-size:11px; letter-spacing:.4px; color:var(--muted); text-transform:uppercase; }
+  .tracks div { display:flex; align-items:center; gap:8px; line-height:20px; }
+  .tracks i { width:10px; height:10px; border-radius:2px; display:inline-block; }
+  .tracks span.dev { color:var(--muted); font-size:11px; }
+  .ctrl { display:grid; grid-template-columns: 112px 140px 54px; gap:4px 8px; align-items:center; font-size:11px; }
+  .ctrl input[type=range] { width:140px; }
+  .ctrl output { color:var(--muted); }
+  .btn { all:unset; cursor:pointer; padding:4px 10px; background:var(--ctl); border:1px solid var(--ctlb); border-radius:3px; margin-top:8px; display:inline-block; }
+  .note { color:var(--muted); font-size:11px; max-width:330px; line-height:1.45; margin-top:6px; }
+  #gwin { margin:0 20px 20px; width:1180px; height:690px; resize:both; overflow:hidden; min-width:620px; min-height:340px;
+          background:var(--dev); border-radius:6px; box-shadow:0 12px 40px rgba(0,0,0,.45); display:flex; flex-direction:column; border:1px solid rgba(0,0,0,.5); }
+  #gbar { height:24px; flex:none; background:var(--title); display:flex; align-items:center; padding:0 8px; gap:8px; font-size:11px; }
+  #gbar .dots span { display:inline-block; width:10px; height:10px; border-radius:50%; margin-right:5px; background:#ff5f57; }
+  #gbar .dots span:nth-child(2){ background:#febc2e } #gbar .dots span:nth-child(3){ background:#28c840 }
+  #gbar .grow { flex:1; text-align:center; color:var(--muted); }
+  #gview { flex:1; width:100%; min-height:0; }
+</style>
+</head>
+<body class="dark">
+<!-- sitebar -->
+<style>
+.sitebar{display:flex;flex-wrap:wrap;gap:4px 18px;align-items:center;padding:9px 20px;background:#14171c;border-bottom:1px solid #262b33;color:#9aa4b1;font:14px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
+.sitebar a{color:#4ddbf2;text-decoration:none} .sitebar a:hover{text-decoration:underline}
+.sitebar b{color:#f2f5f8}
+@media (pointer:coarse){.sitebar{font-size:26px;padding:16px 24px}}
+</style>
+<nav class="sitebar" aria-label="Site">
+<a href="../../index.html"><b>Spektra</b></a>
+<a href="../index.html">Guide</a>
+<span>Interactive mockup with a made-up test signal, from <a href="../../releases/index.html#v1.2.3">release 1.2.3</a></span>
+<a href="../../releases/index.html">Releases</a>
+<a href="https://github.com/RawDataLabs/spektra">GitHub</a>
+</nav>
+<script>if(new URLSearchParams(location.search).has('shot'))document.querySelector('.sitebar').remove()</script>
+<!-- /sitebar -->
+<header>
+  <h1>Spektra · Groups</h1>
+  <span class="sub">UI mockup: 145 BPM psy test mix, the real analysis code, the same mgraphics renderers as the device</span>
+  <div class="seg" id="variants">
+    <button data-v="dark" class="on">Dark · Ice</button><button data-v="mid">Mid · Amber</button><button data-v="light">Light · Indigo</button>
+  </div>
+</header>
+
+<div class="row">
+  <div class="chain">
+    <div class="track">2 · Bass</div>
+    <!-- Spektra (540 x 169) -->
+    <div class="device" style="width:540px">
+      <div class="dtitle"><div class="power"></div><span>Spektra</span><span class="grow"></span><span style="color:var(--muted)">on track "Bass" · Group A</span></div>
+      <div class="content">
+        <canvas id="spec" style="left:4px;top:4px;width:344px;height:161px"></canvas>
+        <canvas id="gmini" style="left:4px;top:4px;width:344px;height:161px;display:none"></canvas>
+        <div class="ltab" style="left:352px;top:4px;width:114px"><div class="on">St</div><div>L</div><div>R</div><div>M</div><div>S</div></div>
+        <div class="lbl" style="left:352px;top:24px">FFT</div><div class="lmenu" style="left:388px;top:24px;width:78px"><span>4096</span></div>
+        <div class="lbl" style="left:352px;top:42px">Avg</div><div class="lmenu" style="left:388px;top:42px;width:78px"><span>300 ms</span></div>
+        <div class="lbl" style="left:352px;top:60px">Smooth</div><div class="lmenu" style="left:388px;top:60px;width:78px"><span>1/6 oct</span></div>
+        <div class="ldial" style="left:352px;top:80px" data-min="0" data-max="6" data-def="4.5" data-step="0.1" data-unit="dB" data-name="Slope"></div>
+        <div class="ldial" style="left:412px;top:80px" data-min="-120" data-max="-30" data-def="-90" data-step="1" data-unit="dB" data-name="Range"></div>
+        <div class="ltext" style="left:352px;top:131px;width:55px">Freeze</div>
+        <div class="ltext" style="left:411px;top:131px;width:55px">Reset Pk</div>
+        <div class="ltext" style="left:352px;top:150px;width:114px">⤢ Big View</div>
+        <!-- new in 1.0 -->
+        <div class="ltab new" id="view" style="left:472px;top:4px;width:64px" title="Display: own spectrum or the group"><div class="on">Spec</div><div>Grp</div></div>
+        <div class="lbl" style="left:472px;top:22px">Group</div>
+        <div class="ltab new" style="left:472px;top:37px;width:64px" title="Join a group: every track in the same group can be compared with every other one"><div>–</div><div class="on">A</div><div>B</div><div>C</div><div>D</div></div>
+        <div class="lbl" style="left:472px;top:56px;color:var(--muted)">name + colour</div>
+        <div class="lbl" style="left:472px;top:68px;color:var(--muted)">from the track</div>
+        <div class="lbl" style="left:472px;top:90px">Key</div>
+        <div class="lmenu new" style="left:472px;top:105px;width:64px" title="Song key for the pitch check (– = off)"><span>F</span>
+          <select id="key"><option>–</option><option>C</option><option>C#</option><option>D</option><option>D#</option><option>E</option><option selected>F</option><option>F#</option><option>G</option><option>G#</option><option>A</option><option>A#</option><option>B</option></select></div>
+        <div class="ltext new" id="openGroup" style="left:472px;top:131px;width:64px">⤢ Group</div>
+      </div>
+    </div>
+    <!-- Spektra Pump (470 x 169) -->
+    <div class="device" style="width:470px">
+      <div class="dtitle"><div class="power"></div><span>Spektra Pump</span><span class="grow"></span><span style="color:var(--muted)">new</span></div>
+      <div class="content">
+        <canvas id="pump" style="left:4px;top:4px;width:304px;height:161px;cursor:crosshair"></canvas>
+        <div class="ltext on" id="pOn" style="left:314px;top:4px;width:72px">Pump On</div>
+        <div class="ltab new" id="pMode" style="left:392px;top:4px;width:74px" title="Grid: x=0 is the beat. Follow: x=0 is the hit of the track you pick (click its name in the display)"><div>Grid</div><div class="on">Follow</div></div>
+        <div class="lbl" style="left:314px;top:24px">Preset</div>
+        <div class="lmenu" style="left:352px;top:24px;width:114px"><span>Psy roll</span><select id="pPreset"></select></div>
+        <div class="lbl" style="left:314px;top:44px">Band</div>
+        <div class="ltab" id="pBand" style="left:352px;top:44px;width:114px"><div class="on">Sub</div><div>Low</div><div>Full</div></div>
+        <div class="ldial" id="pDepth" style="left:318px;top:66px" data-min="0" data-max="18" data-def="4" data-step="0.5" data-unit="dB" data-name="Depth"></div>
+        <div class="ldial" style="left:378px;top:66px" data-min="0" data-max="100" data-def="100" data-step="1" data-unit="%" data-name="Mix"></div>
+        <div class="ltext" id="pFit" style="left:314px;top:131px;width:152px" title="Fit the release so the level is ~85% back just before the next 16th">Fit to groove</div>
+        <div class="lbl" style="left:314px;top:150px;color:var(--muted)">click "follows …" to pick the source</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card tracks">
+    <h3>Group A in this Set</h3>
+    <div><i style="background:#ff7354"></i>1 · Kicks<span class="dev">Spektra (Group A)</span></div>
+    <div><i style="background:#54a8ff"></i>2 · Bass<span class="dev">Spektra Pump → Spektra (Group A)</span></div>
+    <div><i style="background:#ffd652"></i>3 · Highs<span class="dev">Spektra (Group A)</span></div>
+    <div><i style="background:#b885ff"></i>4 · Atmospherics<span class="dev">Spektra (Group A)</span></div>
+    <div><i style="background:#66e0a0"></i>5 · Other<span class="dev">Spektra (Group A)</span></div>
+    <div class="note">No roles: Spektra reads each track's name and colour. Pick any two to compare in the Group window (Lead / Compare, or click the matrix). Put Spektra last on each track.</div>
+  </div>
+
+  <div class="card">
+    <h3>Test signal (mockup only)</h3>
+    <div class="ctrl" id="ts">
+      <label>Kick tail</label><input type="range" data-p="kickTailMs" min="60" max="200" step="1"><output></output>
+      <label>Kick tune</label><input type="range" data-p="kickTune" min="-50" max="50" step="1"><output></output>
+      <label>Bass tune</label><input type="range" data-p="bassTune" min="-50" max="50" step="1"><output></output>
+      <label>Bass start phase</label><input type="range" data-p="bassPhase" min="0" max="359" step="1"><output></output>
+      <label>Tempo</label><input type="range" data-p="bpm" min="138" max="150" step="0.5"><output></output>
+      <label>Atmos stereo sub</label><input type="checkbox" data-p="atmosStereoSub"><output></output>
+    </div>
+    <span class="btn" id="fixAll">Apply suggested fixes</span> <span class="btn" id="breakAll">Back to problems</span>
+    <div class="note">In Live this is your music. Here it's a synthetic psy mix so the analysis has something to judge.</div>
+  </div>
+</div>
+
+<div id="gwin">
+  <div id="gbar"><span class="dots"><span></span><span></span><span></span></span><span class="grow">Spektra · Group A</span></div>
+  <canvas id="gview"></canvas>
+</div>
+
+<script>/*__GROUP_CORE__*/</script>
+<script>/*__FAKE_PSY__*/</script>
+<script>/*__SHIM_JS__*/</script>
+<script id="spektra-src" type="text/plain">/*__SPEKTRA_JS__*/</script>
+<script id="group-src" type="text/plain">/*__GROUP_VIEW__*/</script>
+<script id="pump-src" type="text/plain">/*__PUMP_UI__*/</script>
+<script>
+(() => {
+  const THEMES = { dark: { live_lcd_bg: [0.075, 0.08, 0.09, 1] }, mid: { live_lcd_bg: [0.36, 0.37, 0.39, 1] }, light: { live_lcd_bg: [0.93, 0.94, 0.95, 1] } };
+  const q = new URLSearchParams(location.search);
+  const SR = SpektraShim.SR, RING = 65536;
+  const mix = new FakePsy.Mix(SR);
+  let key = 5;
+  const COLORS = { Kick: [1.0, 0.45, 0.33], Bass: [0.33, 0.66, 1.0], Highs: [1.0, 0.84, 0.32], Atmos: [0.72, 0.52, 1.0], Other: [0.40, 0.88, 0.63] };
+  mix.members.forEach((m) => { m.color = COLORS[m.id]; });
+  let pairSel = { lead: 'Kicks', compare: 'Bass', band: 'sub' };
+
+  // ---- bass track ring buffer for the Spektra spectrum view (as plugin~ → poke~ would)
+  const ring = { frames: RING, ch: [new Float32Array(RING), new Float32Array(RING)] }, meta = { frames: 64, ch: [new Float32Array(64)] };
+  SpektraShim.registerBuffer('---spektra_ring', ring); SpektraShim.registerBuffer('---spektra_meta', meta);
+  let widx = 0;
+  const renderChunk = (n) => {
+    const B = mix.render(n);
+    for (let i = 0; i < n; i++) { ring.ch[0][widx] = B.Bass[0][i]; ring.ch[1][widx] = B.Bass[1][i]; meta.ch[0][0] = widx; widx = (widx + 1) % RING; }
+    return B;
+  };
+  // pre-roll into the main section so the analysis has settled
+  const preroll = +(q.get('bar') || 9);
+  while (mix.bar() < preroll) renderChunk(1024);
+  let last = performance.now();
+  setInterval(() => {
+    const now = performance.now(); let n = Math.min(Math.round((now - last) / 1000 * SR), SR / 4); last = now;
+    while (n > 0) { const c = Math.min(512, n); const B = renderChunk(c); n -= c;
+      if (n <= 0) pump.play(B.phase[c - 1], mix.pumpGain); }
+  }, 15);
+
+  // what each device sees through SpektraStore in Live: the group's members + the shared pair selection
+  const source = (self) => () => ({ members: mix.members, group: 'A', key, self, sel: pairSel, setSel: (s) => { pairSel = s; } });
+  const Gv = { groupSource: source(null) }, Gm = { groupSource: source('Bass') };
+
+  // ---- v8ui instances
+  const spec = SpektraShim.createV8ui(document.getElementById('spec'), document.getElementById('spektra-src').textContent, null);
+  spec.ring('---spektra_ring'); spec.meta('---spektra_meta'); spec.sr(SR);
+  const gsrc = document.getElementById('group-src').textContent, GEX = ['paint', 'onclick', 'getvalueof', 'setvalueof'];
+  SpektraShim.createV8ui(document.getElementById('gmini'), gsrc, null, GEX, Gm);
+  SpektraShim.createV8ui(document.getElementById('gview'), gsrc, null, GEX, Gv);
+  const pump = SpektraShim.createV8ui(document.getElementById('pump'), document.getElementById('pump-src').textContent,
+    (a) => {
+      if (a[0] === 'points') { const p = []; for (let i = 1; i + 1 < a.length; i += 2) p.push([a[i], a[i + 1]]); mix.pump.points = p; }
+      if (a[0] === 'offset') mix.pump.offset = a[1];
+    },
+    ['paint', 'onclick', 'ondrag', 'points', 'depth', 'band', 'preset', 'on', 'play', 'mode', 'source', 'fit', 'getvalueof', 'setvalueof'], Gm);
+  pump.mode(1); pump.source('Kicks');
+
+  // ---- variants
+  const setVariant = (name) => { document.body.className = name; SpektraShim.setTheme(THEMES[name]);
+    document.querySelectorAll('#variants button').forEach((b) => b.classList.toggle('on', b.dataset.v === name)); };
+  document.querySelectorAll('#variants button').forEach((b) => b.onclick = () => setVariant(b.dataset.v));
+  setVariant(q.get('variant') || 'dark');
+
+  // ---- generic live.tab behaviour
+  const tab = (el, fn) => el.querySelectorAll('div').forEach((d, i, all) => d.onclick = () => { all.forEach((x) => x.classList.remove('on')); d.classList.add('on'); fn && fn(i); });
+  document.querySelectorAll('.ltab').forEach((t) => { if (!['view', 'pBand', 'pMode'].includes(t.id)) tab(t); });
+  const setView = (i) => { document.getElementById('spec').style.display = i ? 'none' : ''; document.getElementById('gmini').style.display = i ? '' : 'none'; };
+  tab(document.getElementById('view'), setView);
+  tab(document.getElementById('pMode'), (i) => { pump.mode(i); if (!i) mix.pump.offset = 0; });
+  tab(document.getElementById('pBand'), (i) => { mix.pump.band = i; pump.band(i); });
+  document.querySelectorAll('.lmenu select').forEach((s) => s.addEventListener('change', () => { s.parentElement.querySelector('span').textContent = s.options[s.selectedIndex].text; }));
+  document.getElementById('key').addEventListener('change', (e) => { key = e.target.selectedIndex - 1; });
+  document.getElementById('openGroup').onclick = () => document.getElementById('gwin').scrollIntoView({ behavior: 'smooth' });
+
+  // ---- live.dial
+  const dials = {};
+  document.querySelectorAll('.ldial').forEach((d) => {
+    const min = +d.dataset.min, max = +d.dataset.max, step = +d.dataset.step;
+    let val = +d.dataset.def;
+    const render = () => {
+      const t = (val - min) / (max - min), a0 = -225 * Math.PI / 180, a1 = 45 * Math.PI / 180, a = a0 + (a1 - a0) * t;
+      const P = (ang, r) => [20 + r * Math.cos(ang), 15 + r * Math.sin(ang)];
+      const arc = (from, to, r) => { const [x0, y0] = P(from, r), [x1, y1] = P(to, r); return `M${x0},${y0} A${r},${r} 0 ${to - from > Math.PI ? 1 : 0} 1 ${x1},${y1}`; };
+      const [nx, ny] = P(a, 9);
+      d.innerHTML = `<div class="n">${d.dataset.name}</div><svg width="40" height="26"><path d="${arc(a0, a1, 11)}" stroke="var(--ctlb)" stroke-width="2.2" fill="none"/>
+        <path d="${arc(a0, Math.max(a0 + 0.001, a), 11)}" stroke="var(--la)" stroke-width="2.2" fill="none"/><line x1="20" y1="15" x2="${nx}" y2="${ny}" stroke="var(--text)" stroke-width="1.6" stroke-linecap="round"/></svg>
+        <div class="v">${step < 1 ? val.toFixed(1) : Math.round(val)} ${d.dataset.unit}</div>`;
+    };
+    const set = (v) => { val = Math.min(max, Math.max(min, Math.round(v / step) * step)); render(); d.onchange && d.onchange(val); };
+    d.onmousedown = (ev) => { const y0 = ev.clientY, v0 = val; const mv = (e) => set(v0 + (y0 - e.clientY) * (max - min) / 150);
+      const up = () => { removeEventListener('mousemove', mv); removeEventListener('mouseup', up); }; addEventListener('mousemove', mv); addEventListener('mouseup', up); };
+    d.ondblclick = () => set(+d.dataset.def);
+    dials[d.id || d.dataset.name] = { set };
+    render();
+  });
+
+  // ---- pump controls
+  const pumpDepth = document.getElementById('pDepth');
+  pumpDepth.onchange = (v) => { mix.pump.depth = v; pump.depth(v); };
+  const pOn = document.getElementById('pOn');
+  pOn.onclick = () => { pOn.classList.toggle('on'); mix.pump.on = pOn.classList.contains('on'); pump.on(mix.pump.on ? 1 : 0); };
+  const sel = document.getElementById('pPreset');
+  Object.keys(FakePsy.PRESETS).forEach((n) => sel.add(new Option(n)));
+  const applyPreset = (name) => {
+    const P = FakePsy.PRESETS[name];
+    mix.pump.points = P.points.map((p) => p.slice()); mix.pump.band = P.band; mix.pump.depth = P.depth;
+    pump.preset(name); pump.points(...mix.pump.points.flat()); pump.band(P.band); pump.depth(P.depth);
+    dials.pDepth.set(P.depth);
+    document.querySelectorAll('#pBand div').forEach((d, i) => d.classList.toggle('on', i === P.band));
+  };
+  sel.addEventListener('change', () => applyPreset(sel.value));
+  document.getElementById('pFit').onclick = () => pump.fit();
+  applyPreset('Psy roll');
+
+  // ---- test signal
+  const ts = document.querySelectorAll('#ts [data-p]');
+  const syncTs = () => ts.forEach((el) => { const k = el.dataset.p, out = el.nextElementSibling;
+    if (el.type === 'checkbox') { el.checked = mix.p[k]; out.textContent = mix.p[k] ? 'on' : 'off'; }
+    else { el.value = mix.p[k]; out.textContent = mix.p[k] + ({ kickTailMs: ' ms', kickTune: ' c', bassTune: ' c', bassPhase: '°', bpm: '' }[k]); } });
+  ts.forEach((el) => el.addEventListener('input', () => { mix.p[el.dataset.p] = el.type === 'checkbox' ? el.checked : +el.value; syncTs(); }));
+  const DEFAULTS = Object.assign({}, mix.p);
+  const FIXED = { kickTailMs: 85, bassPhase: (DEFAULTS.bassPhase + 180) % 360, atmosStereoSub: false };
+  document.getElementById('fixAll').onclick = () => { Object.assign(mix.p, FIXED); syncTs(); };
+  document.getElementById('breakAll').onclick = () => { Object.assign(mix.p, DEFAULTS); syncTs(); };
+  if (q.get('fixed') === '1') { Object.assign(mix.p, FIXED); while (mix.bar() < preroll + 3) renderChunk(1024); }
+  syncTs();
+  if (q.get('view') === 'group') { document.querySelectorAll('#view div')[1].click(); }
+})();
+</script>
+</body>
+</html>

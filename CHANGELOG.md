@@ -1,0 +1,170 @@
+# Changelog
+
+## About the version numbers
+
+**These versions were renumbered for the public release.** Before 1.2.3, Spektra existed only as private builds with higher numbers. 1.2.3 is the private 2.2.3 with different version text and nothing else changed.
+
+| Private number | Public number |
+|---|---|
+| 2.0.0 (written "2.0") | 1.0.0 |
+| 2.*x*.*y* | 1.*x*.*y* (2.0.5 → 1.0.5, 2.2.3 → 1.2.3) |
+| 1.0.1 (early prototype) | 0.9.1 |
+| 1.0 (early prototype) | 0.9.0 |
+
+- 1.2.3 is the first version published as a download. The versions before it are listed for reference.
+- Everything below uses the public numbers, including texts written before the renumbering.
+- Parameter names, saved state and the data devices share with each other are the same as in the private 2.2.3, so Live Sets made with it should open as before (not tested in Live).
+- [Spektra Alien](experiments/alien-skins/README.md) has its own version line. It wasn't renumbered.
+
+"Fixed" below means fixed in offline tests; most of it isn't confirmed in Ableton Live yet. One problem is confirmed in Live: the small view still flickers in 1.2.3 (see [1.1.2](#112)).
+
+## 1.2.3
+
+First public release. [Download](https://github.com/RawDataLabs/spektra/releases/tag/v1.2.3) · [guide for this version](https://rawdatalabs.github.io/spektra/v1.2.3/guide/) · [known issues](docs/reference.md#known-issues-in-123)
+
+**Still open:** the small view flickers when you move the mouse over it while Big View is closed, only on the last Spektra in a chain (confirmed in Live).
+
+Three leftovers of 1.2.2's no-false-all-clear fix.
+
+- **Captures belong to their band.** Switching BAND after a capture could show *✓ Tuning … (fixed)* with unchanged audio, since pair readings differ between Sub, Low and Full. In another band the pair checks now show no before value and no *✓ fixed*; captured rows read *not checked now (switch to Sub)*. The mono sub and headroom keep their comparison. The capture button names its band.
+- **Tuning colour follows What to fix.** When tuning isn't judged (a waveform that varies from beat to beat), the header pill reads *TUNE n/a* in the neutral colour instead of green or red, and the Pair card's pitch row and the PITCH tab are neutral too.
+- The strip's *Nothing found, partly checked* panel was drawn green under the neutral colour; it is now filled once, neutral.
+
+## 1.2.2
+
+No false all-clears in *What to fix*.
+
+- **"Fixed" means fixed.** 1.2.1 showed any captured problem that was no longer listed as *✓ fixed*, including after just selecting another pair, when a track went silent, or when a check stopped being judged (waveform varies, phase withheld, layer rule). A captured problem is now *fixed* only when the same check is judged now, for the same pair or track, and is within target; otherwise it stays grey as *not checked now* with the reason.
+- **Skipped checks are named.** Each check now reports whether it was judged, and why not. *Checked …* and the strip's *… OK* list only judged checks. When any pair check wasn't judged (a waveform that varies beat to beat, a silent track), the headline is *Nothing found in what was checked* with a PARTIAL chip, and the strip says *Nothing found, partly checked*: no green all-clear. *Mono sub on N tracks* counts only tracks that are playing and have a sub.
+- The mono row shows its value and its before value in the same format (*+2 dB S/M (before +2 dB S/M)*).
+
+## 1.2.1
+
+Corrections to 1.2.0's *What to fix* advice.
+
+- **Headroom is a reading, not a problem.** 1.2.0 listed it when its pre-fader estimate was above −3 dBFS, which raised false alarms: tracks with hot device output and lowered faders were flagged while the master was fine. It is now neutral text at the bottom of the card. It says it assumes faders at 0 dB and nothing after Spektra, and asks you to check the master's peak meter.
+- **Level advice keeps the balance.** 1.2.0's "Utility Gain −N dB on the loudest source" didn't reach its target (one test case went from −1.1 to −1.7 dBFS, then suggested lowering the bass) and changed the kick/bass balance. Now: if the master reads too high, lower every track by the same N dB; the sum falls by exactly N.
+- **One rule for wave r.** Polarity and delay advice, its colour and the WAVE pill now need |wave r| ≥ 0.5 (layers of one sound), the same rule What to fix uses. 1.2.0's Waveforms card advised *flip polarity + delay lead 9.6 ms* at r −0.21 while the handover was in phase.
+- **Coverage.** What to fix and the strip say which pair the pair checks cover, that the mono check covers every track, and name other pairs over the clash limit in the matrix. 1.2.0 said *Nothing found* and *N tracks checked* while only one pair was checked.
+
+## 1.2.0
+
+*What to fix*, built on 1.1.2.
+
+- **What to fix:** a new first tab in the Group window lists the group's problems worst first: overlap, tuning, handover phase, layers, clash, mono sub, headroom (headroom became a reading in 1.2.1). Each has its measured value, its target, and one fix using a stock Live 12 device and a setting (Utility, Track Delay, EQ Eight, DS Kick, Spektra Pump). Thresholds are Spektra's existing limits, and the fixes follow the guide's section 9. Nothing is listed when a reading isn't reliable.
+- **Before/after:** *Capture before* stores the readings, then each row shows its before value and fixed problems are listed with before → now.
+- **Headroom:** each track's sample peak, an estimate of the tracks' summed peak (labelled as an estimate: beat-averaged, mono, before faders, lower than the real peak) and the worst case if every peak met. It was flagged when the low estimate was above −3 dBFS, with the fix to turn the loudest source down (both withdrawn in 1.2.1). The overlap row says whether shortening the tail would also give peak back.
+- **Grp strip:** shows the single top problem, one about its own track first.
+- **Data:** each Spektra now also publishes its sample peak. The layout stays additive (minor 4, four floats appended), so 1.0.5–1.1.2 devices in the same Set keep working and are asked to update only for their peak.
+
+## 1.1.2
+
+Reduces redraws, to stop flicker in the small Spec view on the device. **It did not cure the flicker:** in Live, 1.2.3 still flickers when you move the mouse over the small view while Big View is closed, only on the last Spektra in a chain. Display only: the analysis, the shared buffer layout and its version are unchanged, so 1.1.1 devices in the same Set work as before.
+
+- **Suspected cause:** too many redraws. This was inferred, and it wasn't the whole cause. The flicker couldn't be reproduced offline; the reports at the time:
+  - The flicker appears in the small view only after several tracks have Spektra.
+  - It stops while Big View is open, except while Big View is being resized.
+- **What 1.1.1 did:** every Spektra had four views (small Spec, small Grp hidden underneath it at the same position, Big View window, Group window). Each one asked Max for a redraw 30 times a second whether or not it was shown, the window open or anything changed: about 120 requests a second per Spektra, 970 with 8. Resizing Big View rewrote the window's box on every 33 ms tick.
+- **What changed:**
+  - A view asks for redraws only while it is shown and something changed.
+  - The hidden small view is out of presentation.
+  - Closed windows are silent from load on.
+  - Window resizes are applied once settled (at most every 400 ms during a drag) and always end at the final size.
+  - Publishing has its own timer.
+  - The small view fills its whole rectangle, corners included.
+  - A failed theme read keeps the last good palette.
+  - A drawing error drops one layer, not the frame.
+  - The spectrum reads only the new samples each frame (it used to re-read the whole FFT window).
+- **Measured offline** (a model of Max's scheduling in Node, `tests/lib/maxsim.mjs`, not Live): with 8 Spektras, one track selected, windows closed:
+  - Redraw requests: 970/s → 44/s while playing, 970/s → 13/s while stopped and silent.
+  - JS time: 279 → 288 ms per second while playing (within the measurement's noise), 138 → 35 ms while stopped.
+  - Samples peeked from buffers: 1.41M → 1.26M per second.
+  - With one Spektra stopped and settled: 0 redraws (was 121/s).
+- **Diagnostic:** alt-click any Spektra view (or send `stats`) for one console line per view of that device: paints/s, redraw requests/s, paints without a request, paint times, errors, publishing time, and window state with resize writes. See the *Small Spec view flicker* part of the [Live checklist](docs/live-checklist.md).
+
+## 1.1.1
+
+Display fixes only; the analysis is unchanged.
+
+- **Time axis:** PITCH, TIME-FREQ and WAVE now count from the lead's hit (*0 ms = Kick hit*), as their titles say. 1.1.0 counted from the lead's Sub peak, which comes up to ~75 ms after a slow kick's hit, so the hit read −73 ms and the card's *within 20 c after 168 ms* (counted from the onset) couldn't be found on the axis. The lead's settle time is now a time on that axis (*within 20 c at 165 ms*); the compare's says where its onset is and counts from it (*onset at 116 ms, …; within 20 c 13 ms later*). The WAVE tab shows the same window, with the same ticks.
+- **Withheld advice isn't a pass:** when phase advice is withheld for any reason (no settled note, notes apart or changing, waveform varies, too little shared energy), the PHASE pill, the Pair card row, the Waveforms chip (*N/A*) and the Grp strip tile are grey instead of green.
+
+## 1.1.0
+
+New views for the kick's pitch, the click and time–frequency, plus two display fixes. Layout is additive again (layout minor 3: two 1024-point envelopes appended), so 1.0.5 and 1.0.6 devices in the same Set keep working.
+
+- **Kick pitch over time** (gap 2): the pitch is tracked cycle by cycle from each track's onset (Waveforms › PITCH), and the settled tail is its note. Tuning and phase advice use it. With my test kick (a sine sweeping from 250 Hz to F1, `tests/lib/lab.mjs`), a 25 ms sweep read F1 +14 to +22 c in 1.0.6 and now reads F1 +0 c; one with a 20 ms decay read G♯1 −23 c and now reads *still falling*, with no note and no phase advice; short kicks (15–19 ms decay, 4–8 ms sweep) that read "—" now read F1 0 to +3 c. The card shows the sweep's start and when it settles. Limits, from a different synthetic kick (250 Hz → F1, 145 BPM, 48 kHz) run on 1.1.1: with a 25 ms sweep, a 45 ms decay reads +2 c and a 30 ms decay +10 c (within the 15 c OK limit, but biased sharp); with a 25 ms sweep, decays of 15–20 ms read *still falling*. Short kicks get a note only with a fast sweep (8 ms sweep, 15 ms decay: +3 c).
+- **Attack and click** (gap 8): a Pair-card row with each track's attack time and click level (2–8 kHz in the first 10 ms), from full-rate audio. The Full-band Clash spectra now reach just under the beat waveform's limit (~4.7 kHz at 145 BPM) instead of 4 kHz. An older Spektra shows *update Spektra on <track> (1.1.0+) to see attack and click*.
+- **Time–frequency** (gap 9): Clash › TIME-FREQ shows one beat of the lead and compare in the Low band with the measured pitch curves on top. It costs nothing while hidden (about 10 ms per analysis while shown).
+- **Envelope r:** the matrix and the Pair card now use the same calculation, and the Pair card shows the matrix's smoothed value. 1.0.6's matrix used unsmoothed Sub levels (which ripple at 43 Hz) and showed e.g. −0.6 where the Pair card said −0.69. Matrix cells show two decimals when they are wide enough.
+- **Cut-off advice:** the Waveforms card wraps its text instead of cutting it (*+0.3 d…*, *Kick's 2nd ha…*), and the Grp strip shortens phase advice step by step, always keeping the direction (*Bass 2.5 ms earlier*, *flip Bass*).
+- Cost (offline, 4 tracks): publisher 6.2 → 6.7 ms of main thread per audio second per track; full analysis 30 → 36 ms, the Grp strip's lite analysis 8.5 → 11.5 ms, both under the existing self-limiting interval.
+
+## 1.0.6
+
+Corrections to the Group window's readings (no new views). Layout is additive: header slot 9 carries a layout minor (2), and 1.0.5 devices in the same Set keep working (see *Mixed versions*).
+
+- **Notes that change** (gap 5): each Spektra now reads the pitch of every 16th that starts with a new note, beat by beat (last 16 beats), and publishes it. A track whose notes change (e.g. F1/G♯1 alternating) gets no single pitch: the Pitch row lists its notes, e.g. *F1 / G♯1 (changes)*, and tuning and phase advice are withheld. 1.0.5 read the averaged waveform's blend as a note. A main note played at least 75 % of the time is shown as *mostly F1*, so one colour note per bar no longer pulls the reading flat. A steady, retriggered bass is not flagged. A 1.0.5 Spektra shows *update Spektra on Bass (1.0.6+) to check note changes*.
+- **Octaves** (gap 4): a bass an octave above (or below) the kick is phase-checked at the shared frequency, the lower track's 2nd harmonic against the higher track's fundamental, from a least-squares fit of both partials. If that harmonic is weak (< −24 dB), the advice says so in plain words (*Kick has little energy at 87 Hz (−35 dB), they barely interact*). 1.0.5 said *different notes*. Raw cents were compared, so tuning read OK and phase didn't.
+- **2nd harmonic** (gap 4): a new Pair-card row shows the phase between the two tracks' 2nd harmonics (Low band, which keeps them) and what the suggested move does there: *helps there too*, *about the same*, or *worse there, a trade-off*.
+- **Every transition** (gap 6): every onset in the beat is checked, kick → bass, bass note → bass note, and the last bass note into the next kick. Cross-track transitions get overlap, sum vs parts and phase; note-to-note ones get the previous note's level at the next onset. The worst is named in the Pair card's *Transitions* row, and each transition is marked on the Groove Lens (hover for details).
+- **Labels** (gap 7): *stereo corr* (meter), *envelope r* (Pair card, matrix), *wave r* (Waveforms card, header chip) and *S/M* for the mono check (which no longer prints an "r"). Hover any of them in the Group window for a one-line explanation.
+
+## 1.0.5
+
+The Group window no longer flickers while stopped, and four analysis fixes.
+
+- **Registry freed by garbage collection (root cause, reproduced in simulation):** the shared registry (`Dict spektra_groups`) was opened with `new Dict()` on every call and nothing held it, so Max's JS garbage collector could free it, playing or stopped. Heartbeats then re-filled it one track at a time over a second. Views saw 1, then 2, then 3 tracks ("1 track · 2 waiting"), and the shared pair selection was lost, so other windows jumped to a default pair. Each script now keeps one `Dict`, and both devices hold a `[dict spektra_groups]`.
+- Leaving a group or deleting a device writes a tombstone and is shown at once. An entry that goes missing for any other reason is held with its last data until its 10 s TTL.
+- Stopped: *N waiting* counts only tracks that never analysed a beat (1.0.4 counted every stopped track that wasn't in the held analysis). Stopping no longer folds the unfinished beat in on the next Play. The header says *stopped: holding the last analysis*.
+- A lost pair selection is kept and written back. Fixed a draw error with tracks missing a colour.
+- Console lines (rate-limited) report member-set changes and falls to the waiting screen with the reason, and each view posts its version once.
+- **Pitch:** the refinement can no longer return a negative or out-of-range pitch. Its correction is bounded to half a step, an edge maximum re-centres the search, and a result outside the band's range gives no reading.
+- **Sum vs parts:** measured from the stored waveforms at their real levels, over the beat and ±30 ms around the handover. This replaces the equal-level `20·log|cos(Δφ/2)|` estimate.
+- **Phase advice:** the shortest signed shift (within ±half a period) on the compare track ("delay Bass 3.9 ms" / "move Bass 3.9 ms earlier" / "flip polarity of Bass"). It's withheld when the pitches are more than 35 c apart or a waveform varies from beat to beat.
+- **Repeats?:** each track's beat-to-beat repeatability (averaged-waveform energy vs mean-square energy, both already published, so no layout change). Below −3 dB the pair card warns, and phase and waveform advice is withheld.
+- Tests: 15 new in `tests/groups-105.test.mjs`, with a fake Max whose `Dict` is freed at a real V8 garbage collection. All 15 fail on the 1.0.4 build.
+
+## 1.0.4
+
+A steadier Group window header and values.
+
+- *N waiting* used to subtract the analysed tracks from the current roster. The roster updates every 250 ms, while the analysis shown can be up to a second old, so playing tracks were briefly counted as waiting. Now it counts only tracks with no analysed beat yet (or not playing).
+- *Not updating* has hysteresis: on after 4 s without a heartbeat, off under 2 s.
+- Matrix values are smoothed across analyses, and the *active* threshold has hysteresis, so loops with silent bars (e.g. 2-, 3- and 4-bar clips together) don't make cells jump between 0 and a value.
+- The header says *song bar N*: Live's position, not a sum of clip lengths.
+- Analysis load is self-limiting (never more than ~10% of the time per view), and the compact **Grp** strip skips the clash, matrix and sections work it doesn't draw.
+- Regression tests cover the waiting count, stale hysteresis and polymetric loops.
+
+## 1.0.3
+
+Fixed the Group window flickering and cycling between the analysis and the waiting screen.
+
+- **Cause:** every visible Group view re-ran the full group analysis (tens of ms each) about 7 times a second on Max's main thread. That thread also runs every Spektra's heartbeat. Under that load, heartbeats could arrive more than 4 s apart, which dropped members from the group list. Any single failed buffer read also dropped a member. The view then fell back to the waiting screen, which is cheap to draw, so the thread recovered and the analysis came back. The cycle repeated.
+- **Fix:** the view re-analyses only when the data changed (at most once a second, or immediately when you click). Each member's summary is re-read only when its beat count changes. Failed or invalid reads keep the last good summary. Members stay listed for 10 s (marked *not updating* after 3 s). The last analysis is held for 6 s instead of blanking. Pitch refinement is faster.
+- **Also fixed:** track renames and colour changes now reach the Group window within ~5 s. New stability tests cover transient read failures, garbage reads, starved heartbeats, leave/rejoin and the analysis rate. `npm test` now runs every test file.
+
+## 1.0.2
+
+Spektra Pump explains Follow and works before the first beat.
+
+- The *follows — pick* list holds every Spektra in Pump's Group, playing or not, except the one on Pump's own track. Before, it only offered tracks already analysed, so with the transport stopped clicks did nothing.
+- The display says what is missing (*Group is –*, *No Spektra in Group A yet*, *Kick: waiting for Play*, …), and that Pump times the duck from the followed track's Spektra rather than its audio.
+- In Live the playhead and GR meter now move: the display receives the beat phase from `plugphasor~` through `snapshot~`, and Mix reaches the display. A stopped transport is shown.
+- In Follow mode the playhead is drawn relative to the hit, like the curve.
+
+## 1.0.1
+
+Groups setup is self-explanatory. Every Spektra announces itself to its group even while the transport is stopped or silent. Until something is analysed, the Group window and the Grp view list each member with what it waits for (*waiting for Play*, *no audio*, *listening…*), plus the setup steps. They also explain that a Live group track counts as one member. The analysis stays on screen after you stop, instead of reverting to "waiting for members" after 4 s.
+
+## 1.0.0
+
+Groups (any tracks, any pair, correlation matrix, groove lens, clash, waveform cross-correlation, pitch, phase, mono sub, sections) and the new Spektra Pump device.
+
+## 0.9.1
+
+Fixed stereo. `plugin~ 2` / `plugout~ 2` create a *single* channel in Max 9 (the arguments are channel lists), so only one channel was passed and analysed. The device now uses plain `plugin~` / `plugout~`, and the validator rejects non-stereo I/O. Fixed the "Pk"/"Corr" label overlap in the big view.
+
+## 0.9.0
+
+First prototype: the single-track analyzer. Spektra Alien is built on this version, with the 0.9.1 stereo fix.

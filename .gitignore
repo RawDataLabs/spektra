@@ -1,0 +1,11 @@
+.DS_Store
+node_modules/
+__pycache__/
+build/
+!experiments/alien-skins/build/
+experiments/alien-skins/build/out/
+experiments/alien-skins/dist/
+maxdevtools/
+tests/out/
+release/
+*.zip

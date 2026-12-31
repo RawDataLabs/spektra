@@ -1,0 +1,42 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Spektra Alien 1.1.0 — embedded script test</title>
+<style>
+  body { margin: 0; background: #1e1e1e; padding: 10px; font: 12px -apple-system, Arial, sans-serif; color: #aaa; }
+  canvas { display: block; margin-bottom: 10px; }
+  #inline { width: 344px; height: 161px; }
+  #big { width: 900px; height: 500px; }
+</style>
+</head>
+<body>
+<canvas id="inline"></canvas>
+<canvas id="big"></canvas>
+<script src="mockup-shim.js"></script>
+<script src="out/embedded.js"></script>
+<script>
+  // Runs the script exactly as embedded in dist/Spektra Alien.amxd through the repo mockup shim,
+  // sending the same messages the device's init chain and live.* params send.
+  const Q = new URLSearchParams(location.search);
+  const BG = { dark: [0.08, 0.085, 0.095, 1], mid: [0.40, 0.40, 0.40, 1], light: [0.85, 0.85, 0.85, 1] };
+  SpektraShim.setTheme({ live_lcd_bg: BG[Q.get('theme') || 'dark'] });
+  SpektraShim.createFakeAudio();
+  const EXPORTS = ['paint', 'onidle', 'onidleout', 'onclick', 'ondrag', 'ring', 'meta', 'sr', 'fft', 'avg',
+    'smooth', 'slope', 'chan', 'range', 'freeze', 'resetpeak', 'bigview', 'skin', 'notifydeleted'];
+  const views = [document.getElementById('inline'), document.getElementById('big')].map((c) => SpektraShim.createV8ui(c, EMBEDDED, null, EXPORTS));
+  const skin = +(Q.get('skin') || 0);
+  views.forEach((v, i) => {
+    v.ring('---spektra_ring'); v.meta('---spektra_meta'); v.sr(SpektraShim.SR);
+    v.chan(0); v.fft(1); v.avg(+(Q.get('avg') || 1)); v.smooth(2); v.slope(4.5); v.range(-90); v.freeze(0);
+    v.skin(skin);
+    if (i === 1) v.bigview(1);
+  });
+  if (Q.get('hover')) {
+    const [fx, fy] = Q.get('hover').split(',').map(Number);
+    views[1].onidle(fx * 900, fy * 500); views[0].onidle(fx * 344, fy * 161);
+  }
+  if (Q.get('freezeAt')) setTimeout(() => views.forEach((v) => v.freeze(1)), +Q.get('freezeAt') * 1000);
+</script>
+</body>
+</html>

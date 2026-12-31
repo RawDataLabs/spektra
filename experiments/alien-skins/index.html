@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Spektra Alien 1.1.0 — Alien skins (preview)</title>
+<style>
+  :root { --bg: #111214; --card: #1a1b1e; --ink: #e6e8ec; --dim: #8a8f98; --acc: #6ff0d8; --line: #2a2c31; }
+  body.light { --bg: #d9d9d9; --card: #ececec; --ink: #1d1f24; --dim: #5d626b; --acc: #6b2a8a; --line: #c4c4c4; }
+  body.mid { --bg: #3b3b3b; --card: #474747; --ink: #f0eee8; --dim: #b8b5ad; --acc: #ffb84a; --line: #555; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 13px/1.4 -apple-system, "Helvetica Neue", Arial, sans-serif; }
+  header { padding: 14px 20px 6px; display: flex; align-items: baseline; gap: 14px; flex-wrap: wrap; }
+  h1 { font-size: 17px; margin: 0; letter-spacing: .02em; }
+  header .sub { color: var(--dim); }
+  .bar { display: flex; flex-wrap: wrap; gap: 14px; align-items: center; padding: 6px 20px 12px; border-bottom: 1px solid var(--line); }
+  .bar label { color: var(--dim); display: flex; gap: 6px; align-items: center; }
+  .seg { display: inline-flex; border: 1px solid var(--line); border-radius: 5px; overflow: hidden; }
+  .seg button { background: transparent; color: var(--ink); border: 0; padding: 3px 9px; cursor: pointer; font: inherit; }
+  .seg button.on { background: var(--acc); color: #000; }
+  select, button.btn { background: var(--card); color: var(--ink); border: 1px solid var(--line); border-radius: 5px; padding: 3px 8px; font: inherit; }
+  button.btn.on { background: var(--acc); color: #000; }
+  main { display: grid; grid-template-columns: 470px 1fr; gap: 18px; padding: 16px 20px 30px; align-items: start; }
+  .cards { display: flex; flex-direction: column; gap: 12px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 8px 8px 8px; cursor: pointer; }
+  .card.sel { outline: 2px solid var(--acc); }
+  .card .t { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; margin: 0 2px 6px; }
+  .card .t b { font-size: 13px; }
+  .card .t span { color: var(--dim); font-size: 11px; font-variant-numeric: tabular-nums; }
+  .card p { margin: 6px 2px 0; color: var(--dim); font-size: 11.5px; }
+  canvas { display: block; }
+  canvas.inline { width: 452px; height: 169px; }
+  .bigwrap { position: sticky; top: 12px; }
+  .bigwrap .t { display: flex; justify-content: space-between; margin-bottom: 6px; color: var(--dim); }
+  canvas.big { width: 900px; height: 500px; border-radius: 6px; }
+  .notes { color: var(--dim); max-width: 900px; font-size: 12px; margin-top: 10px; }
+  .notes code { color: var(--ink); }
+  body.solo main { display: block; }
+  body.solo .cards, body.solo header, body.solo .bar, body.solo .notes, body.solo .bigwrap .t { display: none; }
+  body.solo main { padding: 0; }
+  @media (max-width: 1440px) { main { grid-template-columns: minmax(0, 1fr); } .bigwrap { position: static; order: -1; min-width: 0; } }
+  .scroll { overflow-x: auto; }
+  .cards { min-width: 0; } .card { overflow-x: auto; max-width: 470px; }
+  .limits { margin: 12px 20px 4px; padding: 8px 12px; border: 1px solid var(--line); border-left: 4px solid #ffb847; border-radius: 6px; max-width: 900px; }
+</style>
+</head>
+<body>
+<!-- sitebar -->
+<style>
+.sitebar{display:flex;flex-wrap:wrap;gap:4px 18px;align-items:center;padding:9px 20px;background:#14171c;border-bottom:1px solid #262b33;color:#9aa4b1;font:14px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
+.sitebar a{color:#4ddbf2;text-decoration:none} .sitebar a:hover{text-decoration:underline}
+.sitebar b{color:#f2f5f8}
+</style>
+<nav class="sitebar" aria-label="Site">
+<a href="../index.html"><b>Spektra</b></a>
+<a href="../releases/index.html#alien-v1.1.0">Spektra Alien 1.1.0 (experimental)</a>
+<a href="../releases/index.html">Releases</a>
+<a href="https://github.com/RawDataLabs/spektra">GitHub</a>
+</nav>
+<!-- /sitebar -->
+<header>
+  <h1>Spektra Alien 1.1.0 — Alien skins</h1>
+  <span class="sub">Preview only · same analyzer as 0.9.1 · every skin draws through an mgraphics shim (ports to v8ui as-is) · synthetic 145 BPM psy signal</span>
+</header>
+<p class="limits"><b>Experimental.</b> Spektra Alien is built on the early 0.9.1 prototype. It has no Groups, no What to fix and none of the fixes made since. For mixing, use <a href="../index.html" style="color:var(--acc)">Spektra</a>.</p>
+<div class="bar">
+  <label>Channel <span class="seg" id="chan"><button data-v="0" class="on">St</button><button data-v="1">L</button><button data-v="2">R</button><button data-v="3">M</button><button data-v="4">S</button></span></label>
+  <label>Avg <select id="avg" title="Device default is 300 ms; the preview starts on Fast so rhythm-driven skins move"><option value="0" selected>Fast</option><option value="1">300 ms</option><option value="2">Slow</option><option value="3">Infinite</option></select></label>
+  <label>Smooth <select id="smooth"><option value="0">Off</option><option value="1">1/12</option><option value="2" selected>1/6</option><option value="3">1/3</option></select></label>
+  <label>Slope <input id="slope" type="range" min="0" max="6" step="0.5" value="4.5"><span id="slopev">4.5</span></label>
+  <label>Range <select id="range"><option>-60</option><option>-72</option><option selected>-90</option><option>-120</option></select></label>
+  <button class="btn" id="freeze">Freeze</button>
+  <button class="btn" id="reset">Reset Pk</button>
+  <label>Live theme <span class="seg" id="theme"><button data-v="dark" class="on">Dark</button><button data-v="mid">Mid</button><button data-v="light">Light</button></span></label>
+</div>
+<main>
+  <div class="cards" id="cards"></div>
+  <div class="bigwrap">
+    <div class="t"><span id="bigtitle">Big view</span><span id="bigperf"></span></div>
+    <div class="scroll"><canvas class="big" id="big"></canvas></div>
+    <div class="notes">
+      Click a card to show it in the big view. Hover any display for the Hz / dB / note readout; click to reset peaks.
+      Card numbers = live draw time in this browser and per-frame cost counted by the shim
+      (<code>paths</code> = fill/stroke rasterisations, <code>segs</code> = path segments, <code>grads</code> = gradients created).
+      Path counts are the portable cost proxy for Cairo in Max; browser ms is only indicative.
+    </div>
+  </div>
+</main>
+<script src="mgshim.js"></script>
+<script src="analyzer.js"></script>
+<script src="signal.js"></script>
+<script src="kit.js"></script>
+<script src="skins/bloom.js"></script>
+<script src="skins/glyphs.js"></script>
+<script src="skins/radar.js"></script>
+<script src="skins/terrain.js"></script>
+<script src="skins/crt.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,46 @@
+# Publishes a release when a version tag is pushed: v1.2.3 (Spektra) or
+# alien-v1.1.0 (Spektra Alien, always a pre-release and never "latest").
+name: Release
+
+on:
+  push:
+    tags: ['v[0-9]+.[0-9]+.[0-9]+', 'alien-v[0-9]+.[0-9]+.[0-9]+']
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    uses: ./.github/workflows/test.yml
+
+  release:
+    needs: test
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+      - run: npm run build
+      - run: npm run build:alien
+      - run: node tools/package-release.mjs "$GITHUB_REF_NAME"
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          # Only the highest version is "Latest", whatever order the release jobs finish in.
+          newest=$(git ls-remote --tags --refs "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" | sed 's|.*refs/tags/||' \
+            | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' | sort -V | tail -1 || true)
+          flags=(--latest=false)
+          case "$GITHUB_REF_NAME" in
+            alien-*) title="Spektra Alien ${GITHUB_REF_NAME#alien-v} (experimental)"; flags+=(--prerelease) ;;
+            *) title="Spektra ${GITHUB_REF_NAME#v}"
+               if [ "$GITHUB_REF_NAME" = "$newest" ]; then flags=(--latest); fi ;;
+          esac
+          gh release create "$GITHUB_REF_NAME" release/*.zip --repo "$GITHUB_REPOSITORY" --verify-tag \
+            --title "$title" --notes-file ".github/release-notes/$GITHUB_REF_NAME.md" "${flags[@]}"
