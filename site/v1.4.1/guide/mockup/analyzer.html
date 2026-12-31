@@ -1,0 +1,1484 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=1460">
+<title>Spektra — UI mockup</title>
+<style>
+  :root { --page:#141414; --chain:#1c1c1c; --dev:#2b2b2b; --title:#373737; --text:#d4d4d4; --muted:#8c8c8c;
+          --ctl:#1b1b1b; --ctlb:#0e0e0e; --la:#ffad56; --latext:#111; --hl:#3a3a3a; }
+  body.mid   { --page:#6c6c6c; --chain:#828282; --dev:#a6a6a6; --title:#979797; --text:#151515; --muted:#3e3e3e;
+               --ctl:#c3c3c3; --ctlb:#7d7d7d; --la:#f2a73b; --latext:#151515; --hl:#b8b8b8; }
+  body.light { --page:#b9b9b9; --chain:#cdcdcd; --dev:#e3e3e3; --title:#d2d2d2; --text:#1e1e1e; --muted:#666;
+               --ctl:#f5f5f5; --ctlb:#a9a9a9; --la:#2f7de1; --latext:#fff; --hl:#d8d8d8; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--page); color:var(--text);
+         font: 500 12px "Ableton Sans", "Ableton Sans Medium", -apple-system, "Helvetica Neue", Arial, sans-serif; }
+  header { display:flex; align-items:center; gap:18px; padding:14px 22px; }
+  header h1 { font-size:15px; margin:0; letter-spacing:.3px; }
+  header .sub { color:var(--muted); }
+  .seg { display:flex; border:1px solid var(--ctlb); border-radius:3px; overflow:hidden; }
+  .seg button { all:unset; cursor:pointer; padding:5px 11px; background:var(--ctl); color:var(--text); border-right:1px solid var(--ctlb); }
+  .seg button:last-child { border-right:0; }
+  .seg button.on { background:var(--la); color:var(--latext); }
+  .chain { margin:8px 22px; padding:12px; background:var(--chain); border-radius:4px; display:inline-block; }
+  .device { width:470px; background:var(--dev); border-radius:3px; overflow:hidden; box-shadow:0 1px 0 rgba(0,0,0,.35); }
+  .dtitle { height:20px; background:var(--title); display:flex; align-items:center; gap:6px; padding:0 6px; font-size:11px; }
+  .power { width:11px; height:11px; border-radius:50%; background:var(--la); box-shadow: inset 0 0 0 2px var(--title); border:1px solid var(--la); }
+  .dtitle .grow { flex:1; }
+  .dtitle .ico { color:var(--muted); font-size:10px; }
+  .content { position:relative; width:470px; height:169px; }
+  .content > * { position:absolute; }
+  canvas { display:block; }
+  #inline { left:4px; top:4px; width:344px; height:161px; cursor:crosshair; }
+  .ltab { display:flex; height:16px; border:1px solid var(--ctlb); border-radius:2px; overflow:hidden; }
+  .ltab div { flex:1; text-align:center; line-height:14px; font-size:9.5px; background:var(--ctl); border-right:1px solid var(--ctlb); cursor:pointer; user-select:none; }
+  .ltab div:last-child { border-right:0; }
+  .ltab div.on { background:var(--la); color:var(--latext); }
+  .lbl { font-size:9.5px; color:var(--text); line-height:15px; }
+  .lmenu { position:absolute; height:15px; background:var(--ctl); border:1px solid var(--ctlb); border-radius:2px; font-size:9.5px; line-height:13px;
+           padding:0 14px 0 5px; cursor:pointer; user-select:none; white-space:nowrap; overflow:hidden; }
+  .lmenu::after { content:""; position:absolute; right:5px; top:5px; border:3px solid transparent; border-top:4px solid var(--text); }
+  .lmenu select { position:absolute; inset:0; opacity:0; cursor:pointer; font-size:12px; }
+  .ldial { width:52px; height:48px; text-align:center; user-select:none; cursor:ns-resize; }
+  .ldial .n { font-size:9.5px; line-height:11px; }
+  .ldial svg { display:block; margin:1px auto 0; }
+  .ldial .v { font-size:9.5px; line-height:11px; }
+  .ltext { height:16px; border:1px solid var(--ctlb); border-radius:2px; background:var(--ctl); text-align:center; font-size:9.5px; line-height:14px; cursor:pointer; user-select:none; }
+  .ltext.on, .ltext:active { background:var(--la); color:var(--latext); }
+  .notes { margin:8px 22px 22px; color:var(--muted); max-width:900px; line-height:1.55; }
+  .notes b { color:var(--text); }
+  /* big view: in-page stand-in for the floating Max window */
+  #bigwin { position:fixed; left:540px; top:70px; width:900px; height:500px; min-width:420px; min-height:260px; resize:both; overflow:hidden;
+            background:var(--dev); border-radius:6px; box-shadow:0 18px 50px rgba(0,0,0,.55); display:none; flex-direction:column; border:1px solid rgba(0,0,0,.5); }
+  #bigwin.open { display:flex; }
+  #bigbar { height:24px; flex:none; background:var(--title); display:flex; align-items:center; padding:0 8px; gap:8px; cursor:move; font-size:11px; }
+  #bigbar .dots span { display:inline-block; width:10px; height:10px; border-radius:50%; margin-right:5px; background:#ff5f57; }
+  #bigbar .dots span:nth-child(2){ background:#febc2e } #bigbar .dots span:nth-child(3){ background:#28c840 }
+  #bigbar .grow { flex:1; text-align:center; color:var(--muted); }
+  #big { flex:1; width:100%; min-height:0; cursor:crosshair; }
+</style>
+</head>
+<body class="dark">
+<!-- sitebar -->
+<style>
+.sitebar{display:flex;flex-wrap:wrap;gap:4px 18px;align-items:center;padding:9px 20px;background:#14171c;border-bottom:1px solid #262b33;color:#9aa4b1;font:14px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
+.sitebar a{color:#4ddbf2;text-decoration:none} .sitebar a:hover{text-decoration:underline}
+.sitebar b{color:#f2f5f8}
+@media (pointer:coarse){.sitebar{font-size:26px;padding:16px 24px}}
+</style>
+<nav class="sitebar" aria-label="Site">
+<a href="../../../index.html"><b>Spektra</b></a>
+<a href="../index.html">Guide</a>
+<span>Interactive mockup with a made-up test signal, from <a href="../../../releases/index.html#v1.4.1">release 1.4.1</a></span>
+<a href="../../../releases/index.html">Releases</a>
+<a href="https://github.com/RawDataLabs/spektra">GitHub</a>
+<span>Frozen copy · <a href="../../../guide/mockup/analyzer.html">current version</a></span>
+</nav>
+<script>if(new URLSearchParams(location.search).has('shot'))document.querySelector('.sitebar').remove()</script>
+<!-- /sitebar -->
+<header>
+  <h1>Spektra</h1>
+  <span class="sub">Max for Live spectrum analyzer: UI mockup running the real device renderer</span>
+  <div class="seg" id="variants">
+    <button data-v="dark" class="on">Dark · Ice</button>
+    <button data-v="mid">Mid · Amber</button>
+    <button data-v="light">Light · Indigo</button>
+  </div>
+  <div class="seg"><button id="openBig">Open big view</button></div>
+</header>
+
+<div class="chain">
+  <div class="device">
+    <div class="dtitle"><div class="power"></div><span>Spektra</span><span class="grow"></span><span class="ico">⌄ ⚙</span></div>
+    <div class="content">
+      <canvas id="inline"></canvas>
+
+      <div class="ltab" id="chan" style="left:352px;top:4px;width:114px" title="Channel: Stereo / Left / Right / Mid / Side">
+        <div class="on">St</div><div>L</div><div>R</div><div>M</div><div>S</div>
+      </div>
+
+      <div class="lbl" style="left:352px;top:24px">FFT</div>
+      <div class="lmenu" style="left:388px;top:24px;width:78px" title="FFT size"><span>4096</span>
+        <select data-msg="fft"><option>2048</option><option selected>4096</option><option>8192</option><option>16384</option></select></div>
+
+      <div class="lbl" style="left:352px;top:42px">Avg</div>
+      <div class="lmenu" style="left:388px;top:42px;width:78px" title="Averaging"><span>300 ms</span>
+        <select data-msg="avg"><option>Fast</option><option selected>300 ms</option><option>Slow</option><option>Infinite</option></select></div>
+
+      <div class="lbl" style="left:352px;top:60px">Smooth</div>
+      <div class="lmenu" style="left:388px;top:60px;width:78px" title="Visual smoothing"><span>1/6 oct</span>
+        <select data-msg="smooth"><option>Off</option><option>1/12 oct</option><option selected>1/6 oct</option><option>1/3 oct</option></select></div>
+
+      <div class="ldial" id="dSlope" style="left:352px;top:80px" data-msg="slope" data-min="0" data-max="6" data-def="4.5" data-step="0.1" data-unit="dB" data-name="Slope"></div>
+      <div class="ldial" id="dRange" style="left:412px;top:80px" data-msg="range" data-min="-120" data-max="-30" data-def="-90" data-step="1" data-unit="dB" data-name="Range"></div>
+
+      <div class="ltext" id="bFreeze" style="left:352px;top:131px;width:55px">Freeze</div>
+      <div class="ltext" id="bReset" style="left:411px;top:131px;width:55px">Reset Pk</div>
+      <div class="ltext" id="bBig" style="left:352px;top:150px;width:114px">⤢ Big View</div>
+    </div>
+  </div>
+</div>
+
+<div class="notes">
+  <b>Try it:</b> hover the display for Hz / dB / note readout · click it to reset peak hold (and Infinite averaging) ·
+  drag the dials vertically (double-click resets) · Side shows only the stereo pad, hats and noise · Freeze keeps a dashed ghost curve.
+  The fake signal is 120 BPM: kick (~55 Hz), bass line, a detuned stereo pad, snare and 16th-note hats over a pink-noise floor.<br>
+  <b>Device mapping:</b> the canvas is a <code>v8ui</code> running the device script unchanged through an mgraphics → canvas shim; the controls on the right
+  stand in for native <code>live.tab</code> / <code>live.menu</code> / <code>live.dial</code> / <code>live.text</code>, which follow the Live theme automatically.
+</div>
+
+<div id="bigwin">
+  <div id="bigbar"><span class="dots"><span></span><span></span><span></span></span><span class="grow">Spektra</span></div>
+  <canvas id="big"></canvas>
+</div>
+
+<script id="spektra-src" type="text/plain">/*
+ * Spektra: redraw scheduling shared by the device's v8ui views (1.1.2).
+ *
+ * Up to 1.1.1 every view requested a redraw from its 33 ms Task whether or not it was shown,
+ * open or changing (~120 requests/s per Spektra). Now a view requests one only when
+ *   - it is active: strip views get "active 0/1" from the View switch, windows must be open;
+ *   - something it shows changed (the view says so), or it was marked dirty (input, messages,
+ *     theme);
+ *   - Max is painting it: requests that get no paint for PROBE_AFTER_MS (e.g. the device is not
+ *     shown in Live) drop to one every PROBE_MS until a paint comes back.
+ * A view stays quiet until it knows its role ("active" from the View switch, or "bigview 1" for a
+ * window, sent by a loadbang in the window's subpatcher): a never-opened window never draws. With
+ * no role message after ROLE_WAIT_MS it draws (fails towards drawing, never towards frozen).
+ *
+ * Stats ("stats" message, or alt-click a view): one console line per view with paints/s,
+ * redraw requests/s and paint times since the last stats line (or load).
+ */
+var PROBE_AFTER_MS = 1500, PROBE_MS = 500, ROLE_WAIT_MS = 1000;
+function RenderGate(role) {
+    var now = Date.now();
+    this.role = role; this.active = 1; this.dirty = true; this.hiddenAt = 0; this.born = now; this.roleKnown = false;
+    this.lastReq = 0; this.pendingSince = 0; this.lastPaint = 0;
+    this.st = { t0: now, req: 0, paints: 0, ms: 0, slow: 0, errors: 0, unasked: 0 };
+}
+RenderGate.prototype.request = function (now) {
+    this.lastReq = now; this.st.req++;
+    if (!this.pendingSince) this.pendingSince = now;
+    mgraphics.redraw();
+};
+// Called by the view's Task. shown: false = window closed (skip), true/undefined = may be shown.
+// changed: the view has something new to show. Returns true when a redraw was requested.
+RenderGate.prototype.tick = function (now, shown, changed) {
+    if (!this.active || shown === false) return false;
+    if (!this.roleKnown && now - this.born < ROLE_WAIT_MS) return false;
+    if (!(this.dirty || changed)) return false;
+    if (this.pendingSince && now - this.pendingSince > PROBE_AFTER_MS && now - this.lastReq < PROBE_MS) return false;
+    this.request(now);
+    return true;
+};
+// Max is drawing this view (paint called recently): the view may do its per-frame work.
+RenderGate.prototype.painting = function (now) { return !this.pendingSince || now - this.pendingSince <= PROBE_AFTER_MS; };
+RenderGate.prototype.painted = function (now, ms, failed) {
+    if (!this.pendingSince) this.st.unasked++;           // Max repainted it without a request from here
+    this.dirty = false; this.pendingSince = 0; this.lastPaint = now;
+    this.st.paints++; this.st.ms += ms; if (ms > this.st.slow) this.st.slow = ms; if (failed) this.st.errors++;
+};
+// "active 0/1" (View switch, window open/close). Returns the time it was hidden for (ms) when it
+// becomes active again, so the view can drop stale state; requests a redraw at once.
+RenderGate.prototype.setActive = function (v, now) {
+    v = +v ? 1 : 0;
+    this.roleKnown = true;
+    if (v === this.active) return 0;
+    this.active = v;
+    if (!v) { this.hiddenAt = now; this.pendingSince = 0; return 0; }
+    var away = this.hiddenAt ? now - this.hiddenAt : 0;
+    this.dirty = true; this.pendingSince = 0; this.request(now);
+    return away;
+};
+RenderGate.prototype.report = function (now, label, extra) {
+    var s = this.st, sec = Math.max(0.001, (now - s.t0) / 1000);
+    var line = label + ": " + (s.paints / sec).toFixed(1) + " paints/s, " + (s.req / sec).toFixed(1) + " redraw requests/s, paint avg " +
+        (s.paints ? (s.ms / s.paints).toFixed(1) : "0.0") + " ms, slowest " + s.slow.toFixed(0) + " ms, " + s.unasked + " paints without a request" +
+        (s.errors ? ", " + s.errors + " paint errors" : "") + (extra ? ", " + extra : "") +
+        " over " + sec.toFixed(0) + " s (" + (this.active ? (this.painting(now) ? "shown" : "not painted by Max") : "hidden") + ")";
+    this.st = { t0: now, req: 0, paints: 0, ms: 0, slow: 0, errors: 0, unasked: 0 };
+    try { post(line + "\n"); } catch (e) { }
+    return line;
+};
+// Theme colour or null (never a made-up colour: a failed read keeps the last good palette).
+function readColor(name) {
+    try {
+        var c = max.getcolor(name);
+        if (c && c.length >= 3 && isFinite(c[0]) && isFinite(c[1]) && isFinite(c[2])) return [+c[0], +c[1], +c[2], c.length > 3 && isFinite(c[3]) ? +c[3] : 1];
+    } catch (e) { }
+    return null;
+}
+function sameColor(a, b) { return !!a && !!b && Math.abs(a[0] - b[0]) < 1e-4 && Math.abs(a[1] - b[1]) < 1e-4 && Math.abs(a[2] - b[2]) < 1e-4; }
+
+// Floating window: follow its size without rewriting box.rect on every tick of a drag. The new
+// size is applied once it has been steady for FIT_SETTLE_MS, or at most every FIT_MAX_MS during
+// a long drag, and always ends at the exact final size. Returns true when it wrote box.rect.
+var FIT_SETTLE_MS = 120, FIT_MAX_MS = 400;
+function WindowFit(minW, minH) { this.minW = minW; this.minH = minH; this.w = 0; this.h = 0; this.since = 0; this.applied = 0; this.writes = 0; this.wasShown = false; this.closedAt = 0; }
+WindowFit.prototype.step = function (jsthis, now) {
+    var w, sz, r;
+    try { w = jsthis.patcher.wind; if (!w || !w.visible) return false; sz = w.size; r = jsthis.box.rect; } catch (e) { return false; }
+    var bw = Math.round(sz[0]), bh = Math.round(sz[1]);
+    if (bw <= this.minW || bh <= this.minH) return false;
+    if (bw !== this.w || bh !== this.h) { this.w = bw; this.h = bh; this.since = now; if (now - this.applied < FIT_MAX_MS) return false; }
+    else if (now - this.since < FIT_SETTLE_MS && now - this.applied < FIT_MAX_MS) return false;
+    if (Math.abs(r[2] - r[0] - bw) <= 1 && Math.abs(r[3] - r[1] - bh) <= 1 && r[0] === 0 && r[1] === 0) return false;
+    try { jsthis.box.rect = [0, 0, bw, bh]; } catch (e2) { return false; }
+    this.applied = now; this.writes++;
+    return true;
+};
+// open/closed transitions of a window: returns ms it was closed for when it opens (0 otherwise)
+WindowFit.prototype.shown = function (shown, now) {
+    if (shown === true && !this.wasShown) { this.wasShown = true; return this.closedAt ? now - this.closedAt : 1e9; }
+    if (shown === false && this.wasShown) { this.wasShown = false; this.closedAt = now; }
+    return 0;
+};
+
+/*
+ * Spektra — spectrum analyzer display for Max for Live (Max 9, v8ui)
+ *
+ * One script, two roles: analyzer (reads a device-local ring buffer~ written
+ * by poke~, runs a Hann-windowed radix-2 FFT, averaging, fractional-octave
+ * smoothing, slope tilt, peak hold, meters) and renderer (mgraphics).
+ * Analysis runs only inside paint(), so it pauses when the view is hidden. Redraws are requested
+ * through a RenderGate (render-gate.js): only while active/open, painted by Max, and changing.
+ *
+ * Messages (from live.* parameters via [s ---spektra_cfg]):
+ *   ring <buffer>  meta <buffer>  sr <hz>  fft <0-3>  avg <0-3>  smooth <0-3>
+ *   slope <dB/oct>  chan <0-4>  range <floor dB>  freeze <0/1>  resetpeak
+ *   bigview <0/1>  active <0/1> (strip: View switch; 0 = hidden, no analysis, no redraws)  stats (console line)
+ * Group publishing (inline instance only, sent directly, needs group-core.js + group-store.js):
+ *   pub <buffer>   this device's ---spektra_pub buffer~ (its name prefix is the member id)
+ *   group <0-4>    Off / A-D     songbeat <beats>  (plugsync~, for bar numbers)     init (after live.thisdevice)
+ *   out: selfid <id> | resetpeak
+ *
+ * mgraphics → HTML canvas shim mapping (experiments/mockups/shim.js):
+ *   set_source_rgba        → ctx.fillStyle / ctx.strokeStyle
+ *   pattern_create_linear  → ctx.createLinearGradient (+ add_color_stop_rgba)
+ *   move_to/line_to/close_path/rectangle/rectangle_rounded/arc → path ops
+ *   fill/stroke (+_preserve) → ctx.fill/ctx.stroke (+ beginPath unless preserve)
+ *   set_line_width/set_dash → ctx.lineWidth / ctx.setLineDash
+ *   select_font_face/set_font_size/show_text/text_measure → ctx.font/fillText/measureText
+ *   save/restore/translate → same
+ * Glow is stacked wider semi-transparent strokes (no blur filters).
+ */
+
+autowatch = 0;
+inlets = 1;
+outlets = 1;
+
+mgraphics.init();
+mgraphics.relative_coords = 0;
+mgraphics.autofill = 0;
+
+var self = this;
+
+// ------------------------------------------------------------------ constants
+var RING = 65536;            // ring buffer~ length in samples (gen~ counter wraps here)
+var SAFETY = 512;            // samples kept away from the write head
+var F_MIN = 20, F_MAX = 20000, DB_TOP = 6;
+var NPTS = 640;              // log-spaced display grid points
+var FFT_SIZES = [2048, 4096, 8192, 16384];
+var AVG_TAUS = [0.08, 0.3, 1.0, -1];           // seconds, -1 = infinite
+var AVG_LABELS = ["Fast", "300 ms", "Slow", "Infinite"];
+var SMOOTH_OCT = [0, 1 / 12, 1 / 6, 1 / 3];
+var SMOOTH_LABELS = ["No smoothing", "1/12 oct", "1/6 oct", "1/3 oct"];
+var CHAN_LABELS = ["Stereo", "Left", "Right", "Mid", "Side"];
+var PEAK_DECAY_DB_S = 10;
+var METER_FALL_DB_S = 20;
+var METER_MIN_DB = -60;
+var NOTE_NAMES = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"];
+var FONT = "Ableton Sans Medium";
+var FONT_BOLD = "Ableton Sans Bold";
+
+// ------------------------------------------------------------------ state
+var cfg = { sr: 48000, fftIndex: 1, avgIndex: 1, smoothIndex: 2, slope: 4.5,
+            chan: 0, floor: -90, freeze: 0, big: 0 };
+
+var ringBuf = null, metaBuf = null;
+var eng = null;              // analyzer state, rebuilt on fft/sr change
+var hover = null;            // {x, y} while mouse is over the plot
+var lastPaint = 0;
+var pal = null, palTime = 0;
+
+// ------------------------------------------------------------------ messages
+function ring(name) {
+    try {
+        ringBuf = new Buffer(String(name));
+        if (ringBuf.framecount() < RING) ringBuf.send("sizeinsamps", RING, 3);
+    } catch (e) { ringBuf = null; }
+}
+function meta(name) {
+    try { metaBuf = new Buffer(String(name)); } catch (e) { metaBuf = null; }
+}
+function sr(v) { v = +v; if (v > 1000 && v !== cfg.sr) { cfg.sr = v; eng = null; } }
+function fft(i) { i = clampInt(i, 0, 3); if (i !== cfg.fftIndex) { cfg.fftIndex = i; eng = null; } redraw(); }
+function avg(i) { i = clampInt(i, 0, 3); if (i !== cfg.avgIndex) { cfg.avgIndex = i; if (eng) resetAverage(eng); } redraw(); }
+function smooth(i) { i = clampInt(i, 0, 3); if (i !== cfg.smoothIndex) { cfg.smoothIndex = i; if (eng) buildGrid(eng); } redraw(); }
+function slope(v) { cfg.slope = clamp(+v || 0, 0, 6); redraw(); }
+function chan(i) { i = clampInt(i, 0, 4); if (i !== cfg.chan) { cfg.chan = i; if (eng) { resetAverage(eng); resetPeak(eng); } } redraw(); }
+function range(v) { cfg.floor = clamp(+v || -90, -120, -30); redraw(); }
+function freeze(v) {
+    cfg.freeze = (+v) ? 1 : 0;
+    if (eng) eng.frozen = cfg.freeze && eng.hasData ? copyArr(eng.dbRaw) : null;
+    redraw();
+}
+function resetpeak() { if (eng) { resetPeak(eng); if (AVG_TAUS[cfg.avgIndex] < 0) resetAverage(eng); eng.meters.clip = [0, 0]; } redraw(); }
+function bigview(v) { cfg.big = (+v) ? 1 : 0; if (gate) gate.roleKnown = true; }
+
+// ------------------------------------------------------------------ group publishing
+// Ring channel 3 carries plugphasor~'s beat phase, written sample-aligned with L/R by poke~.
+var grp = { group: 0, pubName: null, pubBuf: null, id: null, name: "Track", color: null, order: 0, pub: null,
+            lastIdx: -1, lastWrite: 0, lastAnnounce: 0, lastBeats: -1, beat: 0, beatBase: 0, lastPh: 2,
+            L: null, R: null, P: null, B: null, flat: null };
+function pub(name) {
+    grp.pubName = String(name);
+    grp.id = grp.pubName.replace(/spektra_pub$/, "") || grp.pubName;
+    try { grp.pubBuf = new Buffer(grp.pubName); } catch (e) { grp.pubBuf = null; }
+    outlet(0, "selfid", grp.id);
+}
+function group(i) {
+    var g = clampInt(i, 0, 4);
+    if (g === grp.group) return;
+    if (grp.group && !g && grp.id !== null) SpektraStore.retire(grp.id, SpektraStore.GROUPS[grp.group]);
+    grp.group = g; grp.lastAnnounce = 0; grp.lastIdx = -1;
+    if (g && !grp.pub) grp.pub = new SpektraGroup.Publisher(grp.name, cfg.sr);
+}
+function songbeat(b) {
+    var want = Math.floor(+b) - grp.beat;               // align local beat count to Live's song position
+    if (Math.abs(want - grp.beatBase) > 1) grp.beatBase = want;
+}
+function init() { trackInfo(); }
+function trackInfo() {
+    try {
+        var api = new LiveAPI(function () { }, "this_device canonical_parent");
+        var n = api.get("name");
+        grp.name = String(n && n.join ? n.join(" ") : n).replace(/^"|"$/g, "") || "Track";
+        var c = api.get("color"); c = +(c && c.length !== undefined ? c[0] : c);
+        if (c >= 0) grp.color = [((c >> 16) & 255) / 255, ((c >> 8) & 255) / 255, (c & 255) / 255];
+        var m = /\btracks (\d+)/.exec(String(api.path)); grp.order = m ? +m[1] : (/return_tracks (\d+)/.test(String(api.path)) ? 1000 : 2000);
+    } catch (e) { /* not in Live */ }
+}
+function publishStep(now) {
+    if (!grp.group || !grp.pubBuf || grp.id === null) return;
+    var st = publishAudio(now);
+    if (st === "live") grp.playT = now;
+    if (st !== "silent") grp.audioT = now;
+    // Heartbeat even while stopped or silent, so the Group window can list this track and say what it waits for.
+    if (now - grp.lastAnnounce > 1000) {
+        if (now - (grp.infoT || 0) > 5000) { trackInfo(); grp.infoT = now; }   // follow track renames / colour changes
+        if (grp.pub) grp.pub.name = grp.name;
+        var state = now - (grp.playT || 0) < 1500 ? "live" : (now - (grp.audioT || 0) < 1500 ? "stopped" : "silent");
+        SpektraStore.announce({ id: grp.id, group: SpektraStore.GROUPS[grp.group], name: grp.name, color: grp.color,
+                                order: grp.order, buf: grp.pubName, state: state, beats: grp.pub ? grp.pub.beats : 0 });
+        grp.lastAnnounce = now;
+    }
+}
+// Reads the new ring samples and feeds the publisher. Returns "live" (transport running),
+// "stopped" (audio but the beat phase is not moving) or "silent" (no new samples: DSP off).
+function publishAudio(now) {
+    if (!ringBuf || !metaBuf) return "silent";
+    var idx;
+    try { idx = readIndex(); } catch (e) { return "silent"; }
+    if (grp.lastIdx < 0) { grp.lastIdx = idx; return "silent"; }
+    var n = (idx - grp.lastIdx + RING) % RING;
+    grp.lastIdx = idx;
+    if (n === 0) return "silent";
+    if (n > 24000) return "stopped";                     // stalled: skip the gap
+    if (!grp.L) { grp.L = new Float32Array(24000); grp.R = new Float32Array(24000); grp.P = new Float32Array(24000); grp.B = new Float64Array(24000); }
+    var end = (idx + 1 - SAFETY + RING) % RING;
+    try { readRing(1, end, n, grp.L); readRing(2, end, n, grp.R); readRing(3, end, n, grp.P); } catch (e) { return "silent"; }
+    var P = grp.P, wraps = 0, i;
+    // Transport stops inside this block: plugphasor~ jumps to 0 (or holds) and stays. Use only the
+    // samples before the hold, so neither the jump nor the stopped samples become part of a beat.
+    var k = n;
+    while (k > 1 && P[k - 1] === P[k - 2]) k--;
+    if (n - k < HOLD_MIN) k = n; else k--;               // k = first sample of the trailing hold
+    if (k <= 1) { stopPublisher(now); return "stopped"; }
+    if (grp.lastPh > 1) grp.lastPh = P[0];               // first block after load or a stop: no wrap to count yet
+    for (i = 0; i < k; i++) {
+        if (P[i] < grp.lastPh - 0.5) { grp.beat++; wraps++; }
+        grp.lastPh = P[i];
+        grp.B[i] = grp.beat + grp.beatBase;
+    }
+    var dph = P[k - 1] - P[0] + wraps;
+    if (!(dph > 1e-6)) { stopPublisher(now); return "stopped"; }
+    if (!grp.pub) grp.pub = new SpektraGroup.Publisher(grp.name, cfg.sr);
+    if (grp.pub.sr !== cfg.sr) grp.pub.reset(cfg.sr);
+    grp.pub.process(grp.L, grp.R, P, grp.B, k, (k - 1) / dph);
+    grp.stopped = false;
+    writeSummary(now, false);
+    if (k < n) { stopPublisher(now); return "stopped"; }
+    return "live";
+}
+var HOLD_MIN = 32;                                       // samples of unchanged phase that mean "stopped"
+// Stopped: drop the unfinished beat (it would otherwise be folded in on the next Play), start the
+// next beat from scratch, and make sure the last finished beat is in the buffer. Once per stop.
+function stopPublisher(now) {
+    if (grp.stopped) return;
+    grp.stopped = true;
+    grp.lastPh = 2;
+    if (grp.pub) { grp.pub.dropPartial(); writeSummary(now, true); }
+}
+function writeSummary(now, force) {
+    if (grp.pub.beats !== grp.lastBeats && (force || now - grp.lastWrite > 200)) {
+        grp.flat = SpektraStore.serialize(grp.pub, grp.flat);
+        try { grp.pubBuf.poke(1, 0, Array.prototype.slice.call(grp.flat)); } catch (e2) { }
+        grp.lastBeats = grp.pub.beats; grp.lastWrite = now;
+    }
+}
+function bang() { redraw(); }
+
+// Something shown changed (message, click): draw soon, if this view is shown at all. Hover goes through the tick.
+function redraw() { if (!gate) return; gate.dirty = true; gate.tick(Date.now(), viewShown(), true); }
+
+// ------------------------------------------------------------------ animation
+// Publishing has its own Task (strip instance): it runs whether or not anything is drawn and is
+// not tied to the paint tick. The draw Task keeps the theme current and requests a redraw only
+// when the gate allows it (see render-gate.js) and the picture can change.
+var pubTask = new Task(function () { if (!cfg.big) { var t0 = Date.now(); publishStep(t0); pubMs += Date.now() - t0; } }, this);
+pubTask.interval = 33;
+pubTask.repeat();
+var gate = new RenderGate("spectrum"), wfit = new WindowFit(200, 120), pubMs = 0;
+var tick = new Task(function () {
+    var now = Date.now();
+    if (cfg.big) { if (wfit.step(self, now)) gate.dirty = true; }
+    checkTheme(now);
+    var shown = viewShown();
+    if (cfg.big && wfit.shown(shown, now)) { gate.dirty = true; if (eng) eng.stale = true; }   // opened: start from the current audio
+    if (gate.active && shown !== false) gate.tick(now, shown, gate.dirty || !idleNow());
+}, this);
+tick.interval = 33;
+tick.repeat();
+
+function active(v) {
+    var away = gate.setActive(v, Date.now());
+    if (away > 1000 && eng) eng.stale = true;            // hidden for a while: show the current audio, not the old average
+}
+function stats() {
+    var extra = cfg.big ? "window " + (viewShown() === false ? "closed" : "open") + ", " + wfit.writes + " resize writes" :
+        "publishing " + pubMs + " ms" + (grp.group ? "" : " (Group \u2013: not publishing)");
+    pubMs = 0; wfit.writes = 0;
+    gate.report(Date.now(), "Spektra" + (grp.name ? " (" + grp.name + ")" : "") + (cfg.big ? " Big View" : " strip Spec"), extra);
+}
+// window instance: closed window = not shown. If Max paints while the window reads as closed,
+// the reading is wrong here: stop trusting it (fail towards drawing).
+var winTrusted = true;
+function viewShown() {
+    if (!cfg.big || !winTrusted) return undefined;
+    try { var w = self.patcher.wind; return w ? !!w.visible : undefined; } catch (e) { return undefined; }
+}
+// Idle: the last frames were identical and the input is still silent (or DSP is off).
+var idle = { frames: 0, sig: 0, idx: -1, L: new Float32Array(2048), R: new Float32Array(2048) };
+var SILENT = 1e-6;                                       // -120 dBFS
+function idleNow() {
+    if (idle.frames < 2) return false;
+    if (!ringBuf || !metaBuf) return true;
+    var idx; try { idx = readIndex(); } catch (e) { return false; }
+    var n = idle.idx < 0 ? 2048 : (idx - idle.idx + RING) % RING;
+    idle.idx = idx;
+    if (n === 0) return true;                            // DSP off
+    n = Math.min(n, 2048);
+    try { readRing(1, (idx + 1 - SAFETY + RING) % RING, n, idle.L); readRing(2, (idx + 1 - SAFETY + RING) % RING, n, idle.R); } catch (e2) { return false; }
+    for (var i = 0; i < n; i++) if (idle.L[i] > SILENT || idle.L[i] < -SILENT || idle.R[i] > SILENT || idle.R[i] < -SILENT) { idle.frames = 0; return false; }
+    return true;
+}
+// Theme: re-read every 500 ms outside paint; a failed read keeps the last good palette.
+function checkTheme(now) {
+    if (now - palTime < 500) return;
+    palTime = now;
+    var bg = readColor("live_lcd_bg");
+    if (!bg) return;
+    if (!pal || !sameColor(bg, pal.bg)) { pal = computePalette(bg); gate.dirty = true; }
+}
+
+function notifydeleted() {
+    tick.cancel(); pubTask.cancel();
+    if (grp.group && grp.id !== null && typeof SpektraStore !== "undefined") SpektraStore.retire(grp.id, SpektraStore.GROUPS[grp.group]);
+}
+
+function fitToWindow() { return wfit.step(self, Date.now()); }   // see WindowFit (render-gate.js)
+
+// ------------------------------------------------------------------ math utils
+function clamp(v, lo, hi) { return v < lo ? lo : (v > hi ? hi : v); }
+function clampInt(v, lo, hi) { return clamp(Math.round(+v || 0), lo, hi); }
+function copyArr(a) { var b = new Float64Array(a.length); b.set(a); return b; }
+function lin2db(p) { return 10 * Math.log(p > 1e-30 ? p : 1e-30) / Math.LN10; }  // power → dB
+function amp2db(a) { return 20 * Math.log(a > 1e-15 ? a : 1e-15) / Math.LN10; }
+function log2(x) { return Math.log(x) / Math.LN2; }
+
+// Slope tilt in dB at frequency f, pivoting at 1 kHz.
+function slopeDb(f, dbPerOct) { return dbPerOct * log2(f / 1000); }
+
+// Note name with cents, e.g. 440 → "A4 +0c"
+function noteName(f) {
+    if (!(f > 0)) return "";
+    var midi = 69 + 12 * log2(f / 440);
+    var n = Math.round(midi);
+    var cents = Math.round((midi - n) * 100);
+    var name = NOTE_NAMES[((n % 12) + 12) % 12] + (Math.floor(n / 12) - 1);
+    return name + " " + (cents >= 0 ? "+" : "") + cents + "c";
+}
+
+function fmtHz(f) {
+    if (f < 100) return f.toFixed(1) + " Hz";
+    if (f < 1000) return f.toFixed(0) + " Hz";
+    return (f / 1000).toFixed(f < 10000 ? 2 : 1) + " kHz";
+}
+function fmtDb(d) { return (d > 0 ? "+" : (d < 0 ? "\u2212" : "")) + Math.abs(d).toFixed(1) + " dB"; }
+
+// ------------------------------------------------------------------ FFT
+function makeEngine(n, rate) {
+    var e = { n: n, sr: rate, bins: n / 2 + 1 };
+    e.win = new Float64Array(n);
+    for (var i = 0; i < n; i++) e.win[i] = 0.5 - 0.5 * Math.cos(2 * Math.PI * i / n);
+    e.re = new Float64Array(n); e.im = new Float64Array(n);
+    e.rev = new Uint32Array(n);
+    var bits = Math.round(log2(n));
+    for (i = 0; i < n; i++) {
+        var r = 0, x = i;
+        for (var b = 0; b < bits; b++) { r = (r << 1) | (x & 1); x >>= 1; }
+        e.rev[i] = r;
+    }
+    e.cosT = new Float64Array(n / 2); e.sinT = new Float64Array(n / 2);
+    for (i = 0; i < n / 2; i++) { e.cosT[i] = Math.cos(2 * Math.PI * i / n); e.sinT[i] = Math.sin(2 * Math.PI * i / n); }
+    e.pw = new Float64Array(e.bins);       // instantaneous power
+    e.avgP = new Float64Array(e.bins);     // averaged power
+    e.prefix = new Float64Array(e.bins + 1);
+    e.L = new Float32Array(24000); e.R = new Float32Array(24000);
+    e.gridF = new Float64Array(NPTS); e.kl = new Float64Array(NPTS); e.kh = new Float64Array(NPTS); e.kc = new Float64Array(NPTS);
+    e.dbRaw = new Float64Array(NPTS);       // smoothed dB, before slope
+    e.peakRaw = new Float64Array(NPTS);
+    e.frozen = null;
+    e.hasData = false;
+    e.lastIdx = -1; e.lastT = 0;
+    e.meters = { pk: [0, 0], hold: [0, 0], holdT: [0, 0], ms: [0, 0], eLR: 0, eLL: 0, eRR: 0, corr: 0, clip: [0, 0] };
+    for (i = 0; i < NPTS; i++) e.gridF[i] = F_MIN * Math.pow(F_MAX / F_MIN, i / (NPTS - 1));
+    resetAverage(e); resetPeak(e); buildGrid(e);
+    return e;
+}
+
+// In-place iterative radix-2 complex FFT (forward, e^{-i2πkn/N}).
+function fftRun(e, re, im) {
+    var n = e.n, rev = e.rev, i, j, t;
+    for (i = 0; i < n; i++) {
+        j = rev[i];
+        if (j > i) { t = re[i]; re[i] = re[j]; re[j] = t; t = im[i]; im[i] = im[j]; im[j] = t; }
+    }
+    for (var size = 2; size <= n; size <<= 1) {
+        var half = size >> 1, step = n / size;
+        for (i = 0; i < n; i += size) {
+            for (j = 0, t = 0; j < half; j++, t += step) {
+                var a = i + j, b = a + half;
+                var c = e.cosT[t], s = e.sinT[t];
+                var tr = re[b] * c + im[b] * s;
+                var ti = im[b] * c - re[b] * s;
+                re[b] = re[a] - tr; im[b] = im[a] - ti;
+                re[a] += tr; im[a] += ti;
+            }
+        }
+    }
+}
+
+// Fill e.pw with single-sided power, scaled so a full-scale sine reads 0 dB.
+// mode: 0 stereo (power average of L and R, one complex FFT), 1 L, 2 R, 3 mid, 4 side.
+function computePower(e, L, R, off, mode) {
+    var n = e.n, re = e.re, im = e.im, w = e.win, i, k;
+    var scale = 16 / (n * n);                 // (4/N)^2: Hann coherent gain 0.5, single-sided x2
+    if (mode === 0) {
+        for (i = 0; i < n; i++) { re[i] = L[off + i] * w[i]; im[i] = R[off + i] * w[i]; }
+        fftRun(e, re, im);
+        for (k = 0; k < e.bins; k++) {
+            var m = (n - k) & (n - 1);
+            var xr = 0.5 * (re[k] + re[m]), xi = 0.5 * (im[k] - im[m]);
+            var yr = 0.5 * (im[k] + im[m]), yi = -0.5 * (re[k] - re[m]);
+            e.pw[k] = 0.5 * (xr * xr + xi * xi + yr * yr + yi * yi) * scale;
+        }
+    } else {
+        for (i = 0; i < n; i++) {
+            var l = L[off + i], r = R[off + i], v;
+            if (mode === 1) v = l; else if (mode === 2) v = r; else if (mode === 3) v = 0.5 * (l + r); else v = 0.5 * (l - r);
+            re[i] = v * w[i]; im[i] = 0;
+        }
+        fftRun(e, re, im);
+        for (k = 0; k < e.bins; k++) e.pw[k] = (re[k] * re[k] + im[k] * im[k]) * scale;
+    }
+}
+
+function resetAverage(e) { e.avgCount = 0; for (var k = 0; k < e.bins; k++) e.avgP[k] = 0; }
+function resetPeak(e) { for (var i = 0; i < NPTS; i++) e.peakRaw[i] = -300; }
+
+// Exponential (or cumulative, for Infinite) power averaging per bin.
+function applyAverage(e, dt) {
+    var tau = AVG_TAUS[cfg.avgIndex], k;
+    if (tau < 0) {
+        e.avgCount++;
+        var inv = 1 / e.avgCount;
+        for (k = 0; k < e.bins; k++) e.avgP[k] += (e.pw[k] - e.avgP[k]) * inv;
+    } else {
+        var a = e.avgCount === 0 ? 1 : 1 - Math.exp(-dt / tau);
+        e.avgCount++;
+        for (k = 0; k < e.bins; k++) e.avgP[k] += (e.pw[k] - e.avgP[k]) * a;
+    }
+}
+
+// Display grid: per log-frequency point, the bin interval it integrates over.
+function buildGrid(e) {
+    var b = SMOOTH_OCT[cfg.smoothIndex], perBin = e.n / e.sr, maxK = e.bins - 1;
+    var halfStep = Math.pow(F_MAX / F_MIN, 0.5 / (NPTS - 1));
+    for (var i = 0; i < NPTS; i++) {
+        var f = e.gridF[i], lo, hi;
+        if (b > 0) { lo = f * Math.pow(2, -b / 2); hi = f * Math.pow(2, b / 2); }
+        else { lo = f / halfStep; hi = f * halfStep; }
+        e.kc[i] = clamp(f * perBin, 0, maxK);
+        e.kl[i] = clamp(lo * perBin, 0, maxK);
+        e.kh[i] = clamp(hi * perBin, 0, maxK);
+    }
+}
+
+// Fractional-octave smoothing: mean power over [kl, kh] (bins treated as
+// unit-width cells), linear interpolation when the band is under one bin.
+// With smoothing off, the max bin within the pixel band is used.
+function smoothToGrid(e) {
+    var P = e.avgP, S = e.prefix, k, i, maxK = e.bins - 1;
+    S[0] = 0;
+    for (k = 0; k < e.bins; k++) S[k + 1] = S[k] + P[k];
+    var off = cfg.smoothIndex === 0;
+    for (i = 0; i < NPTS; i++) {
+        var kl = e.kl[i], kh = e.kh[i], p;
+        if (kh - kl <= 1) {
+            var j = Math.floor(e.kc[i]), t = e.kc[i] - j;
+            p = j >= maxK ? P[maxK] : P[j] * (1 - t) + P[j + 1] * t;
+        } else if (off) {
+            p = 0;
+            for (k = Math.ceil(kl); k <= Math.floor(kh); k++) if (P[k] > p) p = P[k];
+        } else {
+            p = (cumAt(S, P, kh, maxK) - cumAt(S, P, kl, maxK)) / (kh - kl);
+        }
+        e.dbRaw[i] = lin2db(p);
+    }
+}
+function cumAt(S, P, x, maxK) {
+    var u = x + 0.5, j = Math.floor(u);
+    if (j > maxK) return S[maxK + 1];
+    return S[j] + (u - j) * P[j];
+}
+
+// ------------------------------------------------------------------ source
+function peekInto(ch, start, count, out, at) {
+    var a = ringBuf.peek(ch, start, count);
+    if (typeof a === "number") { out[at] = a; return; }
+    for (var i = 0; i < count; i++) out[at + i] = a[i];
+}
+function readRing(ch, end, len, out) {
+    var start = end - len;
+    while (start < 0) start += RING;
+    if (start + len <= RING) peekInto(ch, start, len, out, 0);
+    else { var a = RING - start; peekInto(ch, start, a, out, 0); peekInto(ch, 0, len - a, out, a); }
+}
+function readIndex() {
+    var v = metaBuf.peek(1, 0, 1);
+    if (typeof v !== "number") v = v[0];
+    return Math.floor(v) % RING;
+}
+
+// Local copy of the most recent audio: each frame peeks only the samples that arrived since the
+// last one (not the whole FFT window), then assembles the window from the copy. Fewer and smaller
+// peeks: less garbage on Max's main thread, which every Spektra shares.
+var HIST = 32768;
+function readHistory(e, end, len, newCount) {
+    if (!e.hL) { e.hL = new Float32Array(HIST); e.hR = new Float32Array(HIST); e.hw = 0; e.histFill = 0; e.tmp = new Float32Array(24000); }
+    var read = e.histFill < len ? len : newCount;
+    if (read > 0) {
+        readRing(1, end, read, e.tmp); histPut(e, e.hL, e.tmp, read, false);
+        readRing(2, end, read, e.tmp); histPut(e, e.hR, e.tmp, read, true);
+        e.histFill = Math.min(HIST, e.histFill + read);
+    }
+    var start = (e.hw - len + HIST) % HIST, a = Math.min(len, HIST - start);
+    e.L.set(e.hL.subarray(start, start + a), 0); e.R.set(e.hR.subarray(start, start + a), 0);
+    if (a < len) { e.L.set(e.hL.subarray(0, len - a), a); e.R.set(e.hR.subarray(0, len - a), a); }
+}
+function histPut(e, h, src, n, advance) {
+    var w = e.hw, a = Math.min(n, HIST - w);
+    h.set(src.subarray(0, a), w);
+    if (a < n) h.set(src.subarray(a, n), 0);
+    if (advance) e.hw = (w + n) % HIST;
+}
+
+// ------------------------------------------------------------------ analysis step
+function update(now) {
+    if (!eng || eng.n !== FFT_SIZES[cfg.fftIndex] || eng.sr !== cfg.sr) {
+        var frozen = eng ? eng.frozen : null;
+        eng = makeEngine(FFT_SIZES[cfg.fftIndex], cfg.sr);
+        eng.frozen = frozen;
+    }
+    var e = eng;
+    var dt = e.lastT ? (now - e.lastT) / 1000 : 0.033;
+    if (dt < 0.012) return;
+    if (dt > 0.5) dt = 0.5;
+    e.lastT = now;
+    if (!ringBuf || !metaBuf) return;
+
+    var idx;
+    try { idx = readIndex(); } catch (err) { return; }
+    var newCount = e.lastIdx < 0 ? 0 : (idx - e.lastIdx + RING) % RING;
+    e.lastIdx = idx;
+    if (e.stale) {                                       // shown again after a while: start from the current audio
+        e.stale = false; e.histFill = 0;
+        if (AVG_TAUS[cfg.avgIndex] >= 0) resetAverage(e);
+        resetPeak(e);
+    }
+    if (newCount > 24000) newCount = 24000;
+    var len = Math.max(e.n, newCount);
+    var end = (idx + 1 - SAFETY + RING) % RING;
+    try { readHistory(e, end, len, newCount); } catch (err2) { return; }
+
+    updateMeters(e, e.L, e.R, len - newCount, newCount, dt, now);
+    if (newCount === 0 && e.hasData) return;   // DSP off: keep last spectrum
+
+    computePower(e, e.L, e.R, len - e.n, cfg.chan);
+    applyAverage(e, dt);
+    smoothToGrid(e);
+    var dec = PEAK_DECAY_DB_S * dt;
+    for (var i = 0; i < NPTS; i++) {
+        var p = e.peakRaw[i] - dec;
+        e.peakRaw[i] = e.dbRaw[i] > p ? e.dbRaw[i] : p;
+    }
+    e.hasData = true;
+    if (cfg.freeze && !e.frozen) e.frozen = copyArr(e.dbRaw);
+}
+
+function updateMeters(e, L, R, off, count, dt, now) {
+    var m = e.meters, pk = [0, 0], sLL = 0, sRR = 0, sLR = 0, i;
+    for (i = off; i < off + count; i++) {
+        var l = L[i], r = R[i], al = l < 0 ? -l : l, ar = r < 0 ? -r : r;
+        if (al > pk[0]) pk[0] = al;
+        if (ar > pk[1]) pk[1] = ar;
+        sLL += l * l; sRR += r * r; sLR += l * r;
+    }
+    var fall = Math.pow(10, -METER_FALL_DB_S * dt / 20);
+    var aRms = 1 - Math.exp(-dt / 0.3), aCor = 1 - Math.exp(-dt / 0.5);
+    var ms = count > 0 ? [sLL / count, sRR / count] : [0, 0];
+    for (var c = 0; c < 2; c++) {
+        m.pk[c] = Math.max(pk[c], m.pk[c] * fall);
+        if (pk[c] >= m.hold[c]) { m.hold[c] = pk[c]; m.holdT[c] = now; }
+        else if (now - m.holdT[c] > 1500) m.hold[c] *= fall;
+        if (pk[c] >= 1) m.clip[c] = 1;
+        m.ms[c] += (ms[c] - m.ms[c]) * aRms;
+    }
+    var n = count > 0 ? count : 1;
+    m.eLR += (sLR / n - m.eLR) * aCor;
+    m.eLL += (sLL / n - m.eLL) * aCor;
+    m.eRR += (sRR / n - m.eRR) * aCor;
+    var den = Math.sqrt(m.eLL * m.eRR);
+    m.corr = den > 1e-10 ? clamp(m.eLR / den, -1, 1) : 0;
+    m.active = den > 1e-10;
+}
+
+// ------------------------------------------------------------------ palette
+// Background derived from Live's theme (live_lcd_bg); accent picked per theme
+// family by background luminance: dark → Ice, mid → Amber, light → Indigo.
+function luma(c) { return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]; }
+function mix(a, b, t) { return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t, 1]; }
+
+var DEFAULT_BG = [0.08, 0.085, 0.095, 1];
+function computePalette(bg) {
+    bg = bg || readColor("live_lcd_bg") || (pal ? pal.bg : DEFAULT_BG);
+    var L = luma(bg), p = { bg: bg };
+    if (L < 0.25) {
+        p.family = "dark";
+        p.accent = [0.30, 0.86, 0.95, 1]; p.accent2 = [0.55, 0.45, 1.0, 1];
+        p.text = [0.86, 0.9, 0.94, 1]; p.ghost = [1.0, 0.72, 0.35, 1];
+        p.bgTop = mix(bg, [0.10, 0.16, 0.22, 1], 0.55); p.bgBot = mix(bg, [0, 0, 0, 1], 0.35);
+    } else if (L < 0.6) {
+        p.family = "mid";
+        p.accent = [1.0, 0.72, 0.28, 1]; p.accent2 = [1.0, 0.42, 0.25, 1];
+        p.text = [0.95, 0.94, 0.9, 1]; p.ghost = [0.45, 0.85, 1.0, 1];
+        p.bgTop = mix(bg, [0.30, 0.28, 0.25, 1], 0.35); p.bgBot = mix(bg, [0.08, 0.08, 0.09, 1], 0.45);
+    } else {
+        p.family = "light";
+        p.accent = [0.22, 0.30, 0.86, 1]; p.accent2 = [0.62, 0.25, 0.85, 1];
+        p.text = [0.16, 0.17, 0.22, 1]; p.ghost = [0.90, 0.35, 0.20, 1];
+        p.bgTop = mix(bg, [1, 1, 1, 1], 0.55); p.bgBot = mix(bg, [0.80, 0.82, 0.88, 1], 0.35);
+    }
+    p.dark = L < 0.6;
+    p.grid = [p.text[0], p.text[1], p.text[2], p.dark ? 0.07 : 0.10];
+    p.gridMajor = [p.text[0], p.text[1], p.text[2], p.dark ? 0.15 : 0.20];
+    p.label = [p.text[0], p.text[1], p.text[2], 0.55];
+    p.peak = p.dark ? [1, 1, 1, 0.55] : [0.1, 0.1, 0.2, 0.5];
+    p.panel = p.dark ? [0, 0, 0, 0.62] : [1, 1, 1, 0.85];
+    p.warn = [1.0, 0.33, 0.30, 1];
+    p.meterRms = p.accent; p.meterPk = mix(p.accent, [1, 1, 1, 1], 0.5);
+    p.corner = readColor("live_surface_bg") || (pal && pal.corner) || p.bgBot;
+    return p;
+}
+
+// ------------------------------------------------------------------ geometry
+function freqToX(f, r) { return r.x + r.w * Math.log(f / F_MIN) / Math.log(F_MAX / F_MIN); }
+function xToFreq(x, r) { return F_MIN * Math.pow(F_MAX / F_MIN, (x - r.x) / r.w); }
+function dbToY(db, r) { return r.y + r.h * (DB_TOP - db) / (DB_TOP - cfg.floor); }
+
+function layout(W, H) {
+    var big = H >= 220;
+    var L = { big: big, W: W, H: H };
+    var mw = big ? 86 : 42, head = big ? 26 : 0;
+    L.plot = { x: 1, y: 1 + head, w: W - mw - 3, h: H - 2 - head };
+    L.meter = { x: W - mw, y: 1 + head, w: mw - 1, h: H - 2 - head };
+    L.fs = big ? 11 : 8.5;
+    return L;
+}
+
+// ------------------------------------------------------------------ drawing
+function rgba(c, a) { mgraphics.set_source_rgba(c[0], c[1], c[2], a === undefined ? c[3] : a); }
+function text(s, x, y) { mgraphics.move_to(x, y); mgraphics.show_text(s); }
+function textW(s) { var m = mgraphics.text_measure(s); return m[0]; }
+
+// Every layer is drawn on its own: an exception in one (bad data, a Max API error) drops only that
+// layer for this frame, never leaves a cleared or half-drawn view. The first error is posted.
+var paintErr = { n: 0, t: 0 };
+function layer(fn, a, b) {
+    try { fn(a, b); return true; }
+    catch (e) {
+        try { mgraphics.new_path(); } catch (e2) { }
+        paintErr.n++;
+        if (Date.now() - paintErr.t > 10000) { paintErr.t = Date.now(); try { post("Spektra paint error (" + (fn.name || "layer") + "): " + e + "\n"); } catch (e3) { } }
+        return false;
+    }
+}
+function paint() {
+    var now = Date.now(), ok = true;
+    if (cfg.big && now - lastPaint > 1000 && eng) eng.stale = true;   // window just opened: no old average
+    lastPaint = now;
+    if (cfg.big && viewShown() === false) winTrusted = false;
+    if (!pal) pal = computePalette();
+    ok = layer(update, now) && ok;
+
+    var sz = mgraphics.size, W = sz[0], H = sz[1];
+    var Lo = layout(W, H);
+    ok = layer(drawBackground, Lo) && ok;
+    ok = layer(drawGrid, Lo.plot, Lo) && ok;
+    if (eng && eng.hasData) {
+        if (eng.frozen) ok = layer(drawFreeze, Lo.plot) && ok;
+        ok = layer(drawCurve, Lo.plot) && ok;
+        ok = layer(drawPeak, Lo.plot) && ok;
+    }
+    ok = layer(drawBadges, Lo) && ok;
+    if (Lo.big) ok = layer(drawHeader, Lo) && ok;
+    ok = layer(drawMeters, Lo.meter, Lo) && ok;
+    if (hover) ok = layer(drawReadout, Lo.plot, Lo) && ok;
+    var sig = frameSig(Lo);
+    idle.frames = sig === idle.sig ? idle.frames + 1 : 0; idle.sig = sig;
+    if (idle.frames === 0) idle.idx = -1;
+    gate.painted(now, Date.now() - now, !ok);
+}
+// What the frame shows, quantised to half pixels / 0.1 dB: identical signatures = identical frames.
+function frameSig(Lo) {
+    var h = 7, i, r = Lo.plot;
+    var add = function (v) { h = (h * 31 + (isFinite(v) ? Math.round(v * 2) : 99991)) | 0; };
+    var lo = cfg.floor - 40;                             // below anything the slope can lift into view
+    if (eng && eng.hasData) for (i = 0; i < NPTS; i++) { add(Math.max(lo, eng.dbRaw[i]) * 2); add(Math.max(lo, eng.peakRaw[i]) * 2); }
+    if (eng) { var m = eng.meters; for (i = 0; i < 2; i++) { add(Math.max(METER_MIN_DB, amp2db(m.pk[i])) * 5); add(Math.max(METER_MIN_DB, amp2db(m.hold[i])) * 5); add(Math.max(METER_MIN_DB, lin2db(m.ms[i])) * 5); add(m.clip[i]); } add(m.corr * 100); add(eng.frozen ? 1 : 0); }
+    add(hover ? hover.x * 2 : -7); add(hover ? hover.y * 2 : -7);
+    add(W0(Lo)); add(cfg.floor); add(cfg.slope * 10); add(cfg.chan); add(cfg.fftIndex); add(cfg.avgIndex); add(cfg.smoothIndex);
+    return h;
+}
+function W0(Lo) { return Lo.W * 10000 + Lo.H; }
+
+// Opaque over the whole rectangle, corners included: nothing under the view can show through.
+function drawBackground(Lo) {
+    rgba(pal.corner); mgraphics.rectangle(0, 0, Lo.W, Lo.H); mgraphics.fill();
+    var g = mgraphics.pattern_create_linear(0, 0, 0, Lo.H);
+    g.add_color_stop_rgba(0, pal.bgTop[0], pal.bgTop[1], pal.bgTop[2], 1);
+    g.add_color_stop_rgba(1, pal.bgBot[0], pal.bgBot[1], pal.bgBot[2], 1);
+    mgraphics.set_source(g);
+    mgraphics.rectangle_rounded(0, 0, Lo.W, Lo.H, 6, 6);
+    mgraphics.fill();
+    // separators
+    rgba(pal.gridMajor);
+    mgraphics.set_line_width(1);
+    mgraphics.move_to(Lo.meter.x - 1.5, Lo.meter.y + 3); mgraphics.line_to(Lo.meter.x - 1.5, Lo.meter.y + Lo.meter.h - 3);
+    mgraphics.stroke();
+}
+
+var GRID_F = [20, 30, 40, 50, 60, 70, 80, 90, 100, 200, 300, 400, 500, 600, 700, 800, 900,
+              1000, 2000, 3000, 4000, 5000, 6000, 7000, 8000, 9000, 10000, 20000];
+var LABEL_F_BIG = [20, 50, 100, 200, 500, 1000, 2000, 5000, 10000, 20000];
+var LABEL_F_SMALL = [50, 100, 200, 500, 1000, 2000, 5000, 10000];
+
+function drawGrid(r, Lo) {
+    var i, x, y, db;
+    mgraphics.set_line_width(1);
+    for (i = 0; i < GRID_F.length; i++) {
+        var f = GRID_F[i], major = (f === 100 || f === 1000 || f === 10000);
+        x = Math.round(freqToX(f, r)) + 0.5;
+        rgba(major ? pal.gridMajor : pal.grid);
+        mgraphics.move_to(x, r.y); mgraphics.line_to(x, r.y + r.h); mgraphics.stroke();
+    }
+    var step = 10;
+    for (db = 0; db >= cfg.floor; db -= step) {
+        y = Math.round(dbToY(db, r)) + 0.5;
+        rgba(db === 0 ? pal.gridMajor : pal.grid);
+        mgraphics.move_to(r.x, y); mgraphics.line_to(r.x + r.w, y); mgraphics.stroke();
+    }
+    // labels
+    mgraphics.select_font_face(FONT);
+    mgraphics.set_font_size(Lo.fs);
+    rgba(pal.label);
+    var lf = Lo.big ? LABEL_F_BIG : LABEL_F_SMALL;
+    for (i = 0; i < lf.length; i++) {
+        var s = lf[i] >= 1000 ? (lf[i] / 1000) + "k" : String(lf[i]);
+        x = freqToX(lf[i], r);
+        var tw = textW(s);
+        text(s, clamp(x - tw / 2, r.x + 2, r.x + r.w - tw - 2), r.y + r.h - 3);
+    }
+    var lstep = Lo.big ? 10 : 20;
+    for (db = 0; db > cfg.floor + 4; db -= lstep) {
+        y = dbToY(db, r);
+        if (y < r.y + Lo.fs) continue;
+        text(String(db), r.x + 3, y - 2);
+    }
+}
+
+function curveY(raw, i, r) { return dbToY(raw[i] + slopeDb(eng.gridF[i], cfg.slope), r); }
+
+function tracePath(raw, r) {
+    var top = r.y - 2, bot = r.y + r.h + 2;
+    for (var i = 0; i < NPTS; i++) {
+        var x = freqToX(eng.gridF[i], r), y = clamp(curveY(raw, i, r), top, bot);
+        if (i === 0) mgraphics.move_to(x, y); else mgraphics.line_to(x, y);
+    }
+}
+
+function drawCurve(r) {
+    mgraphics.save();
+    var g = mgraphics.pattern_create_linear(0, r.y, 0, r.y + r.h);
+    var a = pal.accent, a2 = pal.accent2;
+    g.add_color_stop_rgba(0, a[0], a[1], a[2], pal.dark ? 0.50 : 0.42);
+    g.add_color_stop_rgba(0.55, a2[0], a2[1], a2[2], pal.dark ? 0.16 : 0.14);
+    g.add_color_stop_rgba(1, a2[0], a2[1], a2[2], 0.02);
+    mgraphics.new_path();
+    tracePathClosed(eng.dbRaw, r);
+    mgraphics.set_source(g);
+    mgraphics.fill();
+    // glow: stacked strokes
+    var widths = [7, 4, 2.2, 1.2], alphas = pal.dark ? [0.06, 0.12, 0.35, 1] : [0.05, 0.10, 0.3, 1];
+    for (var k = 0; k < widths.length; k++) {
+        tracePath(eng.dbRaw, r);
+        var c = k === 3 ? mix(a, pal.dark ? [1, 1, 1, 1] : [0, 0, 0, 1], 0.25) : a;
+        rgba(c, alphas[k]);
+        mgraphics.set_line_width(widths[k]);
+        mgraphics.stroke();
+    }
+    mgraphics.restore();
+}
+function tracePathClosed(raw, r) {
+    tracePath(raw, r);
+    mgraphics.line_to(r.x + r.w, r.y + r.h + 2);
+    mgraphics.line_to(r.x, r.y + r.h + 2);
+    mgraphics.close_path();
+}
+
+function drawPeak(r) {
+    tracePath(eng.peakRaw, r);
+    rgba(pal.peak);
+    mgraphics.set_line_width(1);
+    mgraphics.stroke();
+}
+
+function drawFreeze(r) {
+    tracePath(eng.frozen, r);
+    rgba(pal.ghost, 0.9);
+    mgraphics.set_line_width(1.3);
+    mgraphics.set_dash([4, 3]);
+    mgraphics.stroke();
+    mgraphics.set_dash([]);
+}
+
+function drawBadges(Lo) {
+    var r = Lo.plot, items = [];
+    if (cfg.chan !== 0) items.push([CHAN_LABELS[cfg.chan].toUpperCase(), pal.accent]);
+    if (cfg.freeze) items.push(["FROZEN", pal.ghost]);
+    if (AVG_TAUS[cfg.avgIndex] < 0) items.push(["\u221e AVG", pal.label]);
+    mgraphics.select_font_face(FONT_BOLD);
+    mgraphics.set_font_size(Lo.big ? 10 : 7.5);
+    var x = r.x + r.w - 4, y = r.y + 4, h = Lo.big ? 16 : 11;
+    for (var i = 0; i < items.length; i++) {
+        var s = items[i][0], w = textW(s) + (Lo.big ? 10 : 7);
+        x -= w;
+        rgba(items[i][1], 0.18);
+        mgraphics.rectangle_rounded(x, y, w, h, 4, 4); mgraphics.fill();
+        rgba(items[i][1], 0.95);
+        text(s, x + (Lo.big ? 5 : 3.5), y + h - (Lo.big ? 4.5 : 3));
+        x -= 4;
+    }
+}
+
+function drawHeader(Lo) {
+    mgraphics.select_font_face(FONT_BOLD);
+    mgraphics.set_font_size(13);
+    rgba(pal.accent);
+    text("SPEKTRA", 10, 18);
+    var tw = textW("SPEKTRA");
+    mgraphics.select_font_face(FONT);
+    mgraphics.set_font_size(11);
+    rgba(pal.label);
+    var s = "FFT " + FFT_SIZES[cfg.fftIndex] + "  \u00b7  Avg " + AVG_LABELS[cfg.avgIndex] +
+            "  \u00b7  " + SMOOTH_LABELS[cfg.smoothIndex] + "  \u00b7  Slope " + cfg.slope.toFixed(1) +
+            " dB/oct  \u00b7  " + CHAN_LABELS[cfg.chan] + "  \u00b7  " + (cfg.sr / 1000).toFixed(1) + " kHz";
+    text(s, 10 + tw + 14, 18);
+}
+
+function meterY(db, top, h) { return top + h * (DB_TOP - clamp(db, METER_MIN_DB, DB_TOP)) / (DB_TOP - METER_MIN_DB); }
+
+function drawMeters(r, Lo) {
+    var m = eng ? eng.meters : null;
+    var big = Lo.big, fs = big ? 9.5 : 7.5;
+    mgraphics.select_font_face(FONT);
+    mgraphics.set_font_size(fs);
+    var corrH = big ? 50 : 20, headH = big ? 14 : 10;
+    var top = r.y + headH, h = r.h - headH - corrH - 4;
+    var bw = big ? 14 : 9, gap = big ? 6 : 3;
+    var x0 = r.x + (big ? 10 : 4);
+    var labels = ["L", "R"];
+    for (var c = 0; c < 2; c++) {
+        var x = x0 + c * (bw + gap);
+        rgba(pal.text, pal.dark ? 0.06 : 0.08);
+        mgraphics.rectangle_rounded(x, top, bw, h, 2, 2); mgraphics.fill();
+        rgba(pal.label);
+        text(labels[c], x + bw / 2 - textW(labels[c]) / 2, r.y + headH - 3);
+        if (!m) continue;
+        // RMS body with gradient
+        var yr = meterY(amp2db(Math.sqrt(m.ms[c])), top, h);
+        if (yr < top + h) {
+            var g = mgraphics.pattern_create_linear(0, top, 0, top + h);
+            g.add_color_stop_rgba(0, pal.warn[0], pal.warn[1], pal.warn[2], 0.95);
+            g.add_color_stop_rgba((DB_TOP + 6) / (DB_TOP - METER_MIN_DB), pal.accent2[0], pal.accent2[1], pal.accent2[2], 0.9);
+            g.add_color_stop_rgba(1, pal.accent[0], pal.accent[1], pal.accent[2], 0.75);
+            mgraphics.set_source(g);
+            mgraphics.rectangle(x + 1, yr, bw - 2, top + h - yr); mgraphics.fill();
+        }
+        // sample peak line + hold tick
+        var yp = meterY(amp2db(m.pk[c]), top, h);
+        rgba(pal.meterPk, 0.9);
+        mgraphics.rectangle(x + 1, yp, bw - 2, 1.5); mgraphics.fill();
+        var yh = meterY(amp2db(m.hold[c]), top, h);
+        rgba(m.hold[c] >= 1 ? pal.warn : pal.text, 0.85);
+        mgraphics.rectangle(x, yh - 0.5, bw, 1.5); mgraphics.fill();
+        if (m.clip[c]) { rgba(pal.warn); mgraphics.rectangle_rounded(x, top - 3, bw, 3, 1, 1); mgraphics.fill(); }
+    }
+    // scale ticks
+    var sx = x0 + 2 * (bw + gap) - gap + 3;
+    var ticks = big ? [0, -6, -12, -18, -24, -36, -48] : [0, -12, -24, -48];
+    rgba(pal.label);
+    for (var t = 0; t < ticks.length; t++) {
+        var ty = meterY(ticks[t], top, h);
+        mgraphics.rectangle(sx, Math.round(ty), 3, 1); mgraphics.fill();
+        if (big || r.w > 40) text(String(Math.abs(ticks[t])), sx + 5, ty + fs * 0.35);
+    }
+    if (big && m) {
+        rgba(pal.text, 0.85);
+        var pkdb = Math.max(amp2db(m.hold[0]), amp2db(m.hold[1]));
+        text("Pk " + (pkdb < -99 ? "-inf" : pkdb.toFixed(1)), r.x + 6, top + h + 13);
+    }
+    drawCorrelation({ x: r.x + 4, y: r.y + r.h - corrH + (big ? 30 : 8), w: r.w - 8, h: big ? 8 : 6 }, m, big, fs);
+}
+
+function drawCorrelation(r, m, big, fs) {
+    rgba(pal.text, pal.dark ? 0.08 : 0.10);
+    mgraphics.rectangle_rounded(r.x, r.y, r.w, r.h, 3, 3); mgraphics.fill();
+    var cx = r.x + r.w / 2;
+    rgba(pal.gridMajor);
+    mgraphics.rectangle(Math.round(cx), r.y - 1, 1, r.h + 2); mgraphics.fill();
+    var v = m ? m.corr : 0, on = m && m.active;
+    var col = v < 0 ? pal.warn : pal.accent;
+    var vx = cx + v * (r.w / 2 - 2);
+    if (on) {
+        rgba(col, 0.45);
+        mgraphics.rectangle(Math.min(cx, vx), r.y + 1, Math.abs(vx - cx), r.h - 2); mgraphics.fill();
+        rgba(col, 1);
+        mgraphics.rectangle_rounded(vx - 1.5, r.y - 1, 3, r.h + 2, 1.5, 1.5); mgraphics.fill();
+    }
+    mgraphics.set_font_size(fs);
+    rgba(on ? pal.text : pal.label, on ? 0.9 : 0.5);
+    var s = (on ? (v >= 0 ? "+" : "\u2212") + Math.abs(v).toFixed(2) : "\u2014");
+    // "stereo corr": L vs R waveform correlation (not the Group window's envelope r / wave r)
+    var label = big ? "stereo corr" : s;
+    text(label, r.x + r.w / 2 - textW(label) / 2, r.y - 3);
+    if (big) {
+        rgba(pal.label);
+        text("\u22121", r.x, r.y + r.h + 10);
+        text("+1", r.x + r.w - textW("+1"), r.y + r.h + 10);
+        rgba(on ? pal.text : pal.label, on ? 0.9 : 0.5);
+        text(s, r.x + r.w / 2 - textW(s) / 2, r.y + r.h + 10);
+    }
+}
+
+function drawReadout(r, Lo) {
+    if (hover.x < r.x || hover.x > r.x + r.w || hover.y < r.y || hover.y > r.y + r.h) return;
+    var f = xToFreq(hover.x, r);
+    var db = null;
+    if (eng && eng.hasData) {
+        var pos = (NPTS - 1) * Math.log(f / F_MIN) / Math.log(F_MAX / F_MIN);
+        var i = clamp(Math.floor(pos), 0, NPTS - 2), t = pos - i;
+        db = eng.dbRaw[i] * (1 - t) + eng.dbRaw[i + 1] * t + slopeDb(f, cfg.slope);
+    }
+    var x = Math.round(hover.x) + 0.5;
+    rgba(pal.text, 0.35);
+    mgraphics.set_line_width(1);
+    mgraphics.move_to(x, r.y); mgraphics.line_to(x, r.y + r.h); mgraphics.stroke();
+    if (db !== null) {
+        var y = clamp(dbToY(db, r), r.y, r.y + r.h);
+        rgba(pal.accent, 0.3); mgraphics.arc(x, y, 5, 0, Math.PI * 2); mgraphics.fill();
+        rgba(pal.text, 1); mgraphics.arc(x, y, 2.2, 0, Math.PI * 2); mgraphics.fill();
+    }
+    var s = fmtHz(f) + "   " + (db === null ? "" : fmtDb(db) + "   ") + noteName(f);
+    mgraphics.select_font_face(FONT);
+    mgraphics.set_font_size(Lo.big ? 11.5 : 8.5);
+    var pad = Lo.big ? 7 : 4, w = textW(s) + pad * 2, h = Lo.big ? 20 : 13;
+    var bx = hover.x + 10; if (bx + w > r.x + r.w - 2) bx = hover.x - 10 - w;
+    var by = clamp(hover.y - h - 8, r.y + 2, r.y + r.h - h - 2);
+    rgba(pal.panel);
+    mgraphics.rectangle_rounded(bx, by, w, h, 4, 4); mgraphics.fill();
+    rgba(pal.accent, 0.6);
+    mgraphics.set_line_width(1);
+    mgraphics.rectangle_rounded(bx + 0.5, by + 0.5, w - 1, h - 1, 4, 4); mgraphics.stroke();
+    rgba(pal.text);
+    text(s, bx + pad, by + h - (Lo.big ? 6 : 3.5));
+}
+
+// ------------------------------------------------------------------ mouse
+// Mouse movement only marks the view dirty: the draw Task's next tick (<= 33 ms) asks for the redraw.
+// (1.1.2 to 1.2.3 asked Max for one on every mouse event; 1.0.x to 1.1.1 drew hover on the tick, as now.)
+function onidle(x, y) { if (!hover || hover.x !== x || hover.y !== y) { hover = { x: x, y: y }; if (gate) gate.dirty = true; } }
+function onidleout() { if (hover) { hover = null; if (gate) gate.dirty = true; } }
+// alt-click: one stats line per view of this device (Spec, Grp, windows), for checking redraw load
+function onclick(x, y, but, cmd, shift, capslock, option) {
+    if (option) { outlet(0, "stats"); return; }           // the device's buses bring it back to every view, this one included
+    resetpeak();
+    outlet(0, "resetpeak");
+}
+function ondrag(x, y) { hover = { x: x, y: y }; if (gate) gate.dirty = true; }
+
+// Exposed for Node unit tests (module is undefined inside Max).
+if (typeof module !== "undefined" && module.exports) {
+    module.exports = { makeEngine: makeEngine, computePower: computePower, applyAverage: applyAverage,
+        smoothToGrid: smoothToGrid, buildGrid: buildGrid, slopeDb: slopeDb, noteName: noteName,
+        resetAverage: resetAverage, cfg: cfg, NPTS: NPTS, FFT_SIZES: FFT_SIZES,
+        ring: ring, meta: meta, sr: sr, pub: pub, group: group, songbeat: songbeat, init: init,
+        publishStep: publishStep, notifydeleted: notifydeleted, grp: grp, active: active, stats: stats };
+}
+</script>
+<script>// mgraphics / Max JS shim for the browser mockup.
+// Runs the unmodified device script (spektra.js) on an HTML canvas so the
+// mockup shows exactly what the v8ui renderer draws.
+
+const SR = 48000;
+const RING = 65536;
+const BUFFERS = {};
+let THEME = {};
+
+function css(r, g, b, a) {
+  return `rgba(${Math.round(r * 255)},${Math.round(g * 255)},${Math.round(b * 255)},${a === undefined ? 1 : a})`;
+}
+
+class MGraphicsShim {
+  constructor(canvas) {
+    this.canvas = canvas;
+    this.ctx = canvas.getContext('2d');
+    this.size = [canvas.clientWidth, canvas.clientHeight];
+    this.relative_coords = 0;
+    this.autofill = 0;
+    this._font = 'Ableton Sans Medium';
+    this._fs = 10;
+    this._cur = [0, 0];
+    this._pending = false;
+    this.onpaint = null;
+  }
+  init() {}
+  redraw() {
+    if (this._pending) return;
+    this._pending = true;
+    requestAnimationFrame(() => { this._pending = false; this.onpaint && this.onpaint(); });
+  }
+  begin() {
+    const dpr = window.devicePixelRatio || 1;
+    const w = this.canvas.clientWidth, h = this.canvas.clientHeight;
+    if (this.canvas.width !== Math.round(w * dpr) || this.canvas.height !== Math.round(h * dpr)) {
+      this.canvas.width = Math.round(w * dpr); this.canvas.height = Math.round(h * dpr);
+    }
+    this.size = [w, h];
+    const c = this.ctx;
+    c.setTransform(dpr, 0, 0, dpr, 0, 0);
+    c.clearRect(0, 0, w, h);
+    c.beginPath();
+    c.setLineDash([]);
+  }
+  // colour / source
+  set_source_rgba(r, g, b, a) {
+    if (Array.isArray(r)) [r, g, b, a] = r;
+    this.ctx.fillStyle = this.ctx.strokeStyle = css(r, g, b, a);
+  }
+  set_source_rgb(r, g, b) { this.set_source_rgba(r, g, b, 1); }
+  pattern_create_linear(x1, y1, x2, y2) {
+    const grad = this.ctx.createLinearGradient(x1, y1, x2, y2);
+    return { _g: grad, add_color_stop_rgba: (o, r, g, b, a) => grad.addColorStop(Math.min(1, Math.max(0, o)), css(r, g, b, a)) };
+  }
+  pattern_create_radial(x1, y1, r1, x2, y2, r2) {
+    const grad = this.ctx.createRadialGradient(x1, y1, r1, x2, y2, r2);
+    return { _g: grad, add_color_stop_rgba: (o, r, g, b, a) => grad.addColorStop(o, css(r, g, b, a)) };
+  }
+  set_source(p) { this.ctx.fillStyle = this.ctx.strokeStyle = p._g; }
+  // paths
+  new_path() { this.ctx.beginPath(); }
+  move_to(x, y) { this.ctx.moveTo(x, y); this._cur = [x, y]; }
+  line_to(x, y) { this.ctx.lineTo(x, y); this._cur = [x, y]; }
+  curve_to(a, b, c, d, e, f) { this.ctx.bezierCurveTo(a, b, c, d, e, f); this._cur = [e, f]; }
+  close_path() { this.ctx.closePath(); }
+  rectangle(x, y, w, h) { this.ctx.rect(x, y, w, h); }
+  rectangle_rounded(x, y, w, h, ow, oh) { this.ctx.roundRect(x, y, w, h, Math.min(ow, oh) / 2); }
+  arc(x, y, r, a1, a2) { this.ctx.arc(x, y, r, a1, a2); }
+  ellipse(x, y, w, h) { this.ctx.ellipse(x + w / 2, y + h / 2, w / 2, h / 2, 0, 0, Math.PI * 2); }
+  fill() { this.ctx.fill(); this.ctx.beginPath(); }
+  fill_preserve() { this.ctx.fill(); }
+  stroke() { this.ctx.stroke(); this.ctx.beginPath(); }
+  stroke_preserve() { this.ctx.stroke(); }
+  set_line_width(w) { this.ctx.lineWidth = w; }
+  set_dash(d) { this.ctx.setLineDash(d || []); }
+  set_line_cap(c) { this.ctx.lineCap = c; }
+  set_line_join(j) { this.ctx.lineJoin = j; }
+  save() { this.ctx.save(); }
+  restore() { this.ctx.restore(); }
+  translate(x, y) { this.ctx.translate(x, y); }
+  scale(x, y) { this.ctx.scale(x, y); }
+  // text
+  _applyFont() {
+    const weight = /Bold/.test(this._font) ? 700 : (/Medium/.test(this._font) ? 500 : 400);
+    this.ctx.font = `${weight} ${this._fs}px "Ableton Sans", "Ableton Sans Medium", -apple-system, "Helvetica Neue", Arial, sans-serif`;
+  }
+  select_font_face(name) { this._font = name; this._applyFont(); }
+  set_font_size(s) { this._fs = s; this._applyFont(); }
+  show_text(s) { this.ctx.fillText(s, this._cur[0], this._cur[1]); }
+  text_measure(s) { return [this.ctx.measureText(s).width, this._fs * 1.2]; }
+}
+
+class TaskShim {
+  constructor(fn, obj) { this.fn = fn; this.obj = obj; this.interval = 33; this._id = null; }
+  repeat() { this.cancel(); this._id = setInterval(() => this.fn.call(this.obj), this.interval); }
+  cancel() { if (this._id) clearInterval(this._id); this._id = null; }
+}
+
+class BufferShim {
+  constructor(name) { this.b = BUFFERS[name]; if (!this.b) throw new Error('no buffer ' + name); }
+  framecount() { return this.b.frames; }
+  channelcount() { return this.b.ch.length; }
+  peek(ch, frame, count) { return this.b.ch[ch - 1].subarray(frame, frame + count); }
+  send() {}
+}
+
+const maxShim = { getcolor: (name) => THEME[name] || [0, 0, 0, 1] };
+
+const SPEKTRA_EXPORTS = ['paint', 'onidle', 'onidleout', 'onclick', 'ondrag', 'ring', 'meta', 'sr', 'fft', 'avg',
+  'smooth', 'slope', 'chan', 'range', 'freeze', 'resetpeak', 'bigview', 'notifydeleted'];
+
+// Instantiate a device script on a canvas — the equivalent of one v8ui box.
+// exportsList: script functions to expose; globals: extra names injected (e.g. groupSource).
+function createV8ui(canvas, src, onOutlet, exportsList = SPEKTRA_EXPORTS, globals = {}) {
+  const mg = new MGraphicsShim(canvas);
+  const host = { patcher: { wind: null }, box: { rect: [0, 0, canvas.clientWidth, canvas.clientHeight] } };
+  const gNames = Object.keys(globals);
+  const factory = new Function('mgraphics', 'Task', 'Buffer', 'max', 'post', 'outlet', 'module', ...gNames,
+    src + '\n;return {' + exportsList.map((n) => `${n}: typeof ${n} === "function" ? ${n} : undefined`).join(',') + '};');
+  const api = factory.call(host, mg, TaskShim, BufferShim, maxShim, (...a) => console.log(...a),
+    (i, ...a) => onOutlet && onOutlet(a.flat()), undefined, ...gNames.map((n) => globals[n]));
+  mg.onpaint = () => { mg.begin(); api.paint(); };
+  const pos = (ev) => { const r = canvas.getBoundingClientRect(); return [ev.clientX - r.left, ev.clientY - r.top]; };
+  let down = false;
+  canvas.addEventListener('mousemove', (ev) => { if (!down) api.onidle && api.onidle(...pos(ev)); });
+  canvas.addEventListener('mouseleave', () => api.onidleout && api.onidleout());
+  canvas.addEventListener('mousedown', (ev) => {
+    down = true; api.onclick && api.onclick(...pos(ev), 1, ev.metaKey ? 1 : 0, ev.shiftKey ? 1 : 0);
+    const mv = (e) => api.ondrag && api.ondrag(...pos(e), 1);
+    const up = (e) => { down = false; api.ondrag && api.ondrag(...pos(e), 0); removeEventListener('mousemove', mv); removeEventListener('mouseup', up); };
+    addEventListener('mousemove', mv); addEventListener('mouseup', up);
+  });
+  return api;
+}
+
+// ---------------------------------------------------------------- fake audio
+// Simulates plugin~ → gen~ counter → poke~ into ---spektra_ring / ---spektra_meta.
+function createFakeAudio() {
+  const ring = { frames: RING, ch: [new Float32Array(RING), new Float32Array(RING)] };
+  const meta = { frames: 64, ch: [new Float32Array(64)] };
+  BUFFERS['---spektra_ring'] = ring;
+  BUFFERS['---spektra_meta'] = meta;
+  let idx = 0, t = 0, last = performance.now();
+  const s = { pinkL: [0, 0, 0, 0, 0, 0, 0], pinkR: [0, 0, 0, 0, 0, 0, 0], hhPrev: 0, hhPrev2: 0, bassPh: 0, kickPh: 0, padPh: new Float64Array(16) };
+  const bassNotes = [55, 55, 65.41, 55, 43.65, 43.65, 49, 49];
+  const pad = [220, 277.18, 329.63, 440];
+  function pink(st) {
+    const w = Math.random() * 2 - 1;
+    st[0] = 0.99886 * st[0] + w * 0.0555179; st[1] = 0.99332 * st[1] + w * 0.0750759;
+    st[2] = 0.96900 * st[2] + w * 0.1538520; st[3] = 0.86650 * st[3] + w * 0.3104856;
+    st[4] = 0.55000 * st[4] + w * 0.5329522; st[5] = -0.7616 * st[5] - w * 0.0168980;
+    const o = st[0] + st[1] + st[2] + st[3] + st[4] + st[5] + st[6] + w * 0.5362; st[6] = w * 0.115926;
+    return o * 0.11;
+  }
+  function sample() {
+    const beat = 0.5, tb = t % beat, bar = t % (beat * 4), beatIdx = Math.floor(bar / beat);
+    // kick: pitch-swept sine, ~55 Hz body
+    const kf = 55 + 95 * Math.exp(-tb / 0.03);
+    s.kickPh += 2 * Math.PI * kf / SR;
+    const kick = Math.sin(s.kickPh) * Math.exp(-tb / 0.22) * 0.55;
+    // bass: eighth notes, band-limited saw
+    const e8 = t % 0.25, note = bassNotes[Math.floor(t / 0.25) % bassNotes.length];
+    s.bassPh += 2 * Math.PI * note / SR;
+    let bass = 0; for (let h = 1; h <= 8; h++) bass += Math.sin(s.bassPh * h) / (h * h * 0.6 + 0.4);
+    bass *= 0.16 * Math.exp(-e8 / 0.18) * (0.6 + 0.4 * Math.min(1, e8 / 0.004));
+    // pad: harmonics, slightly detuned L/R → side content
+    let padL = 0, padR = 0;
+    for (let i = 0; i < pad.length; i++) {
+      s.padPh[i] += 2 * Math.PI * pad[i] / SR; s.padPh[i + 4] += 2 * Math.PI * pad[i] * 1.004 / SR;
+      for (let h = 1; h <= 4; h++) { padL += Math.sin(s.padPh[i] * h) / (h * 2.2); padR += Math.sin(s.padPh[i + 4] * h) / (h * 2.2); }
+    }
+    const padEnv = 0.022 * (0.75 + 0.25 * Math.sin(2 * Math.PI * t * 0.25));
+    padL *= padEnv; padR *= padEnv;
+    // snare on 2 & 4
+    let snare = 0;
+    if (beatIdx === 1 || beatIdx === 3) { const n = Math.random() * 2 - 1; snare = (n * 0.22 + Math.sin(2 * Math.PI * 185 * tb) * 0.18) * Math.exp(-tb / 0.07); }
+    // hats on 16ths, high-passed noise, panned right
+    const t16 = t % 0.125, n = Math.random() * 2 - 1;
+    const hp = n - s.hhPrev; const hp2 = hp - s.hhPrev2; s.hhPrev = n; s.hhPrev2 = hp;
+    const hat = hp2 * 0.09 * Math.exp(-t16 / (Math.floor(t / 0.125) % 2 ? 0.015 : 0.03));
+    // decorrelated pink noise floor
+    const nl = pink(s.pinkL) * 0.012, nr = pink(s.pinkR) * 0.012;
+    const mono = kick + bass + snare;
+    return [(mono + padL + hat * 0.7 + nl) * 0.55, (mono + padR + hat * 1.0 + nr) * 0.55];
+  }
+  function pump() {
+    const now = performance.now();
+    let n = Math.min(Math.round((now - last) / 1000 * SR), SR / 2);
+    last = now;
+    while (n-- > 0) {
+      const [l, r] = sample();
+      ring.ch[0][idx] = l; ring.ch[1][idx] = r;
+      meta.ch[0][0] = idx;
+      idx = (idx + 1) % RING; t += 1 / SR;
+    }
+  }
+  setInterval(pump, 10);
+}
+
+window.SpektraShim = { createV8ui, createFakeAudio, setTheme: (t) => { THEME = t; }, SR,
+  registerBuffer: (name, b) => { BUFFERS[name] = b; } };
+</script>
+<script>
+(() => {
+  const THEMES = {
+    dark:  { live_lcd_bg: [0.075, 0.08, 0.09, 1] },
+    mid:   { live_lcd_bg: [0.36, 0.37, 0.39, 1] },
+    light: { live_lcd_bg: [0.93, 0.94, 0.95, 1] },
+  };
+  const q = new URLSearchParams(location.search);
+  const src = document.getElementById('spektra-src').textContent;
+  SpektraShim.createFakeAudio();
+
+  const views = [];
+  const send = (msg, ...args) => views.forEach((v) => v[msg](...args));     // [s ---spektra_cfg]
+  const onOutlet = (a) => send(...a);                                        // v8ui outlet → s ---spektra_cfg
+  const make = (el) => {
+    const v = SpektraShim.createV8ui(el, src, onOutlet);
+    v.ring('---spektra_ring'); v.meta('---spektra_meta'); v.sr(SpektraShim.SR);
+    views.push(v); return v;
+  };
+
+  function setVariant(name) {
+    document.body.className = name;
+    SpektraShim.setTheme(THEMES[name]);
+    document.querySelectorAll('#variants button').forEach((b) => b.classList.toggle('on', b.dataset.v === name));
+  }
+  document.querySelectorAll('#variants button').forEach((b) => b.onclick = () => setVariant(b.dataset.v));
+  setVariant(q.get('variant') || 'dark');
+
+  make(document.getElementById('inline'));
+
+  // live.tab
+  document.querySelectorAll('#chan div').forEach((d, i, all) => d.onclick = () => {
+    all.forEach((x) => x.classList.remove('on')); d.classList.add('on'); send('chan', i);
+  });
+  // live.menu
+  document.querySelectorAll('.lmenu select').forEach((s) => s.onchange = () => {
+    s.parentElement.querySelector('span').textContent = s.options[s.selectedIndex].text; send(s.dataset.msg, s.selectedIndex);
+  });
+  // live.dial
+  document.querySelectorAll('.ldial').forEach((d) => {
+    const min = +d.dataset.min, max = +d.dataset.max, step = +d.dataset.step;
+    let val = +d.dataset.def;
+    const render = () => {
+      const t = (val - min) / (max - min), a0 = -225 * Math.PI / 180, a1 = 45 * Math.PI / 180, a = a0 + (a1 - a0) * t;
+      const P = (ang, r) => [20 + r * Math.cos(ang), 15 + r * Math.sin(ang)];
+      const arc = (from, to, r) => { const [x0, y0] = P(from, r), [x1, y1] = P(to, r); return `M${x0},${y0} A${r},${r} 0 ${to - from > Math.PI ? 1 : 0} 1 ${x1},${y1}`; };
+      const [nx, ny] = P(a, 9);
+      d.innerHTML = `<div class="n">${d.dataset.name}</div>
+        <svg width="40" height="26"><path d="${arc(a0, a1, 11)}" stroke="var(--ctlb)" stroke-width="2.2" fill="none"/>
+        <path d="${arc(a0, Math.max(a0 + 0.001, a), 11)}" stroke="var(--la)" stroke-width="2.2" fill="none"/>
+        <line x1="20" y1="15" x2="${nx}" y2="${ny}" stroke="var(--text)" stroke-width="1.6" stroke-linecap="round"/></svg>
+        <div class="v">${step < 1 ? val.toFixed(1) : Math.round(val)} ${d.dataset.unit}</div>`;
+    };
+    const set = (v) => { val = Math.min(max, Math.max(min, Math.round(v / step) * step)); render(); send(d.dataset.msg, val); };
+    d.onmousedown = (ev) => {
+      const y0 = ev.clientY, v0 = val;
+      const mv = (e) => set(v0 + (y0 - e.clientY) * (max - min) / 150);
+      const up = () => { removeEventListener('mousemove', mv); removeEventListener('mouseup', up); };
+      addEventListener('mousemove', mv); addEventListener('mouseup', up);
+    };
+    d.ondblclick = () => set(+d.dataset.def);
+    set(val);
+  });
+  // live.text
+  const fz = document.getElementById('bFreeze');
+  fz.onclick = () => { fz.classList.toggle('on'); send('freeze', fz.classList.contains('on') ? 1 : 0); };
+  document.getElementById('bReset').onclick = () => send('resetpeak');
+
+  // big view (pcontrol open → floating subpatcher with a second v8ui)
+  const win = document.getElementById('bigwin');
+  let bigView = null;
+  const openBig = () => {
+    if (!win.classList.contains('open') && innerWidth < 1400) {
+      win.style.left = '22px'; win.style.top = '300px';
+      win.style.width = Math.min(900, innerWidth - 44) + 'px'; win.style.height = Math.min(500, Math.max(280, innerHeight - 320)) + 'px';
+    }
+    win.classList.add('open');
+    if (!bigView) {
+      bigView = make(document.getElementById('big')); bigView.bigview(1);
+      const inl = views[0];
+      // sync current settings to the new view, as [s ---spektra_cfg] would have
+      document.querySelectorAll('.lmenu select').forEach((s) => bigView[s.dataset.msg](s.selectedIndex));
+      document.querySelectorAll('#chan div').forEach((d, i) => d.classList.contains('on') && bigView.chan(i));
+      document.querySelectorAll('.ldial').forEach((d) => bigView[d.dataset.msg](+d.querySelector('.v').textContent.split(' ')[0]));
+    }
+  };
+  document.getElementById('openBig').onclick = openBig;
+  document.getElementById('bBig').onclick = openBig;
+  // drag window by its title bar
+  document.getElementById('bigbar').onmousedown = (ev) => {
+    const r = win.getBoundingClientRect(), dx = ev.clientX - r.left, dy = ev.clientY - r.top;
+    const mv = (e) => { win.style.left = (e.clientX - dx) + 'px'; win.style.top = (e.clientY - dy) + 'px'; };
+    const up = () => { removeEventListener('mousemove', mv); removeEventListener('mouseup', up); };
+    addEventListener('mousemove', mv); addEventListener('mouseup', up);
+  };
+  win.querySelector('.dots span').onclick = () => win.classList.remove('open');
+
+  // screenshot / demo hooks: ?big=1&demo=1
+  if (q.get('big') === '1') openBig();
+  if (q.get('demo') === '1') {
+    setTimeout(() => { fz.click(); }, 1500);
+    setTimeout(() => {
+      views[0].onidle(118, 70);
+      if (bigView) bigView.onidle(330, 170);
+    }, 2600);
+  }
+})();
+</script>
+</body>
+</html>

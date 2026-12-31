@@ -15,7 +15,7 @@ function bundles(dist) {
   const gate = (() => { try { return read('render-gate.js'); } catch (e) { return ''; } })();
   return dist ? { spektra: read('spektra.js'), groups: read('spektra-groups.js') } : {
     spektra: ['group-core.js', 'group-store.js'].map(read).join('\n') + '\n' + gate + '\n' + read('spektra.js'),
-    groups: ['group-core.js', 'group-store.js'].map(read).join('\n') + '\n' + gate + '\n' + ['group-glue.js', 'group-ui.js'].map(read).join('\n'),
+    groups: ['group-core.js', 'group-store.js'].map(read).join('\n') + '\n' + gate + '\n' + ['group-glue.js', 'group-ui.js', 'issue-board.js', 'issue-view.js'].map(read).join('\n'),
   };
 }
 

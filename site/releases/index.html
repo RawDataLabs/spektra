@@ -19,10 +19,33 @@
 <p class="lead">Each release links to its download, its changes and the guide written for it.</p>
 <p>All of them need Live 12 Suite with Max 9.</p>
 
-<article class="release" id="v1.3.0">
-<h2>Spektra 1.3.0 <span class="tag ok">Latest</span></h2>
+<article class="release" id="v1.4.1">
+<h2>Spektra 1.4.1 <span class="tag ok">Latest</span></h2>
 <p>
-<a class="btn" href="https://github.com/RawDataLabs/spektra/releases/download/v1.3.0/Spektra-1.3.0.zip">Download zip</a>
+<a class="btn" href="https://github.com/RawDataLabs/spektra/releases/download/v1.4.1/Spektra-1.4.1.zip">Download zip</a>
+<a class="btn alt" href="../v1.4.1/guide/index.html">Guide for 1.4.1</a>
+<a class="btn alt" href="https://github.com/RawDataLabs/spektra/blob/main/CHANGELOG.md#141">Changes</a>
+</p>
+<p>Spektra and Spektra Pump.</p>
+<ul>
+<li><strong>ISSUES</strong> opens the Issue board in the Group window. It keeps the problems found while the song plays, each with its pair and band, the last 16 bars, typical and worst values and a device chain to fix it (<a href="../guide/kick-bass.html#issues">how to read it</a>).</li>
+<li><strong>Sub not mono</strong> is shown only for a real sub. A track high-passed just above 120 Hz no longer reads as wide.</li>
+<li><strong>No sub left:</strong> a track that still plays but has no sub any more counts as fixed and says so.</li>
+<li>Clearer wording: <em>has nothing below 120 Hz</em> instead of <em>is silent</em> for a playing track, and <em>PHASE quiet</em> when the kick's tail is quiet at the handover.</li>
+</ul>
+<h3 id="v1.4.1-issues">Known issues</h3>
+<ol>
+<li><strong>Overlap is also measured for parts that play together</strong>, such as two leads or a bass and an acid line, and can show a long overlap there that isn't a fault. Read it for a kick into a bass.</li>
+<li><strong>For time shifts, use Align Delay placed before Spektra.</strong> Spektra may not see a Track Delay.</li>
+<li><strong>Pump's Band Sub and Low turn the bass's phase</strong> even with no ducking, because of the crossover. Insert Pump before you correct phase.</li>
+</ol>
+<p class="dim">1.4.0 was not published; 1.4.1 includes its changes. <a href="https://github.com/RawDataLabs/spektra/releases/tag/v1.4.1">Release on GitHub</a></p>
+</article>
+
+<article class="release" id="v1.3.0">
+<h2>Spektra 1.3.0</h2>
+<p>
+<a class="btn alt" href="https://github.com/RawDataLabs/spektra/releases/download/v1.3.0/Spektra-1.3.0.zip">Download zip</a>
 <a class="btn alt" href="../v1.3.0/guide/index.html">Guide for 1.3.0</a>
 <a class="btn alt" href="https://github.com/RawDataLabs/spektra/blob/main/CHANGELOG.md#130">Changes</a>
 </p>
@@ -35,7 +58,6 @@
 </ul>
 <h3 id="v1.3.0-issues">Known issues</h3>
 <ol>
-<li><strong>The small view can flicker</strong> when the mouse moves over it while Big View is closed.</li>
 <li><strong>For time shifts, use Align Delay placed before Spektra.</strong> Spektra may not see a Track Delay.</li>
 <li><strong>Pump's Band Sub and Low turn the bass's phase</strong> even with no ducking, because of the crossover. Insert Pump before you correct phase.</li>
 </ol>

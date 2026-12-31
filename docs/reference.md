@@ -1,13 +1,13 @@
 # Spektra reference
 
-For Spektra 1.3.0 and Spektra Pump 1.3.0. Longer explanations with pictures are in the [guide](https://rawdatalabs.github.io/spektra/guide/).
+For Spektra 1.4.1 and Spektra Pump 1.4.1. Longer explanations with pictures are in the [guide](https://rawdatalabs.github.io/spektra/guide/).
 
 - [Install](#install)
 - [Controls](#controls)
 - [Groups](#groups)
 - [Spektra Pump](#spektra-pump)
 - [How it works](#how-it-works)
-- [Known issues in 1.3.0](#known-issues-in-130)
+- [Known issues in 1.4.1](#known-issues-in-141)
 - [Known limitations](#known-limitations)
 
 ## Install
@@ -107,9 +107,18 @@ In the **Group window**:
   - **Handover phase** (> 60°): Utility Phase Ø L + Ø R on the bass, or a shift: **Align Delay** (Max for Live) **before Spektra** first: on the bass to move it later, on the kick when the bass should come earlier; Track Delay second (Spektra may not see it). If Spektra Pump (Band Sub or Low) is on the bass, its crossover already turns the phase: measure with Pump in place.
   - **Layers** (layers of one sound, |wave r| ≥ 0.5): flip with Utility, align with Align Delay before Spektra (or Track Delay).
   - **Clash** (two tracks loud together in the same range; not listed next to an overlap of the same pair): EQ Eight cut on the compare at the lead's fundamental, Q 4.5.
-  - **Sub not mono** (S/M > −20 dB): Utility Bass Mono at 120 Hz.
+  - **Sub not mono** (S/M > −20 dB): Utility Bass Mono at 120 Hz. Only a real sub is checked (1.4.1): the part below 120 Hz has to be within 12 dB of the track's own level below 250 Hz. A track high-passed just above 120 Hz reads *has no sub (its sound starts above 120 Hz)*. A quiet track with a real wide sub is still caught.
+  - A track that plays but has nothing in the selected band reads *has nothing below 120 Hz* (or *below 250 Hz*), not *is silent* (1.4.1).
 
   Nothing is listed when a reading isn't reliable: a silent track, a waveform that varies from beat to beat (no tuning, phase or layer advice), or advice that is withheld. **Capture before** stores the current readings; each row then shows its before value. A captured problem that is no longer listed shows **✓ fixed** only if the same check, for the same pair or track, was judged now and is within target. Otherwise it stays in grey as *not checked now* with the reason (*select Kick → Bass*, *Bass is silent*, *Bass varies beat to beat*). A capture belongs to its band (*BEFORE (Sub)*): in another band the pair checks show no before value and no *✓ fixed* (*not checked now (switch to Sub)*); the mono sub and headroom don't depend on the band and keep their comparison. When tuning isn't judged, the header's TUNE pill reads *TUNE n/a* and the Pair card and PITCH tab show it in the neutral colour, like the PHASE pill. Spektra never inserts devices.
+- **ISSUES** (1.4.0, next to VIEWS): the **Issue board** replaces the cards (click again for the cards). It keeps what What to fix found while the song plays:
+  - **Kept** once a problem shows in **2 of the last 4 bars**, in the order found; the list never re-sorts. Each issue names its pair and band (*Kicks → Bass · Sub*), or its track for the mono sub (*any band*).
+  - **Per issue:** status (**OPEN**, **IMPROVING n/4**, **✓ FIXED**), when it started (*since bar 5*, *came back bar 30*), the **last 16 bars** (red/amber over target, green within, thin grey not judged), the **typical** and **worst** value with the **target**, and a picture from the worst bar (window 680 px wide or more). A number is never shown contradicting its colour: it gets a decimal when rounding would land on the target.
+  - **Fixed** after **4 judged bars in a row** within target. Silence, Stop, another pair or band, or a missing track don't count either way; the issue then says *not checked now: select Kicks → Bass, Sub* (click to select it). Changing LEAD, COMPARE or BAND never fixes or mixes issues. A fixed issue that comes back reopens the same entry. Stopping playback freezes the board.
+  - **Passes with a reason** say so, never *within target*: a handover phase over 60° that passes because the lead's tail is quiet reads **TAIL QUIET n/4** (the header chip reads *PHASE quiet*); a *Sub not mono* track that still plays with no sub left reads **NO SUB LEFT n/4** (1.4.1). Both show as hollow green bars.
+  - **Device chain:** one folded line per issue; click it for the whole chain, one open at a time, each way on its own row, Spektra last, plus what not to expect (ducking a bass that starts at a quarter of the beat; Pump's crossover turns the phase; Bass Mono splits the band). Stock Live 12 Suite devices first. Spektra can't see which devices are on a track, so it says *instrument* and the track name. Nothing is inserted.
+  - **Pages** (◀ 1/2 ▶): every issue and every open chain fits at the smallest Group window. **✕** removes an issue (an open one stays away until it has been fixed once); **CLEAR FIXED** removes the fixed ones.
+  - The board listens only while the Group window is open, keeps at most 24 issues of 16 bars each, and isn't saved with the Set. **Capture before** works as before; a captured mono problem whose sub is gone reads *→ no sub left (fixed)* (1.4.1).
 - **Headroom** (bottom of What to fix): a reading, never a problem (1.2.1). Spektra can't measure the master: it assumes faders at 0 dB and nothing after Spektra, while faders, later devices, sends and other tracks all change what the master gets. It shows:
   - each track's own sample peak over the last 4 bars, measured before that track's fader (Spektra sits in the device chain);
   - an **estimate** of these tracks' summed peak, from their beat-averaged mono waveforms. It misses content above ~4.9 kHz and anything that doesn't repeat, so the real peak is higher;
@@ -215,9 +224,9 @@ Live runs tracks on separate threads, so Spektra never compares raw audio betwee
   - An error while drawing drops only one layer, never the whole frame.
 - **Rule:** put Spektra last on each track. A plug-in with latency *after* it would shift that track.
 
-## Known issues in 1.3.0
+## Known issues in 1.4.1
 
-1. **The small view can flicker** when the mouse moves over it while Big View is closed.
+1. **Overlap is also measured for parts that play together**, such as two leads or a bass and an acid line, and can show a long overlap there that isn't a fault. Read Overlap for a kick into a bass.
 2. **For time shifts, use Align Delay placed before Spektra.** Spektra may not see a Track Delay.
 3. **Pump's Band Sub and Low turn the bass's phase even with no ducking**, because of the crossover. Insert Pump before you correct phase.
 

@@ -36,7 +36,7 @@ Transport playing.
 ## Stopped-transport flicker (1.0.5)
 
 Spektra on 3 tracks in one Group, Group window open, a second Group window or **Grp** view on another track, *Window → Max Console* open.
-- [ ] The console shows one `Spektra Groups 1.3.0 loaded` line per view. If it shows an older number, Live is still using an old copy.
+- [ ] The console shows one `Spektra Groups 1.4.1 loaded` line per view. If it shows an older number, Live is still using an old copy.
 - [ ] Play for a few bars, pick a pair, then **stop** and leave it stopped for 2 minutes. The window keeps "3 tracks · stopped: holding the last analysis", never shows the waiting screen or "N waiting", and the pair in every window stays the same.
 - [ ] While stopped, set one track's Group to –. It leaves the window within a second, and the console prints one *left the group* line.
 - [ ] The console stays quiet while nothing changes. Any line it prints names the track and the reason (*left*, *moved*, *registry entry missing*, *dropped: no heartbeat for 10 s*, *showing the waiting screen: …*): send those lines if the flicker comes back.
@@ -78,12 +78,27 @@ Kick and bass with Spektra in one Group, plus a pad, transport playing, Group wi
 - [ ] Make the window small: cards that don't fit fold to their title bars, and *VIEWS* brings them back when you hide others.
 - [ ] Move the mouse over the small Spec view and over the Grp strip for a while, with Big View closed and the transport stopped: note whether either flickers.
 
+## Issue board (1.4.0) and mono sub (1.4.1)
+
+Kick and bass with Spektra in one Group, plus a pad with a wide sub, transport playing, Group window open (LEAD = kick, COMPARE = bass, BAND Sub). Press **ISSUES** (top right).
+- [ ] Within 2–4 bars the kick's overlap (if the kick rings into the bass) and the pad's *Sub not mono* appear, each with *since bar n*, the pair and band (*Kick → Bass · Sub*) or the track, typical / worst / target and the strip filling bar by bar. They don't move while you read.
+- [ ] Put **Utility → Bass Mono 120 Hz** before the pad's Spektra: the issue reads **IMPROVING 1/4 … 3/4**, then **✓ FIXED** after 4 bars, and stays listed.
+- [ ] Shorten the kick's decay: the overlap goes the same way. Lengthen it again: the **same** entry reopens (*came back bar n*).
+- [ ] Switch BAND to **Low** for 4 bars: the Sub issues show grey bars and *not checked now: select Kick → Bass, Sub*; none turns fixed. Click that text: Sub is selected again.
+- [ ] Stop the transport for a while: the board doesn't change.
+- [ ] Click a folded chain line: the whole chain opens, one at a time, with the track names from Live.
+- [ ] Make the window as small as it goes with 4+ issues: ◀ ▶ page through all of them and open each chain; nothing is cut off.
+- [ ] **✕** an open issue: it doesn't return while it's still a problem. **CLEAR FIXED** removes the fixed ones.
+- [ ] A pad kept as *Sub not mono*: high-pass it at ~150 Hz with EQ Eight before its Spektra. It reads **NO SUB LEFT n/4**, then **✓ NO SUB LEFT**. Mute the pad instead: the issue stays open.
+- [ ] A wide acid line high-passed at 150 Hz raises no *Sub not mono*; the same line without the high-pass does.
+- [ ] A track with nothing below 120 Hz, selected as COMPARE in BAND Sub, reads *has nothing below 120 Hz*, not *is silent*.
+
 ## Small Spec view flicker (1.1.2)
 
-Known issue: the small view can flicker when the mouse moves over it while Big View is closed.
+Fixed in 1.3.0; keep these checks to make sure it stays fixed.
 
 Spektra on 8 or more tracks (most of them in one Group), select one of those tracks, View = **Spec**, *Window → Max Console* open. Do each step once while Live plays and once while it is stopped.
-- [ ] The console shows `Spektra Groups 1.3.0 loaded` lines (1.1.2 or later).
+- [ ] The console shows `Spektra Groups 1.4.1 loaded` lines (1.1.2 or later).
 - [ ] Big View **closed**: watch the small Spec view for 30 s. It doesn't flicker. While stopped with silent tracks, it settles and stays still (peaks fall to the floor, then nothing moves).
 - [ ] Big View **closed**: move the mouse over the small view of the last Spektra in a chain, then of an earlier one. Neither flickers.
 - [ ] **Open** Big View: both views draw steadily.

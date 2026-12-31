@@ -57,7 +57,7 @@ function world(opt = {}) {
   spektra('202', { name: 'Bass', index: 1 }, loop(bass, 3, (b) => b >= 8));
   spektra('303', { name: 'Hats', index: 2 }, loop(hats, 4, (b) => b >= 8 && b % 2 === 1));
   const V = ctx({ name: 'Kick', index: 0 });
-  vm.runInContext([src('group-core.js'), src('group-store.js'), src('render-gate.js'), src('group-glue.js'), src('group-ui.js')].join('\n'), V);
+  vm.runInContext([src('group-core.js'), src('group-store.js'), src('render-gate.js'), src('group-glue.js'), src('group-ui.js'), src('issue-board.js'), src('issue-view.js')].join('\n'), V);
   V.group(1); V.selfid('101');
   let analyses = 0;
   const analyse = V.SpektraGroup.analyse;

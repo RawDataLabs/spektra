@@ -19,7 +19,7 @@ writeFileSync(join(root, 'site/guide/mockup/analyzer.html'), html);
 console.log('wrote site/guide/mockup/analyzer.html', html.length, 'bytes');
 
 // Spektra Groups mockup (group analysis core + Group view + Spektra Pump)
-for (const f of ['src/shared/group-core.js', 'src/shared/group-store.js', 'experiments/mockups/groups/fake-psy.js', 'src/spektra/group-ui.js', 'src/pump/pump-ui.js']) {
+for (const f of ['src/shared/group-core.js', 'src/shared/group-store.js', 'experiments/mockups/groups/fake-psy.js', 'src/spektra/group-ui.js', 'src/spektra/issue-board.js', 'src/spektra/issue-view.js', 'src/pump/pump-ui.js']) {
   if (read(f).includes('</script')) throw new Error(`${f} must not contain </script`);
 }
 const groups = read('experiments/mockups/groups/page.html')
@@ -27,7 +27,7 @@ const groups = read('experiments/mockups/groups/page.html')
   .replace('/*__FAKE_PSY__*/', () => read('experiments/mockups/groups/fake-psy.js'))
   .replace('/*__SHIM_JS__*/', () => read('experiments/mockups/shim.js'))
   .replace('/*__SPEKTRA_JS__*/', () => spektra)
-  .replace('/*__GROUP_VIEW__*/', () => read('src/shared/render-gate.js') + '\n' + read('src/spektra/group-ui.js'))
+  .replace('/*__GROUP_VIEW__*/', () => read('src/shared/render-gate.js') + '\n' + read('src/spektra/group-ui.js') + '\n' + read('src/spektra/issue-board.js') + '\n' + read('src/spektra/issue-view.js'))
   .replace('/*__PUMP_UI__*/', () => read('src/shared/render-gate.js') + '\n' + read('src/pump/pump-ui.js'));
 writeFileSync(join(root, 'site/guide/mockup/groups.html'), groups);
 console.log('wrote site/guide/mockup/groups.html', groups.length, 'bytes');

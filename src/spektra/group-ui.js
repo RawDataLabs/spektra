@@ -76,7 +76,7 @@ function stats() {
 // what the view shows, as a string: a change means a redraw
 function viewSig() {
     var r = (src && src.roster) || [], parts = [aSerial, src ? src.group : "-", waitingCount(), staleCount(), allStopped() ? 1 : 0, view.waves, view.clash, view.pair,
-        view.enlarge ? 1 : 0, hiddenCards().join("."), viewsOpen ? 1 : 0,
+        view.enlarge ? 1 : 0, hiddenCards().join("."), viewsOpen ? 1 : 0, issueSig(),
         fixSnap ? Math.floor((Date.now() - fixSnap.t) / 1000) : -1];
     for (var i = 0; i < r.length; i++) parts.push(r[i].id + ":" + r[i].state + ":" + (r[i].beats > 0 ? 1 : 0) + ":" + (r[i].stale ? 1 : 0));
     return parts.join("|");
@@ -192,6 +192,9 @@ function fmtC(c) { return (c >= 0 ? "+" : "\u2212") + Math.abs(Math.round(c)) + 
 function vlabel(v) { return v === "ok" ? "OK" : (v === "warn" ? "CHECK" : (v === "na" ? "N/A" : (v === "part" ? "PARTIAL" : "FIX"))); }
 // phase advice withheld (notes apart or changing, no settled note, too little shared energy...): neutral
 function phaseV(ph) { return ph.withheld ? "na" : ph.verdict; }
+// 1.4.0: over 60\u00b0 but passed because the lead's tail is quiet at the handover: say so, never "in phase" or "within target"
+function phaseQuiet(ph) { return !!ph && !!ph.quiet && !ph.withheld && ph.deg !== null && ph.deg !== undefined && Math.abs(ph.deg) > 60; }
+function quietText(lead) { return "phase doesn't matter now: " + (lead || (A ? nameOf(A.lead) : null) || "the lead") + "'s tail is quiet there"; }
 // wave r: advice and a verdict colour only for layers of one sound (the core's LAYER_R rule); neutral otherwise
 function isLayer(W) { return !!W && (W.layer !== undefined ? W.layer : Math.abs(W.r) >= 0.5); }
 function waveV(W) { return isLayer(W) ? W.verdict : "na"; }
@@ -327,6 +330,7 @@ function refresh(now) {
         else { opts.compare = src.self; if (!opts.lead) opts.lead = null; }
     }
     var o = JSON.stringify(opts), k = o + "|" + (src.sig !== undefined ? src.sig : Math.floor(now / ANALYSE_MS));   // no sig (mockup): once a second
+    var serial0 = aSerial;
     if (!A || o !== aOpts || (k !== aKey && now - aTime >= aEvery)) {
         var prev = A && A.band === opts.band ? A : null, was = null;
         if (prev) { was = {}; prev.members.forEach(function (R) { was[R.id] = R.active; }); }
@@ -340,6 +344,8 @@ function refresh(now) {
         syncPairR(A);
         aTime = now; aKey = k; aOpts = o; aSerial++;
     }
+    // Issue board (1.4.0): fed by the big window's analyses only (the strip's are lite, about this track)
+    if (aSerial !== serial0 && !compact && mgraphics.size[0] >= 600) boardFeed();
 }
 // Matrix cells: EMA across consecutive analyses of the same tracks, so loops of different lengths
 // phasing against each other don't make the numbers jump (a real change still shows within ~2 s).
@@ -519,6 +525,7 @@ function layoutCards(W, H, on, enl) {
 var lastLayout = null, drawnCards = [], chipLog = [];
 function drawBig(W, H) {
     guard(drawHeader, W);
+    if (issuesOn) { drawnCards = ["issues"]; guard(drawIssues, issueBoardArea(W, H)); guard(drawViews, W, H); return; }
     var Lc = layoutCards(W, H, cardsOn, view.enlarge);
     lastLayout = Lc; drawnCards = [];
     var fns = { groove: function (r) { drawGroove(r, true); }, clash: drawClash, waves: drawWaves, fix: drawPair, matrix: drawMatrix, mono: drawMono, sections: drawSections };
@@ -583,7 +590,7 @@ function drawHeader(W) {
     var P = A.pair, cx = W - 10, items = [];
     if (A.mono) items.push(["MONO " + (A.mono.name ? clipName(A.mono.name, 10).toUpperCase() : "OK"), A.mono.verdict]);
     if (P && isLayer(P.wave)) items.push(["WAVE r " + P.wave.r.toFixed(2), P.wave.verdict]);
-    if (P && P.phase) items.push(["PHASE " + (P.phase.deg === null ? "n/a" : Math.round(Math.abs(P.phase.deg)) + "\u00b0"), phaseV(P.phase)]);
+    if (P && P.phase) items.push(["PHASE " + (phaseQuiet(P.phase) ? "quiet" : (P.phase.deg === null ? "n/a" : Math.round(Math.abs(P.phase.deg)) + "\u00b0")), phaseV(P.phase)]);
     if (P && P.tuning) items.push([tuneJudged() ? "TUNE" : "TUNE n/a", tuneV(P)]);
     if (P && P.handover) items.push(["OVERLAP " + P.handover.overlapMs.toFixed(0) + " ms", P.handover.verdict]);
     chipLog = items.map(function (it) { return it[0] + ":" + it[1]; });
@@ -607,6 +614,7 @@ function drawHeader(W) {
     hit(x, y, sw, 20, function () { choose({ lead: cmp ? cmp.name : null, compare: lead ? lead.name : null, band: A.band }); });
     x += sw + 14;
     font(true, 9); rgba(pal.label); text("BAND", x, y + 14); x += textW("BAND") + 6;
+    var bandsX = x;
     for (var b = 0; b < BANDS.length; b++) {
         (function (band) {
             font(true, 10);
@@ -615,17 +623,32 @@ function drawHeader(W) {
             rgba(on ? pal.bgBot : pal.text, on ? 1 : 0.8); text(BAND_SHORT[band], x + 7, y + 14);
             hit(x, y, w, 20, function () { var t = currentSel(); choose({ lead: t.lead || nameOf(A.lead), compare: t.compare || nameOf(A.compare), band: band }); });
             x += w + 4;
+            bandsX = x;
         })(BANDS[b]);
     }
     // VIEWS: which cards are shown (right end of the selector row)
-    var nOn = cardsCount(cardsOn), vl = "VIEWS " + nOn + "/" + CARDS.length + (viewsOpen ? " \u25b4" : " \u25be");
-    font(true, 10); var vw = textW(vl) + 14, vx = W - 10 - vw;
+    // VIEWS and ISSUES (1.4.0) shorten their labels when the window is too narrow for both after BAND
+    var nOn = cardsCount(cardsOn), ic = board.counts(), iopen = ic.open + ic.improving, vl, il, vw, vx, iw, ix;
+    var LABELS = [["VIEWS " + nOn + "/" + CARDS.length + (viewsOpen ? " \u25b4" : " \u25be"), "ISSUES " + iopen + (issuesOn ? " \u25b4" : " \u25be")],
+                  ["VIEWS " + nOn + "/" + CARDS.length, "ISSUES " + iopen], ["VIEWS", "ISSUES " + iopen]];
+    font(true, 10);
+    for (var li = 0; li < LABELS.length; li++) {
+        vl = LABELS[li][0]; il = LABELS[li][1];
+        vw = textW(vl) + 14; vx = W - 10 - vw; iw = textW(il) + 14; ix = vx - 6 - iw;
+        if (ix >= bandsX + 4) break;
+    }
     rgba(viewsOpen ? pal.accent : pal.text, viewsOpen ? 0.9 : 0.08); mgraphics.rectangle_rounded(vx, y, vw, 20, 5, 5); mgraphics.fill();
     rgba(viewsOpen ? pal.bgBot : pal.text, viewsOpen ? 1 : 0.85); text(vl, vx + 7, y + 14);
-    hit(vx, y, vw, 20, function () { viewsOpen = !viewsOpen; });
+    hit(vx, y, vw, 20, function () { viewsOpen = !viewsOpen; if (viewsOpen) issuesOn = false; });
     tip(vx, y, vw, 20, "Choose which cards this window shows (saved with the Set). Hidden cards still feed What to fix and these chips.");
+    // ISSUES (1.4.0): the Issue board in place of the cards
+    font(true, 10);
+    rgba(issuesOn ? pal.accent : (ic.open ? pal.v.warn : pal.text), issuesOn ? 0.9 : (ic.open ? 0.2 : 0.08)); mgraphics.rectangle_rounded(ix, y, iw, 20, 5, 5); mgraphics.fill();
+    rgba(issuesOn ? pal.bgBot : (ic.open ? pal.v.warn : pal.text), issuesOn ? 1 : 0.9); text(il, ix + 7, y + 14);
+    hit(ix, y, iw, 20, function () { issues(issuesOn ? 0 : 1); });
+    tip(ix, y, iw, 20, "Issue board: problems kept while the song plays (2 of 4 bars), with the last 16 bars, typical and worst value and a device chain. Click again for the cards.");
     font(false, 9); rgba(pal.label);
-    text(clip("click a name to step through tracks (shift = back) \u00b7 click a matrix cell to pick any pair", vx - x - 22), x + 10, y + 14);
+    if (ix - x - 22 > 60) text(clip("click a name to step through tracks (shift = back) \u00b7 click a matrix cell to pick any pair", ix - x - 22), x + 10, y + 14);
 }
 function nameOf(id) { var m = member(id); return m ? m.name : null; }
 function clipName(s, n) { return s.length > n ? s.slice(0, n - 1) + "\u2026" : s; }
@@ -1006,9 +1029,10 @@ function drawWave(r, P, en) {
     if (P.phase) {
         var ph = P.phase, fix = ph.fix, at = /^(.*) \((at [^)]*)\)$/.exec(fix);
         if (at) fix = at[1];
-        put("Handover \u0394\u03c6 " + (ph.deg === null ? "\u2014" : Math.round(ph.deg) + "\u00b0"), true, 10.5, pal.v[phaseV(ph)], 1, 13);
-        put("\u2192 " + fix, true, 9.5, pal.text, 2, 12);
-        var detail = [at ? at[2] : null, ph.withheld || (ph.quiet ? "lead's tail is quiet there: phase barely matters" : null), "PHASE tab: the sines"].filter(Boolean).join(" \u00b7 ");
+        var pq = phaseQuiet(ph);
+        put("Handover \u0394\u03c6 " + (ph.deg === null ? "\u2014" : Math.round(ph.deg) + "\u00b0") + (pq ? " \u00b7 tail quiet" : ""), true, 10.5, pq ? pal.v.na : pal.v[phaseV(ph)], 1, 13);
+        put("\u2192 " + (pq ? quietText() : fix), true, 9.5, pal.text, 2, 12);
+        var detail = [at && !pq ? at[2] : null, ph.withheld || (ph.quiet && !pq ? "lead's tail is quiet there: phase barely matters" : null), "PHASE tab: the sines"].filter(Boolean).join(" \u00b7 ");
         put(detail, false, 9, pal.label, 2, 11);
         y += 5;
     }
@@ -1132,7 +1156,7 @@ function drawPhase(r, P, en) {
     sine(S.aA, S.aB, S.rad, 0, cl, 0.9, 1.4);
     sine(S.aA, S.aB, S.rad, 2, pal.text, 0.95, 2);
     // matching peaks: the lead's first peak after 0 and the compare's nearest one; the gap is the shift
-    var dt = S.rad / (2 * Math.PI) * T, tA = T / 4, tB = tA - dt, v = phaseV(P.phase), ya = plot.y + 12;
+    var dt = S.rad / (2 * Math.PI) * T, tA = T / 4, tB = tA - dt, v = phaseQuiet(P.phase) ? "na" : phaseV(P.phase), ya = plot.y + 12;
     rgba(cl); mgraphics.arc(xOf(tA), yc - S.aA * k, 3, 0, Math.PI * 2); mgraphics.fill();
     rgba(cc); mgraphics.arc(xOf(tB), yc - S.aB * k, 3, 0, Math.PI * 2); mgraphics.fill();
     rgba(pal.v[v]); mgraphics.set_line_width(1.5);
@@ -1154,11 +1178,11 @@ function drawPhase(r, P, en) {
     rgba(pal.text); var mx = zf(Math.abs(S.deg)); mgraphics.move_to(mx - 4, zy - 4); mgraphics.line_to(mx + 4, zy - 4); mgraphics.line_to(mx, zy + 2); mgraphics.close_path(); mgraphics.fill();
     font(false, 8); rgba(pal.label); text("0\u00b0", zx, zy + 15); var l60 = "60\u00b0"; text(l60, zf(60) - textW(l60) / 2, zy + 15); var l120 = "120\u00b0"; text(l120, zf(120) - textW(l120) / 2, zy + 15); var l180 = "180\u00b0"; text(l180, zf(180) - textW(l180), zy + 15);
     y = zy + 30;
-    var fix = P.phase.fix.replace(/ \(at [^)]*\)$/, "");
+    var pq = phaseQuiet(P.phase), fix = pq ? quietText() : P.phase.fix.replace(/ \(at [^)]*\)$/, "");
     font(true, 9.5); rgba(pal.text); y += 12 * textLines("\u2192 " + fix, x, y, cw, 2, 12) + 3;
     font(false, 9); rgba(pal.label);
     if (S.octave) { y += 11 * textLines(S.octave, x, y, cw, 2, 11) + 3; }
-    if (P.phase.quiet) { rgba(pal.v.na); y += 11 * textLines(nameOf(A.lead) + "'s tail is quiet there: phase barely matters", x, y, cw, 2, 11) + 3; }
+    if (P.phase.quiet && !pq) { rgba(pal.v.na); y += 11 * textLines(nameOf(A.lead) + "'s tail is quiet there: phase barely matters", x, y, cw, 2, 11) + 3; }
     rgba(pal.label); y += 11 * textLines("simplified: only the " + Math.round(S.f) + " Hz part", x, y, cw, 2, 11) + 3;
     if (g && g.hidden) { rgba(pal.v.na); textLines(g.hidden, x, y + 2, cw, 2, 11); }
     if (!en) return;
@@ -1396,9 +1420,9 @@ function drawFix(r0) {
         fixSnap.problems.forEach(function (q) {
             if (keys[q.key] || y + 13 > bottom + 4) return;
             var c = checkOf(cv, q.key), before = fmtVal(q.kind, fixSnap.values[q.key]), same = snapComparable(q.kind);
-            if (same && c && c.judged && c.ok) {                 // fixed: the same check, judged now, within target
+            if (same && c && ((c.judged && c.ok) || c.nosub)) {  // fixed: the same check, judged now, within target (1.4.1: or no sub left)
                 font(true, 9.5); rgba(pal.v.ok);
-                text(clip("\u2713 " + q.title + ": " + before + " \u2192 " + fmtVal(q.kind, cur[q.key]) + " (fixed)", r.w - 12), r.x + 12, y);
+                text(clip("\u2713 " + q.title + ": " + before + " \u2192 " + (c.nosub ? "no sub left" : fmtVal(q.kind, cur[q.key])) + " (fixed)", r.w - 12), r.x + 12, y);
             } else {
                 var why = !same ? "switch to " + BAND_SHORT[fixSnap.band] : (c ? c.reason : (q.kind === "mono" ? q.key.split("|")[1] + " is not in the group now" : "select " + q.key.split("|")[1]));
                 font(false, 9.5); rgba(pal.v.na);
@@ -1434,7 +1458,12 @@ function drawPair(r0) {
     var P = A.pair, la = member(A.lead), cm = member(A.compare);
     var r = panel(r0, "PAIR \u00b7 " + (la ? la.name.toUpperCase() : "\u2014") + "  \u2192  " + (cm ? cm.name.toUpperCase() : "\u2014"), P ? P.verdict : null, (P ? 62 : 12) + tabsWidth([["fix", "WHAT TO FIX"], ["pair", "PAIR"]]));
     if (A.fix) tabs(r0, "pair", [["fix", "WHAT TO FIX"], ["pair", "PAIR"]], P ? 62 : 12);
-    if (!P || P.silent) { font(false, 10); rgba(pal.label); text("One of the two is silent in this band", r.x, r.y + 16); return; }
+    if (!P || P.silent) {
+        var q = [la, cm].filter(function (m) { return m && !m.active; })[0];
+        font(false, 10); rgba(pal.label);
+        text(!q ? "One of the two is silent in this band" : q.name + (q.playing && A.band !== "full" ? " has nothing " + (A.band === "sub" ? "below 120 Hz" : "below 250 Hz") + " (it is playing)" : " is silent"), r.x, r.y + 16);
+        return;
+    }
     var rows = [], nA = P.notes && P.notes.a, nB = P.notes && P.notes.b;
     rows.push(["Envelopes", "envelope r " + P.envR.toFixed(2) + " \u00b7 " + P.relation + " \u00b7 both loud " + P.coOccMs.toFixed(0) + " ms/beat", null, TIP.env]);
     if (P.handover) rows.push(["Handover", P.handover.overlapMs > 0.5 ? P.handover.overlapMs.toFixed(0) + " ms overlap" : "clean", P.handover.verdict]);
@@ -1451,7 +1480,7 @@ function drawPair(r0) {
     }
     var old = [la, cm].filter(function (m) { return m && m.minor !== undefined && m.minor < 2; });
     if (old.length) rows.push(["Notes", "update Spektra on " + old.map(function (m) { return m.name; }).join(" + ") + " (1.0.6+) to check note changes", null]);
-    if (P.phase) rows.push(["Handover phase", (P.phase.deg === null ? P.phase.withheld : Math.round(P.phase.deg) + "\u00b0") + " \u2192 " + P.phase.fix, phaseV(P.phase)]);
+    if (P.phase) rows.push(["Handover phase", (P.phase.deg === null ? P.phase.withheld : Math.round(P.phase.deg) + "\u00b0") + " \u2192 " + (phaseQuiet(P.phase) ? quietText() : P.phase.fix), phaseV(P.phase)]);
     if (P.phase && P.phase.h2) {
         var h2 = P.phase.h2;
         rows.push(["2nd harmonic", h2.weak ? (h2.residue ? h2.weak + "'s 2nd harmonic (" + Math.round(h2.weakDb) + " dB) is mostly its short decay, not a real harmonic: fundamental only" : h2.weak + " has little 2nd harmonic (" + Math.round(h2.weakDb) + " dB): fundamental only") :
@@ -1602,7 +1631,7 @@ function drawCompact(W, H) {
         if (P.handover) items.push(["OVERLAP", P.handover.overlapMs.toFixed(0) + " ms", P.handover.verdict]);
         items.push(["ENVELOPE r", P.envR.toFixed(2) + " " + P.relation, "ok"]);
         if (P.tuning) items.push(["PITCH", Math.abs(P.tuning.centsApart).toFixed(0) + " c apart" + (tuneJudged() ? "" : " (not judged)"), tuneV(P)]);
-        if (P.phase) items.push(["PHASE", P.phase.deg === null ? [P.phase.fix.replace("no phase advice: ", "n/a: ")] : (P.phase.verdict === "ok" ? [Math.round(P.phase.deg) + "\u00b0 in phase"] : phaseShort(P.phase)), phaseV(P.phase)]);
+        if (P.phase) items.push(["PHASE", P.phase.deg === null ? [P.phase.fix.replace("no phase advice: ", "n/a: ")] : (phaseQuiet(P.phase) ? [Math.round(P.phase.deg) + "\u00b0, tail quiet: doesn't matter now", Math.round(P.phase.deg) + "\u00b0, tail quiet", "tail quiet"] : (P.phase.verdict === "ok" ? [Math.round(P.phase.deg) + "\u00b0 in phase"] : phaseShort(P.phase))), phaseV(P.phase)]);
         else if (isLayer(P.wave)) items.push(["WAVE r", P.wave.r.toFixed(2) + " " + P.wave.fix, P.wave.verdict]);
     }
     var me = src.self ? member(src.self) : null;
@@ -1678,7 +1707,7 @@ function inspect() {
              fix: P.phase ? P.phase.fix : null, cents: P.tuning ? P.tuning.centsApart : null, tune: P.tuning ? P.tuning.verdict : null } : null,
              pic: picC.serial >= 0 ? { drawnDb: picC.drawnDb, m: picC.m, spans: picC.spans.length, a: picC.a, b: picC.b, s: picC.s, hc: picC.hc, jOf: picC.jOf, rows: picC.rows.map(function (R) { return R.name + ":" + (R.db === null ? "silent" : R.db.toFixed(1)); }) } : null,
              phase: phC.serial >= 0 ? { ok: phC.ok, why: phC.why || null, aA: phC.aA, aB: phC.aB, deg: phC.deg } : null,
-             fixList: A && A.fix ? A.fix.map(function (f) { return f.key + ":" + f.severity; }) : [], ghost: fixSnap && fixSnap.pic ? (ghost() && ghost().hidden ? "hidden" : "shown") : "none" };
+             issues: issueInspect(), fixList: A && A.fix ? A.fix.map(function (f) { return f.key + ":" + f.severity; }) : [], ghost: fixSnap && fixSnap.pic ? (ghost() && ghost().hidden ? "hidden" : "shown") : "none" };
 }
 
 // ------------------------------------------------------------ mouse

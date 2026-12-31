@@ -99,7 +99,7 @@ table.lgt tr.hot td{background:color-mix(in srgb,var(--amber) 22%,transparent)}
 </style>
 <nav class="sitebar" aria-label="Site">
 <a href="../index.html"><b>Spektra</b></a>
-<span>Guide for <a href="../releases/index.html#v1.3.0">release 1.3.0</a></span>
+<span>Guide for <a href="../releases/index.html#v1.4.1">release 1.4.1</a></span>
 <a href="../releases/index.html">Releases</a>
 <a href="https://github.com/RawDataLabs/spektra">GitHub</a>
 </nav>
@@ -179,8 +179,8 @@ table.lgt tr.hot td{background:color-mix(in srgb,var(--amber) 22%,transparent)}
 
 <main>
 <header>
-  <p class="dim" style="margin:0">Written for Spektra 0.9.1 on 27 Dec 2026; updated for Spektra 1.3.0 on 31 Dec 2026 · Ableton Live 12.4 Suite · Max 9.1</p>
-  <div class="callout tip" style="margin-top:10px"><p><strong>Update 31 Dec 2026:</strong> Spektra is now <strong>1.3.0</strong>: the single-track analyzer described in section 3, plus <strong>Groups</strong> (compare any tracks you choose) and the <strong>Spektra Pump</strong> device. Section <a href="#roadmap">3.12</a> lists what was built from the original plan. How to read Groups, and the gaps that remain, are in <a href="kick-bass.html#spektra">Kick, bass and sub: what Spektra 1.3.0 shows</a>; where headroom goes and which Live devices fix what are in <a href="kick-bass.html#headroom">headroom</a>, <a href="kick-bass.html#fixes">fixes by problem</a> and the <a href="kick-bass.html#devices">device compendium</a>. Known issues are listed on the <a href="../releases/index.html#v1.3.0-issues">releases page</a>.</p></div>
+  <p class="dim" style="margin:0">Written for Spektra 0.9.1 on 27 Dec 2026; updated for Spektra 1.4.1 on 31 Dec 2026 · Ableton Live 12.4 Suite · Max 9.1</p>
+  <div class="callout tip" style="margin-top:10px"><p><strong>Update 31 Dec 2026:</strong> Spektra is now <strong>1.4.1</strong>: the single-track analyzer described in section 3, plus <strong>Groups</strong> (compare any tracks you choose) and the <strong>Spektra Pump</strong> device. Section <a href="#roadmap">3.12</a> lists what was built from the original plan. How to read Groups, and the gaps that remain, are in <a href="kick-bass.html#spektra">Kick, bass and sub: what Spektra 1.4.1 shows</a>; where headroom goes and which Live devices fix what are in <a href="kick-bass.html#headroom">headroom</a>, <a href="kick-bass.html#fixes">fixes by problem</a> and the <a href="kick-bass.html#devices">device compendium</a>. Known issues are listed on the <a href="../releases/index.html#v1.4.1-issues">releases page</a>.</p></div>
   <h1>Hear it, see it, fix it: a practical guide to Spektra, Max for Live and mixing psytrance, dark psy and tekno</h1>
   <p class="lead">This page teaches you how spectrum analysis works, explains every line of what the Spektra device actually does, uses it as a way into Max for Live, and then turns that into mixing and arrangement techniques for fast, kick-driven dance music. It ends with a verified resource library and a practice plan.</p>
 </header>
@@ -205,7 +205,7 @@ table.lgt tr.hot td{background:color-mix(in srgb,var(--amber) 22%,transparent)}
 <p>Labels used throughout:</p>
 <ul>
   <li><span class="badge b-v1">Spektra 0.9</span> is the single-track analyzer. It was written for 0.9.1 and the spectrum part still works the same in 1.3.0.</li>
-  <li><span class="badge b-plan">Not built</span> is something that doesn't exist in Spektra 1.3.0.</li>
+  <li><span class="badge b-plan">Not built</span> is something that doesn't exist in Spektra 1.4.1.</li>
   <li><span class="badge b-conv">Convention</span> is common practice in the genre, not a rule. Break it when your ears say so.</li>
   <li><span class="badge b-op">Opinion</span> is a judgement call by the author or a cited producer.</li>
 </ul>
@@ -300,7 +300,7 @@ table.lgt tr.hot td{background:color-mix(in srgb,var(--amber) 22%,transparent)}
 <!-- ============================================================ 3 -->
 <section id="spektra">
 <h2>3. Spektra explained <span class="badge b-v1">Spektra 0.9 · 0.9.1</span></h2>
-<div class="callout"><p><strong>Version note:</strong> this section documents the single-track analyzer as built in 0.9.1. In 1.3.0 the spectrum, controls 3.3–3.8 and meters work the same: the constants (FFT sizes, averaging, smoothing, peak decay, ~30 fps redraw) are unchanged in <code>spektra.js</code>. Since 1.0.6 the correlation bar is labelled <strong>stereo corr</strong> in the big window. The patch around them changed for Groups:</p>
+<div class="callout"><p><strong>Version note:</strong> this section documents the single-track analyzer as built in 0.9.1. In 1.4.1 the spectrum, controls 3.3–3.8 and meters work the same: the constants (FFT sizes, averaging, smoothing, peak decay, ~30 fps redraw) are unchanged in <code>spektra.js</code>. Since 1.0.6 the correlation bar is labelled <strong>stereo corr</strong> in the big window. The patch around them changed for Groups:</p>
 <ul>
 <li>The ring buffer has a third channel with Live's beat phase from <code>plugphasor~</code>.</li>
 <li>The init trigger has seven outlets (it also sizes and names the Group publisher buffer).</li>
@@ -541,9 +541,9 @@ node tools/build-mockup.mjs &amp;&amp; node tools/shot.mjs screenshots   # brows
 </tbody></table></div>
 
 <h3 id="roadmap">3.12 Groups and Spektra Pump (Spektra 1.0, now 1.3.0)</h3>
-<p>The plan of 27 Dec (<a href="mockup/groups.html">interactive mockup</a>) has been built as Spektra 1.0 and refined through 1.3.0. In short: put a Spektra on each track you want to compare, give them the same <strong>Group</strong> (A–D), press Play and open <strong>⤢ Group</strong>. There are no fixed roles: you pick a <strong>LEAD</strong> and a <strong>COMPARE</strong> track, or click any cell of the correlation matrix. How to read every card, and the gaps that are still open, are in <a href="kick-bass.html#spektra">Kick, bass and sub: what Spektra 1.3.0 shows</a> and <a href="kick-bass.html#gaps">its gap list</a>. The table below compares the plan with the 1.3.0 source code.</p>
+<p>The plan of 27 Dec (<a href="mockup/groups.html">interactive mockup</a>) has been built as Spektra 1.0 and refined through 1.4.1. In short: put a Spektra on each track you want to compare, give them the same <strong>Group</strong> (A–D), press Play and open <strong>⤢ Group</strong>. There are no fixed roles: you pick a <strong>LEAD</strong> and a <strong>COMPARE</strong> track, or click any cell of the correlation matrix. How to read every card, and the gaps that are still open, are in <a href="kick-bass.html#spektra">Kick, bass and sub: what Spektra 1.4.1 shows</a> and <a href="kick-bass.html#gaps">its gap list</a>. The table below compares the plan with the 1.3.0 source code.</p>
 <div class="tablewrap"><table>
-<thead><tr><th>Planned</th><th>In Spektra 1.3.0</th></tr></thead>
+<thead><tr><th>Planned</th><th>In Spektra 1.4.1</th></tr></thead>
 <tbody>
 <tr><td>Group A–D and a role per track (Kick, Bass, …)</td><td>Groups A–D built. <strong>Changed:</strong> no roles; any pair (LEAD/COMPARE) and a correlation matrix of every pair.</td></tr>
 <tr><td>G1 Groove lens</td><td>Built: "Groove Lens" card (one beat, overlap at the handover, dip and "% back a 16th later").</td></tr>
@@ -556,7 +556,7 @@ node tools/build-mockup.mjs &amp;&amp; node tools/shot.mjs screenshots   # brows
 <tr><td>Pump triggered by the followed track's audio (<code>live.routing</code>), optional lookahead</td><td><span class="badge b-plan">Not built</span></td></tr>
 <tr><td>Musical-time stamping, shared results</td><td>Built: each Spektra folds its own audio by <code>plugphasor~</code> beat phase and publishes into its own <code>---spektra_pub</code> buffer; members find each other through a shared <code>Dict spektra_groups</code>. 1.0.5 keeps that Dict referenced, so Max's garbage collector can't free it.</td></tr>
 </tbody></table></div>
-<p>Still not built: dual curves on one spectrum, and LUFS <span class="badge b-plan">Not built</span>. Known issues: <a href="../releases/index.html#v1.3.0-issues">releases page</a>.</p>
+<p>Still not built: dual curves on one spectrum, and LUFS <span class="badge b-plan">Not built</span>. Known issues: <a href="../releases/index.html#v1.4.1-issues">releases page</a>.</p>
 <p>The design lesson still applies: Live processes tracks on parallel threads, so audio sent between devices arrives with varying delay. Spektra therefore compares tracks by <strong>musical time</strong> and shares only small, beat-folded summaries, never raw audio.</p>
 </section>
 
@@ -700,7 +700,7 @@ node tools/build-mockup.mjs &amp;&amp; node tools/shot.mjs screenshots   # brows
   <li><strong>Separate them in frequency if needed.</strong> A narrow notch on the bass at the kick's fundamental (EQ Eight bell, Q ≈ 4–8, −2 to −6 dB), or a high-pass on the bass just below its own fundamental.</li>
   <li><strong>Align the handover.</strong> Where the kick tail and the bass head touch, their waveforms should continue each other rather than collide. Tools: zoom into the waveform of both (resampled), shift the bass by a few ms (<strong>Align Delay</strong> before Spektra, or track delay in Live's mixer), flip polarity with <strong>Utility</strong>, and set the bass synth's oscillator to retrigger at a fixed phase so every note starts the same way.</li>
 </ol>
-<p><strong>Check it with Spektra:</strong> group kick + bass, Spektra on the group, Channel M, FFT 8192, Avg Slow. Note the sub level with only the bass playing, then with both. If adding the kick makes the 40–80 Hz region <em>drop</em>, they cancel: try the polarity flip or a delay and compare with Freeze. Spektra 1.3.0's Groups do this per pair. They draw both waves and their sum, and give "Sum vs parts" (measured, over the beat and at the handover), a handover-phase hint with its effect on the 2nd harmonic, and every transition in the beat. Read it as described in <a href="kick-bass.html#spektra">what Spektra 1.3.0 shows</a>; what each reading means for headroom is in <a href="kick-bass.html#headroom">headroom</a>.</p>
+<p><strong>Check it with Spektra:</strong> group kick + bass, Spektra on the group, Channel M, FFT 8192, Avg Slow. Note the sub level with only the bass playing, then with both. If adding the kick makes the 40–80 Hz region <em>drop</em>, they cancel: try the polarity flip or a delay and compare with Freeze. Spektra 1.4.1's Groups do this per pair. They draw both waves and their sum, and give "Sum vs parts" (measured, over the beat and at the handover), a handover-phase hint with its effect on the 2nd harmonic, and every transition in the beat. Read it as described in <a href="kick-bass.html#spektra">what Spektra 1.4.1 shows</a>; what each reading means for headroom is in <a href="kick-bass.html#headroom">headroom</a>.</p>
 
 <h3 id="mono-low">5.6 Mono low end</h3>
 <p>Club systems usually run the subs in mono, and vinyl cutting has limits on out-of-phase bass. Stereo content below ~100–150 Hz therefore gets partly lost or cancels <span class="badge b-conv">Convention</span>.</p>
@@ -735,7 +735,7 @@ node tools/build-mockup.mjs &amp;&amp; node tools/shot.mjs screenshots   # brows
   <li>Dynamic alternatives: sidechain only that band (Multiband Dynamics) so the cut happens only when both play.</li>
   <li>Typical zones <span class="badge b-conv">Convention</span>: sub 30–60 Hz (kick vs bass), low-mids 200–500 Hz (mud from pads, bass top, reverb), 2–5 kHz (leads, vocals, hats, kick click).</li>
 </ul>
-<p>Spektra 1.3.0's Groups have a <strong>Clash</strong> card. It overlays two selected tracks' spectra, gated to the moments they play together, and suggests an EQ cut (<a href="kick-bass.html#spektra">how to read it</a>).</p>
+<p>Spektra 1.4.1's Groups have a <strong>Clash</strong> card. It overlays two selected tracks' spectra, gated to the moments they play together, and suggests an EQ cut (<a href="kick-bass.html#spektra">how to read it</a>).</p>
 
 <h3 id="returns">5.10 Reverb and delay on return tracks, ducked</h3>
 <ul>
@@ -1154,7 +1154,7 @@ node tools/build-mockup.mjs &amp;&amp; node tools/shot.mjs screenshots   # brows
 </section>
 
 <footer style="margin-top:4em;padding-top:1.2em;border-top:1px solid var(--line)" class="dim">
-  <p>Written from the Spektra 0.9.1 sources (<code>README.md</code>, <code>src/spektra/spektra.js</code>, <code>counter.genexpr</code>, <code>tools/build-device.mjs</code>) and the Groups design note on 27 Dec 2026, and updated for Spektra 1.0.5, 1.1.1, 1.2.3 and then 1.3.0 (Groups, Pump) on 30–31 Dec 2026 from <code>group-core.js</code>, <code>group-ui.js</code>, <code>group-store.js</code>, <code>pump-ui.js</code> and the changelog. Device names checked against the Live 12 Reference Manual; links checked the same day. Genre numbers are conventions, not rules.</p>
+  <p>Written from the Spektra 0.9.1 sources (<code>README.md</code>, <code>src/spektra/spektra.js</code>, <code>counter.genexpr</code>, <code>tools/build-device.mjs</code>) and the Groups design note on 27 Dec 2026, and updated for Spektra 1.0.5, 1.1.1, 1.2.3, 1.3.0 and then 1.4.1 (Groups, Pump) on 30–31 Dec 2026 from <code>group-core.js</code>, <code>group-ui.js</code>, <code>group-store.js</code>, <code>pump-ui.js</code> and the changelog. Device names checked against the Live 12 Reference Manual; links checked the same day. Genre numbers are conventions, not rules.</p>
   <p><a href="#how-to-use">Back to top ↑</a></p>
 </footer>
 </main>

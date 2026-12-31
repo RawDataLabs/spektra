@@ -1,4 +1,4 @@
-var SPEKTRA_VERSION = "1.3.0";
+var SPEKTRA_VERSION = "1.4.1";
 /*
  * Spektra Groups: analysis core (portable: v8ui, Node, browser).
  *
@@ -25,6 +25,10 @@ var SpektraGroup = (function () {
     var FINE = 1024;                     // fine level envelope per beat (~0.4 ms at 145 BPM): attack and click
     var CLICK_LO = 2000, CLICK_HI = 8000;
     var SUB_HZ = 120, LOW_HZ = 250;
+    // 1.4.1: a sub counts only when it is at least this close to the track's own level below 250 Hz. The
+    // 120 Hz split lets content just above it through, ~20 dB down (a 150 Hz high-passed acid read
+    // "not mono"); a real sub is within a few dB of the low band.
+    var SUB_REL_DB = -12;
     var BANDS = ["sub", "low", "full"];
     var BAND_LABEL = { sub: "Sub < 120 Hz", low: "Low < 250 Hz", full: "Full band" };
     var PITCH_RANGE = { sub: [25, 160], low: [25, 300], full: [40, 1000] };
@@ -973,13 +977,15 @@ var SpektraGroup = (function () {
                    tracks: kind === "mono" ? [key] : (kind === "headroom" ? [] : [an, bn]) });
         };
         var f1 = function (x) { return (Math.round(x * 10) / 10).toFixed(1); };
+        var playing = function (R) { return R.playing === undefined ? R.active : R.playing; };   // any band (1.4.1)
         // Every check says whether it was judged now (and if not, why); na = doesn't apply here. "Fixed" and
         // "OK" may only be claimed for checks judged now (1.2.2).
         var checks = [], lite = !(res.matrix && res.matrix.length);
         var chk = function (kind, key, judged, ok, reason, na) { checks.push({ kind: kind, key: kind + "|" + key, judged: !!judged, ok: judged ? !!ok : null, reason: judged ? null : reason, na: !!na }); };
         var PAIR_KINDS = lite ? ["overlap", "tuning", "phase", "wave"] : ["overlap", "tuning", "phase", "wave", "clash"];
         if (!(P && !P.silent && A && B && A.R.active && B.R.active)) {
-            var why = !A || !B ? "no second track to compare" : ((!B.R.active || (P && P.silent && B.R.max <= A.R.max)) ? bn : an) + " is silent";
+            var quietR = !A || !B ? null : ((!B.R.active || (P && P.silent && B.R.max <= A.R.max)) ? B.R : A.R);
+            var why = !quietR ? "no second track to compare" : quietR.name + (playing(quietR) && res.band !== "full" ? " has nothing " + (res.band === "sub" ? "below 120 Hz" : "below 250 Hz") : " is silent");
             if (A && B) PAIR_KINDS.forEach(function (k) { chk(k, pairKey, false, null, why); });
         }
         if (P && !P.silent && A && B && A.R.active && B.R.active) {
@@ -1062,10 +1068,10 @@ var SpektraGroup = (function () {
         }
         res.members.forEach(function (R) {
             var mo = R.mono;
-            if (!R.active) chk("mono", R.name, false, null, R.name + " is silent");
-            else if (!mo || !mo.hasSub) chk("mono", R.name, false, null, R.name + " has no sub", true);
+            if (!playing(R)) chk("mono", R.name, false, null, R.name + " is silent");
+            else if (!mo || !mo.hasSub) { chk("mono", R.name, false, null, R.name + " has no sub" + (mo && mo.edge ? " (its sound starts above 120 Hz)" : ""), true); checks[checks.length - 1].nosub = true; }
             else chk("mono", R.name, true, mo.verdict === "ok");
-            if (!R.active || !mo || !mo.hasSub || mo.verdict === "ok") return;
+            if (!playing(R) || !mo || !mo.hasSub || mo.verdict === "ok") return;
             add("mono", R.name, mo.verdict, (mo.sideToMid + 30) / 10, "Sub not mono: " + R.name, sdbInt(mo.sideToMid) + " dB S/M", "\u2264 \u221220 dB",
                 "Utility on " + R.name + ": Bass Mono on, 120 Hz", null, "Utility on " + R.name + ": Bass Mono 120 Hz");
         });
@@ -1106,14 +1112,17 @@ var SpektraGroup = (function () {
         live.forEach(function (m) {
             var e = memberEnv(m.pub, band), M = 0, S = 0;
             for (var j = 0; j < SLOTS; j++) { M += m.pub.ms.sub[j]; S += m.pub.ms.side[j]; }
-            var subDb = db((M + S) / SLOTS);
-            var mono = subDb < -60 ? { hasSub: false, verdict: "ok" } :
-                { hasSub: true, subDb: subDb, sideToMid: db(S) - db(M), corr: (M - S) / (M + S) };
+            var Lw = 0; for (j = 0; j < SLOTS; j++) Lw += m.pub.ms.low[j];
+            var subDb = db((M + S) / SLOTS), subRel = db(M + S) - db(Lw + S);
+            var mono = subDb < -60 ? { hasSub: false, verdict: "ok" } : (subRel < SUB_REL_DB ? { hasSub: false, verdict: "ok", edge: true, subRel: subRel } :
+                { hasSub: true, subDb: subDb, subRel: subRel, sideToMid: db(S) - db(M), corr: (M - S) / (M + S) });
             if (mono.hasSub) mono.verdict = verdict(mono.sideToMid, -20, -10);
             // active with hysteresis (opts.wasActive from the previous analysis): a quiet track hovering at the
             // threshold, e.g. a loop with silent bars, must not flip in and out of the matrix
             var on = opts.wasActive && opts.wasActive[m.id] ? e.max > -76 : e.max > -70;
-            var R = { id: m.id, name: m.name, color: m.color, env: e.env, envT: e.envT, max: e.max, active: on, mono: mono, repeatDb: repeatability(m.pub, band), minor: m.pub.minor };
+            // playing at all (any band): a high-passed track is not "silent" in the Sub band, it has nothing there (1.4.1)
+            var fmax = -200; for (j = 0; j < SLOTS; j++) fmax = Math.max(fmax, m.pub.ms.full[j]);
+            var R = { id: m.id, name: m.name, color: m.color, env: e.env, envT: e.envT, max: e.max, active: on, playing: on || db(fmax) > -70, mono: mono, repeatDb: repeatability(m.pub, band), minor: m.pub.minor };
             res.members.push(R); byId[m.id] = { m: m, R: R };
         });
         // pair: default lead = the loudest member in the band, compare = next loudest

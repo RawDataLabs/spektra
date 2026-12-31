@@ -16,11 +16,31 @@
 - Parameter names, saved state and the data devices share with each other are the same as in the private 2.2.3, so Live Sets made with it should open as before.
 - [Spektra Alien](experiments/alien-skins/README.md) has its own version line. It wasn't renumbered.
 
+## 1.4.1
+
+The Issue board, and a mono-sub check that only reports a real sub. [Download](https://github.com/RawDataLabs/spektra/releases/tag/v1.4.1) · [guide for this version](https://rawdatalabs.github.io/spektra/v1.4.1/guide/) · [known issues](docs/reference.md#known-issues-in-141)
+
+1.4.0 was not published; its changes are listed here.
+
+- **Issue board (ISSUES, next to VIEWS).** It keeps what *What to fix* finds while the song plays, in place of the cards:
+  - An issue is kept once it shows in 2 of the last 4 bars, stays in the order it was found and names its pair and band, or its track for the mono sub.
+  - Each issue shows its status (OPEN, IMPROVING n/4, FIXED), the last 16 bars, the typical and worst value with the target, and a picture from its worst bar.
+  - It counts as fixed after 4 judged bars in a row within target. Silence, Stop, another pair or band, or a missing track never count as clean. A fixed issue that comes back reopens the same entry, and stopping playback freezes the board.
+  - Each issue has a device chain, folded to one line: stock devices first, Spektra last, track names instead of guessed instruments, and what not to expect. Nothing is inserted.
+  - Issues are paged and one chain opens at a time, so everything fits at the smallest window. The board isn't saved with the Set and listens while the Group window is open.
+- **Sub not mono only for a real sub.** The part below 120 Hz now has to be within 12 dB of the track's own level below 250 Hz. A track high-passed around 150 Hz let a little through the 120 Hz split and could read about −10 dB S/M. It now reads *has no sub*. A quiet track with a real wide sub is still caught.
+- **No sub left counts as fixed.** When a *Sub not mono* track still plays but has nothing below 120 Hz, each bar counts as clean and the issue says *no sub left*. Before, the issue stayed open.
+- **Wording:** a playing track with nothing in the selected band reads *has nothing below 120 Hz* (or *below 250 Hz*), not *is silent*. A handover phase over 60° that passes only because the lead's tail is quiet reads *PHASE quiet* and *phase doesn't matter now*, not a green angle or *in phase*. Numbers get a decimal when rounding would put them on the target.
+- **Small view flicker:** fixed in 1.3.0, and no longer listed as a known issue.
+- Overlap, tuning, phase and clash results are the same as in 1.3.0. Parameter names, saved state and the shared buffer layout are compatible: Live Sets from 1.3.0 open as before, and 1.3.0 and 1.4.1 devices work in one group.
+
+**Known issue:** Overlap is also measured for parts that play together (two leads, a bass and an acid line) and can read long there without being a fault.
+
 ## 1.3.0
 
-Wave and phase pictures, a card picker and corrected advice. [Download](https://github.com/RawDataLabs/spektra/releases/tag/v1.3.0) · [guide for this version](https://rawdatalabs.github.io/spektra/v1.3.0/guide/) · [known issues](docs/reference.md#known-issues-in-130)
+Wave and phase pictures, a card picker and corrected advice. [Download](https://github.com/RawDataLabs/spektra/releases/tag/v1.3.0) · [guide for this version](https://rawdatalabs.github.io/spektra/v1.3.0/guide/)
 
-**Still open:** the small view can flicker when the mouse moves over it while Big View is closed.
+**Small view flicker:** fixed in this version. The small view no longer flickers when the mouse moves over it while Big View is closed.
 
 - **Waveforms: WAVE | PHASE | PITCH, plus enlarge.**
   - WAVE draws the pair and their sum on one scale, shades the overlap and tints the stretches where they cancel. Enlarged, it adds a zoom around the handover, wave r against shift and one row per track.

@@ -12,13 +12,13 @@ import vm from 'node:vm';
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const read = (p) => readFileSync(join(root, p), 'utf8');
 // Embedded scripts: the shared group code is concatenated in front of each UI script.
-export const VERSION = '1.3.0';
+export const VERSION = '1.4.1';
 const CORE = `var SPEKTRA_VERSION = "${VERSION}";\n` + read('src/shared/group-core.js') + '\n' + read('src/shared/group-store.js') + '\n';
 const GLUE = read('src/shared/group-glue.js') + '\n';
 const GATE = read('src/shared/render-gate.js') + '\n';
 export const SCRIPTS = {
   'spektra.js': CORE + GATE + read('src/spektra/spektra.js'),
-  'spektra-groups.js': CORE + GATE + GLUE + read('src/spektra/group-ui.js'),
+  'spektra-groups.js': CORE + GATE + GLUE + read('src/spektra/group-ui.js') + '\n' + read('src/spektra/issue-board.js') + '\n' + read('src/spektra/issue-view.js'),
   'spektra-pump.js': CORE + GATE + GLUE + read('src/pump/pump-ui.js'),
 };
 const GEN = read('src/spektra/counter.genexpr');

@@ -1,4 +1,4 @@
-var SPEKTRA_VERSION = "1.3.0";
+var SPEKTRA_VERSION = "1.4.1";
 /*
  * Spektra Groups: analysis core (portable: v8ui, Node, browser).
  *
@@ -25,6 +25,10 @@ var SpektraGroup = (function () {
     var FINE = 1024;                     // fine level envelope per beat (~0.4 ms at 145 BPM): attack and click
     var CLICK_LO = 2000, CLICK_HI = 8000;
     var SUB_HZ = 120, LOW_HZ = 250;
+    // 1.4.1: a sub counts only when it is at least this close to the track's own level below 250 Hz. The
+    // 120 Hz split lets content just above it through, ~20 dB down (a 150 Hz high-passed acid read
+    // "not mono"); a real sub is within a few dB of the low band.
+    var SUB_REL_DB = -12;
     var BANDS = ["sub", "low", "full"];
     var BAND_LABEL = { sub: "Sub < 120 Hz", low: "Low < 250 Hz", full: "Full band" };
     var PITCH_RANGE = { sub: [25, 160], low: [25, 300], full: [40, 1000] };
@@ -973,13 +977,15 @@ var SpektraGroup = (function () {
                    tracks: kind === "mono" ? [key] : (kind === "headroom" ? [] : [an, bn]) });
         };
         var f1 = function (x) { return (Math.round(x * 10) / 10).toFixed(1); };
+        var playing = function (R) { return R.playing === undefined ? R.active : R.playing; };   // any band (1.4.1)
         // Every check says whether it was judged now (and if not, why); na = doesn't apply here. "Fixed" and
         // "OK" may only be claimed for checks judged now (1.2.2).
         var checks = [], lite = !(res.matrix && res.matrix.length);
         var chk = function (kind, key, judged, ok, reason, na) { checks.push({ kind: kind, key: kind + "|" + key, judged: !!judged, ok: judged ? !!ok : null, reason: judged ? null : reason, na: !!na }); };
         var PAIR_KINDS = lite ? ["overlap", "tuning", "phase", "wave"] : ["overlap", "tuning", "phase", "wave", "clash"];
         if (!(P && !P.silent && A && B && A.R.active && B.R.active)) {
-            var why = !A || !B ? "no second track to compare" : ((!B.R.active || (P && P.silent && B.R.max <= A.R.max)) ? bn : an) + " is silent";
+            var quietR = !A || !B ? null : ((!B.R.active || (P && P.silent && B.R.max <= A.R.max)) ? B.R : A.R);
+            var why = !quietR ? "no second track to compare" : quietR.name + (playing(quietR) && res.band !== "full" ? " has nothing " + (res.band === "sub" ? "below 120 Hz" : "below 250 Hz") : " is silent");
             if (A && B) PAIR_KINDS.forEach(function (k) { chk(k, pairKey, false, null, why); });
         }
         if (P && !P.silent && A && B && A.R.active && B.R.active) {
@@ -1062,10 +1068,10 @@ var SpektraGroup = (function () {
         }
         res.members.forEach(function (R) {
             var mo = R.mono;
-            if (!R.active) chk("mono", R.name, false, null, R.name + " is silent");
-            else if (!mo || !mo.hasSub) chk("mono", R.name, false, null, R.name + " has no sub", true);
+            if (!playing(R)) chk("mono", R.name, false, null, R.name + " is silent");
+            else if (!mo || !mo.hasSub) { chk("mono", R.name, false, null, R.name + " has no sub" + (mo && mo.edge ? " (its sound starts above 120 Hz)" : ""), true); checks[checks.length - 1].nosub = true; }
             else chk("mono", R.name, true, mo.verdict === "ok");
-            if (!R.active || !mo || !mo.hasSub || mo.verdict === "ok") return;
+            if (!playing(R) || !mo || !mo.hasSub || mo.verdict === "ok") return;
             add("mono", R.name, mo.verdict, (mo.sideToMid + 30) / 10, "Sub not mono: " + R.name, sdbInt(mo.sideToMid) + " dB S/M", "\u2264 \u221220 dB",
                 "Utility on " + R.name + ": Bass Mono on, 120 Hz", null, "Utility on " + R.name + ": Bass Mono 120 Hz");
         });
@@ -1106,14 +1112,17 @@ var SpektraGroup = (function () {
         live.forEach(function (m) {
             var e = memberEnv(m.pub, band), M = 0, S = 0;
             for (var j = 0; j < SLOTS; j++) { M += m.pub.ms.sub[j]; S += m.pub.ms.side[j]; }
-            var subDb = db((M + S) / SLOTS);
-            var mono = subDb < -60 ? { hasSub: false, verdict: "ok" } :
-                { hasSub: true, subDb: subDb, sideToMid: db(S) - db(M), corr: (M - S) / (M + S) };
+            var Lw = 0; for (j = 0; j < SLOTS; j++) Lw += m.pub.ms.low[j];
+            var subDb = db((M + S) / SLOTS), subRel = db(M + S) - db(Lw + S);
+            var mono = subDb < -60 ? { hasSub: false, verdict: "ok" } : (subRel < SUB_REL_DB ? { hasSub: false, verdict: "ok", edge: true, subRel: subRel } :
+                { hasSub: true, subDb: subDb, subRel: subRel, sideToMid: db(S) - db(M), corr: (M - S) / (M + S) });
             if (mono.hasSub) mono.verdict = verdict(mono.sideToMid, -20, -10);
             // active with hysteresis (opts.wasActive from the previous analysis): a quiet track hovering at the
             // threshold, e.g. a loop with silent bars, must not flip in and out of the matrix
             var on = opts.wasActive && opts.wasActive[m.id] ? e.max > -76 : e.max > -70;
-            var R = { id: m.id, name: m.name, color: m.color, env: e.env, envT: e.envT, max: e.max, active: on, mono: mono, repeatDb: repeatability(m.pub, band), minor: m.pub.minor };
+            // playing at all (any band): a high-passed track is not "silent" in the Sub band, it has nothing there (1.4.1)
+            var fmax = -200; for (j = 0; j < SLOTS; j++) fmax = Math.max(fmax, m.pub.ms.full[j]);
+            var R = { id: m.id, name: m.name, color: m.color, env: e.env, envT: e.envT, max: e.max, active: on, playing: on || db(fmax) > -70, mono: mono, repeatDb: repeatability(m.pub, band), minor: m.pub.minor };
             res.members.push(R); byId[m.id] = { m: m, R: R };
         });
         // pair: default lead = the loudest member in the band, compare = next loudest
@@ -1625,7 +1634,7 @@ function stats() {
 // what the view shows, as a string: a change means a redraw
 function viewSig() {
     var r = (src && src.roster) || [], parts = [aSerial, src ? src.group : "-", waitingCount(), staleCount(), allStopped() ? 1 : 0, view.waves, view.clash, view.pair,
-        view.enlarge ? 1 : 0, hiddenCards().join("."), viewsOpen ? 1 : 0,
+        view.enlarge ? 1 : 0, hiddenCards().join("."), viewsOpen ? 1 : 0, issueSig(),
         fixSnap ? Math.floor((Date.now() - fixSnap.t) / 1000) : -1];
     for (var i = 0; i < r.length; i++) parts.push(r[i].id + ":" + r[i].state + ":" + (r[i].beats > 0 ? 1 : 0) + ":" + (r[i].stale ? 1 : 0));
     return parts.join("|");
@@ -1741,6 +1750,9 @@ function fmtC(c) { return (c >= 0 ? "+" : "\u2212") + Math.abs(Math.round(c)) + 
 function vlabel(v) { return v === "ok" ? "OK" : (v === "warn" ? "CHECK" : (v === "na" ? "N/A" : (v === "part" ? "PARTIAL" : "FIX"))); }
 // phase advice withheld (notes apart or changing, no settled note, too little shared energy...): neutral
 function phaseV(ph) { return ph.withheld ? "na" : ph.verdict; }
+// 1.4.0: over 60\u00b0 but passed because the lead's tail is quiet at the handover: say so, never "in phase" or "within target"
+function phaseQuiet(ph) { return !!ph && !!ph.quiet && !ph.withheld && ph.deg !== null && ph.deg !== undefined && Math.abs(ph.deg) > 60; }
+function quietText(lead) { return "phase doesn't matter now: " + (lead || (A ? nameOf(A.lead) : null) || "the lead") + "'s tail is quiet there"; }
 // wave r: advice and a verdict colour only for layers of one sound (the core's LAYER_R rule); neutral otherwise
 function isLayer(W) { return !!W && (W.layer !== undefined ? W.layer : Math.abs(W.r) >= 0.5); }
 function waveV(W) { return isLayer(W) ? W.verdict : "na"; }
@@ -1876,6 +1888,7 @@ function refresh(now) {
         else { opts.compare = src.self; if (!opts.lead) opts.lead = null; }
     }
     var o = JSON.stringify(opts), k = o + "|" + (src.sig !== undefined ? src.sig : Math.floor(now / ANALYSE_MS));   // no sig (mockup): once a second
+    var serial0 = aSerial;
     if (!A || o !== aOpts || (k !== aKey && now - aTime >= aEvery)) {
         var prev = A && A.band === opts.band ? A : null, was = null;
         if (prev) { was = {}; prev.members.forEach(function (R) { was[R.id] = R.active; }); }
@@ -1889,6 +1902,8 @@ function refresh(now) {
         syncPairR(A);
         aTime = now; aKey = k; aOpts = o; aSerial++;
     }
+    // Issue board (1.4.0): fed by the big window's analyses only (the strip's are lite, about this track)
+    if (aSerial !== serial0 && !compact && mgraphics.size[0] >= 600) boardFeed();
 }
 // Matrix cells: EMA across consecutive analyses of the same tracks, so loops of different lengths
 // phasing against each other don't make the numbers jump (a real change still shows within ~2 s).
@@ -2068,6 +2083,7 @@ function layoutCards(W, H, on, enl) {
 var lastLayout = null, drawnCards = [], chipLog = [];
 function drawBig(W, H) {
     guard(drawHeader, W);
+    if (issuesOn) { drawnCards = ["issues"]; guard(drawIssues, issueBoardArea(W, H)); guard(drawViews, W, H); return; }
     var Lc = layoutCards(W, H, cardsOn, view.enlarge);
     lastLayout = Lc; drawnCards = [];
     var fns = { groove: function (r) { drawGroove(r, true); }, clash: drawClash, waves: drawWaves, fix: drawPair, matrix: drawMatrix, mono: drawMono, sections: drawSections };
@@ -2132,7 +2148,7 @@ function drawHeader(W) {
     var P = A.pair, cx = W - 10, items = [];
     if (A.mono) items.push(["MONO " + (A.mono.name ? clipName(A.mono.name, 10).toUpperCase() : "OK"), A.mono.verdict]);
     if (P && isLayer(P.wave)) items.push(["WAVE r " + P.wave.r.toFixed(2), P.wave.verdict]);
-    if (P && P.phase) items.push(["PHASE " + (P.phase.deg === null ? "n/a" : Math.round(Math.abs(P.phase.deg)) + "\u00b0"), phaseV(P.phase)]);
+    if (P && P.phase) items.push(["PHASE " + (phaseQuiet(P.phase) ? "quiet" : (P.phase.deg === null ? "n/a" : Math.round(Math.abs(P.phase.deg)) + "\u00b0")), phaseV(P.phase)]);
     if (P && P.tuning) items.push([tuneJudged() ? "TUNE" : "TUNE n/a", tuneV(P)]);
     if (P && P.handover) items.push(["OVERLAP " + P.handover.overlapMs.toFixed(0) + " ms", P.handover.verdict]);
     chipLog = items.map(function (it) { return it[0] + ":" + it[1]; });
@@ -2156,6 +2172,7 @@ function drawHeader(W) {
     hit(x, y, sw, 20, function () { choose({ lead: cmp ? cmp.name : null, compare: lead ? lead.name : null, band: A.band }); });
     x += sw + 14;
     font(true, 9); rgba(pal.label); text("BAND", x, y + 14); x += textW("BAND") + 6;
+    var bandsX = x;
     for (var b = 0; b < BANDS.length; b++) {
         (function (band) {
             font(true, 10);
@@ -2164,17 +2181,32 @@ function drawHeader(W) {
             rgba(on ? pal.bgBot : pal.text, on ? 1 : 0.8); text(BAND_SHORT[band], x + 7, y + 14);
             hit(x, y, w, 20, function () { var t = currentSel(); choose({ lead: t.lead || nameOf(A.lead), compare: t.compare || nameOf(A.compare), band: band }); });
             x += w + 4;
+            bandsX = x;
         })(BANDS[b]);
     }
     // VIEWS: which cards are shown (right end of the selector row)
-    var nOn = cardsCount(cardsOn), vl = "VIEWS " + nOn + "/" + CARDS.length + (viewsOpen ? " \u25b4" : " \u25be");
-    font(true, 10); var vw = textW(vl) + 14, vx = W - 10 - vw;
+    // VIEWS and ISSUES (1.4.0) shorten their labels when the window is too narrow for both after BAND
+    var nOn = cardsCount(cardsOn), ic = board.counts(), iopen = ic.open + ic.improving, vl, il, vw, vx, iw, ix;
+    var LABELS = [["VIEWS " + nOn + "/" + CARDS.length + (viewsOpen ? " \u25b4" : " \u25be"), "ISSUES " + iopen + (issuesOn ? " \u25b4" : " \u25be")],
+                  ["VIEWS " + nOn + "/" + CARDS.length, "ISSUES " + iopen], ["VIEWS", "ISSUES " + iopen]];
+    font(true, 10);
+    for (var li = 0; li < LABELS.length; li++) {
+        vl = LABELS[li][0]; il = LABELS[li][1];
+        vw = textW(vl) + 14; vx = W - 10 - vw; iw = textW(il) + 14; ix = vx - 6 - iw;
+        if (ix >= bandsX + 4) break;
+    }
     rgba(viewsOpen ? pal.accent : pal.text, viewsOpen ? 0.9 : 0.08); mgraphics.rectangle_rounded(vx, y, vw, 20, 5, 5); mgraphics.fill();
     rgba(viewsOpen ? pal.bgBot : pal.text, viewsOpen ? 1 : 0.85); text(vl, vx + 7, y + 14);
-    hit(vx, y, vw, 20, function () { viewsOpen = !viewsOpen; });
+    hit(vx, y, vw, 20, function () { viewsOpen = !viewsOpen; if (viewsOpen) issuesOn = false; });
     tip(vx, y, vw, 20, "Choose which cards this window shows (saved with the Set). Hidden cards still feed What to fix and these chips.");
+    // ISSUES (1.4.0): the Issue board in place of the cards
+    font(true, 10);
+    rgba(issuesOn ? pal.accent : (ic.open ? pal.v.warn : pal.text), issuesOn ? 0.9 : (ic.open ? 0.2 : 0.08)); mgraphics.rectangle_rounded(ix, y, iw, 20, 5, 5); mgraphics.fill();
+    rgba(issuesOn ? pal.bgBot : (ic.open ? pal.v.warn : pal.text), issuesOn ? 1 : 0.9); text(il, ix + 7, y + 14);
+    hit(ix, y, iw, 20, function () { issues(issuesOn ? 0 : 1); });
+    tip(ix, y, iw, 20, "Issue board: problems kept while the song plays (2 of 4 bars), with the last 16 bars, typical and worst value and a device chain. Click again for the cards.");
     font(false, 9); rgba(pal.label);
-    text(clip("click a name to step through tracks (shift = back) \u00b7 click a matrix cell to pick any pair", vx - x - 22), x + 10, y + 14);
+    if (ix - x - 22 > 60) text(clip("click a name to step through tracks (shift = back) \u00b7 click a matrix cell to pick any pair", ix - x - 22), x + 10, y + 14);
 }
 function nameOf(id) { var m = member(id); return m ? m.name : null; }
 function clipName(s, n) { return s.length > n ? s.slice(0, n - 1) + "\u2026" : s; }
@@ -2555,9 +2587,10 @@ function drawWave(r, P, en) {
     if (P.phase) {
         var ph = P.phase, fix = ph.fix, at = /^(.*) \((at [^)]*)\)$/.exec(fix);
         if (at) fix = at[1];
-        put("Handover \u0394\u03c6 " + (ph.deg === null ? "\u2014" : Math.round(ph.deg) + "\u00b0"), true, 10.5, pal.v[phaseV(ph)], 1, 13);
-        put("\u2192 " + fix, true, 9.5, pal.text, 2, 12);
-        var detail = [at ? at[2] : null, ph.withheld || (ph.quiet ? "lead's tail is quiet there: phase barely matters" : null), "PHASE tab: the sines"].filter(Boolean).join(" \u00b7 ");
+        var pq = phaseQuiet(ph);
+        put("Handover \u0394\u03c6 " + (ph.deg === null ? "\u2014" : Math.round(ph.deg) + "\u00b0") + (pq ? " \u00b7 tail quiet" : ""), true, 10.5, pq ? pal.v.na : pal.v[phaseV(ph)], 1, 13);
+        put("\u2192 " + (pq ? quietText() : fix), true, 9.5, pal.text, 2, 12);
+        var detail = [at && !pq ? at[2] : null, ph.withheld || (ph.quiet && !pq ? "lead's tail is quiet there: phase barely matters" : null), "PHASE tab: the sines"].filter(Boolean).join(" \u00b7 ");
         put(detail, false, 9, pal.label, 2, 11);
         y += 5;
     }
@@ -2681,7 +2714,7 @@ function drawPhase(r, P, en) {
     sine(S.aA, S.aB, S.rad, 0, cl, 0.9, 1.4);
     sine(S.aA, S.aB, S.rad, 2, pal.text, 0.95, 2);
     // matching peaks: the lead's first peak after 0 and the compare's nearest one; the gap is the shift
-    var dt = S.rad / (2 * Math.PI) * T, tA = T / 4, tB = tA - dt, v = phaseV(P.phase), ya = plot.y + 12;
+    var dt = S.rad / (2 * Math.PI) * T, tA = T / 4, tB = tA - dt, v = phaseQuiet(P.phase) ? "na" : phaseV(P.phase), ya = plot.y + 12;
     rgba(cl); mgraphics.arc(xOf(tA), yc - S.aA * k, 3, 0, Math.PI * 2); mgraphics.fill();
     rgba(cc); mgraphics.arc(xOf(tB), yc - S.aB * k, 3, 0, Math.PI * 2); mgraphics.fill();
     rgba(pal.v[v]); mgraphics.set_line_width(1.5);
@@ -2703,11 +2736,11 @@ function drawPhase(r, P, en) {
     rgba(pal.text); var mx = zf(Math.abs(S.deg)); mgraphics.move_to(mx - 4, zy - 4); mgraphics.line_to(mx + 4, zy - 4); mgraphics.line_to(mx, zy + 2); mgraphics.close_path(); mgraphics.fill();
     font(false, 8); rgba(pal.label); text("0\u00b0", zx, zy + 15); var l60 = "60\u00b0"; text(l60, zf(60) - textW(l60) / 2, zy + 15); var l120 = "120\u00b0"; text(l120, zf(120) - textW(l120) / 2, zy + 15); var l180 = "180\u00b0"; text(l180, zf(180) - textW(l180), zy + 15);
     y = zy + 30;
-    var fix = P.phase.fix.replace(/ \(at [^)]*\)$/, "");
+    var pq = phaseQuiet(P.phase), fix = pq ? quietText() : P.phase.fix.replace(/ \(at [^)]*\)$/, "");
     font(true, 9.5); rgba(pal.text); y += 12 * textLines("\u2192 " + fix, x, y, cw, 2, 12) + 3;
     font(false, 9); rgba(pal.label);
     if (S.octave) { y += 11 * textLines(S.octave, x, y, cw, 2, 11) + 3; }
-    if (P.phase.quiet) { rgba(pal.v.na); y += 11 * textLines(nameOf(A.lead) + "'s tail is quiet there: phase barely matters", x, y, cw, 2, 11) + 3; }
+    if (P.phase.quiet && !pq) { rgba(pal.v.na); y += 11 * textLines(nameOf(A.lead) + "'s tail is quiet there: phase barely matters", x, y, cw, 2, 11) + 3; }
     rgba(pal.label); y += 11 * textLines("simplified: only the " + Math.round(S.f) + " Hz part", x, y, cw, 2, 11) + 3;
     if (g && g.hidden) { rgba(pal.v.na); textLines(g.hidden, x, y + 2, cw, 2, 11); }
     if (!en) return;
@@ -2945,9 +2978,9 @@ function drawFix(r0) {
         fixSnap.problems.forEach(function (q) {
             if (keys[q.key] || y + 13 > bottom + 4) return;
             var c = checkOf(cv, q.key), before = fmtVal(q.kind, fixSnap.values[q.key]), same = snapComparable(q.kind);
-            if (same && c && c.judged && c.ok) {                 // fixed: the same check, judged now, within target
+            if (same && c && ((c.judged && c.ok) || c.nosub)) {  // fixed: the same check, judged now, within target (1.4.1: or no sub left)
                 font(true, 9.5); rgba(pal.v.ok);
-                text(clip("\u2713 " + q.title + ": " + before + " \u2192 " + fmtVal(q.kind, cur[q.key]) + " (fixed)", r.w - 12), r.x + 12, y);
+                text(clip("\u2713 " + q.title + ": " + before + " \u2192 " + (c.nosub ? "no sub left" : fmtVal(q.kind, cur[q.key])) + " (fixed)", r.w - 12), r.x + 12, y);
             } else {
                 var why = !same ? "switch to " + BAND_SHORT[fixSnap.band] : (c ? c.reason : (q.kind === "mono" ? q.key.split("|")[1] + " is not in the group now" : "select " + q.key.split("|")[1]));
                 font(false, 9.5); rgba(pal.v.na);
@@ -2983,7 +3016,12 @@ function drawPair(r0) {
     var P = A.pair, la = member(A.lead), cm = member(A.compare);
     var r = panel(r0, "PAIR \u00b7 " + (la ? la.name.toUpperCase() : "\u2014") + "  \u2192  " + (cm ? cm.name.toUpperCase() : "\u2014"), P ? P.verdict : null, (P ? 62 : 12) + tabsWidth([["fix", "WHAT TO FIX"], ["pair", "PAIR"]]));
     if (A.fix) tabs(r0, "pair", [["fix", "WHAT TO FIX"], ["pair", "PAIR"]], P ? 62 : 12);
-    if (!P || P.silent) { font(false, 10); rgba(pal.label); text("One of the two is silent in this band", r.x, r.y + 16); return; }
+    if (!P || P.silent) {
+        var q = [la, cm].filter(function (m) { return m && !m.active; })[0];
+        font(false, 10); rgba(pal.label);
+        text(!q ? "One of the two is silent in this band" : q.name + (q.playing && A.band !== "full" ? " has nothing " + (A.band === "sub" ? "below 120 Hz" : "below 250 Hz") + " (it is playing)" : " is silent"), r.x, r.y + 16);
+        return;
+    }
     var rows = [], nA = P.notes && P.notes.a, nB = P.notes && P.notes.b;
     rows.push(["Envelopes", "envelope r " + P.envR.toFixed(2) + " \u00b7 " + P.relation + " \u00b7 both loud " + P.coOccMs.toFixed(0) + " ms/beat", null, TIP.env]);
     if (P.handover) rows.push(["Handover", P.handover.overlapMs > 0.5 ? P.handover.overlapMs.toFixed(0) + " ms overlap" : "clean", P.handover.verdict]);
@@ -3000,7 +3038,7 @@ function drawPair(r0) {
     }
     var old = [la, cm].filter(function (m) { return m && m.minor !== undefined && m.minor < 2; });
     if (old.length) rows.push(["Notes", "update Spektra on " + old.map(function (m) { return m.name; }).join(" + ") + " (1.0.6+) to check note changes", null]);
-    if (P.phase) rows.push(["Handover phase", (P.phase.deg === null ? P.phase.withheld : Math.round(P.phase.deg) + "\u00b0") + " \u2192 " + P.phase.fix, phaseV(P.phase)]);
+    if (P.phase) rows.push(["Handover phase", (P.phase.deg === null ? P.phase.withheld : Math.round(P.phase.deg) + "\u00b0") + " \u2192 " + (phaseQuiet(P.phase) ? quietText() : P.phase.fix), phaseV(P.phase)]);
     if (P.phase && P.phase.h2) {
         var h2 = P.phase.h2;
         rows.push(["2nd harmonic", h2.weak ? (h2.residue ? h2.weak + "'s 2nd harmonic (" + Math.round(h2.weakDb) + " dB) is mostly its short decay, not a real harmonic: fundamental only" : h2.weak + " has little 2nd harmonic (" + Math.round(h2.weakDb) + " dB): fundamental only") :
@@ -3151,7 +3189,7 @@ function drawCompact(W, H) {
         if (P.handover) items.push(["OVERLAP", P.handover.overlapMs.toFixed(0) + " ms", P.handover.verdict]);
         items.push(["ENVELOPE r", P.envR.toFixed(2) + " " + P.relation, "ok"]);
         if (P.tuning) items.push(["PITCH", Math.abs(P.tuning.centsApart).toFixed(0) + " c apart" + (tuneJudged() ? "" : " (not judged)"), tuneV(P)]);
-        if (P.phase) items.push(["PHASE", P.phase.deg === null ? [P.phase.fix.replace("no phase advice: ", "n/a: ")] : (P.phase.verdict === "ok" ? [Math.round(P.phase.deg) + "\u00b0 in phase"] : phaseShort(P.phase)), phaseV(P.phase)]);
+        if (P.phase) items.push(["PHASE", P.phase.deg === null ? [P.phase.fix.replace("no phase advice: ", "n/a: ")] : (phaseQuiet(P.phase) ? [Math.round(P.phase.deg) + "\u00b0, tail quiet: doesn't matter now", Math.round(P.phase.deg) + "\u00b0, tail quiet", "tail quiet"] : (P.phase.verdict === "ok" ? [Math.round(P.phase.deg) + "\u00b0 in phase"] : phaseShort(P.phase))), phaseV(P.phase)]);
         else if (isLayer(P.wave)) items.push(["WAVE r", P.wave.r.toFixed(2) + " " + P.wave.fix, P.wave.verdict]);
     }
     var me = src.self ? member(src.self) : null;
@@ -3227,7 +3265,7 @@ function inspect() {
              fix: P.phase ? P.phase.fix : null, cents: P.tuning ? P.tuning.centsApart : null, tune: P.tuning ? P.tuning.verdict : null } : null,
              pic: picC.serial >= 0 ? { drawnDb: picC.drawnDb, m: picC.m, spans: picC.spans.length, a: picC.a, b: picC.b, s: picC.s, hc: picC.hc, jOf: picC.jOf, rows: picC.rows.map(function (R) { return R.name + ":" + (R.db === null ? "silent" : R.db.toFixed(1)); }) } : null,
              phase: phC.serial >= 0 ? { ok: phC.ok, why: phC.why || null, aA: phC.aA, aB: phC.aB, deg: phC.deg } : null,
-             fixList: A && A.fix ? A.fix.map(function (f) { return f.key + ":" + f.severity; }) : [], ghost: fixSnap && fixSnap.pic ? (ghost() && ghost().hidden ? "hidden" : "shown") : "none" };
+             issues: issueInspect(), fixList: A && A.fix ? A.fix.map(function (f) { return f.key + ":" + f.severity; }) : [], ghost: fixSnap && fixSnap.pic ? (ghost() && ghost().hidden ? "hidden" : "shown") : "none" };
 }
 
 // ------------------------------------------------------------ mouse
@@ -3239,3 +3277,626 @@ function onclick(x, y, but, cmd, shift, capslock, option) {
         if (x >= h.x && x <= h.x + h.w && y >= h.y && y <= h.y + h.h) { h.fn(shift ? 1 : 0); refreshedT = 0; wake(); return; }
     }
 }
+
+/*
+ * Spektra Groups: Issue board (1.4.0). Pure bookkeeping, no drawing: the Group window feeds it one
+ * snapshot per analysis and draws what it keeps (group-ui.js, ISSUES view).
+ *
+ * Time is counted in bars of the music, from the members' beat counters (4 beats = 1 bar). A loop or
+ * a jump in the song doesn't move the counter back; the song bar is kept only to label things.
+ * Readings taken during one bar are summed up when the next bar starts:
+ *   over  most of the judged readings were problems (severity: the worst of them)
+ *   ok    most were within target
+ *   na    nothing judged (silent, not selected, not in the group, advice withheld): never clean
+ * Rules
+ *   enter     over in 2 of the last 4 bars
+ *   fixed     4 judged bars in a row within target (na bars neither count nor break the run)
+ *   reopen    a fixed issue that is over in 2 of the last 4 bars again: the same entry, reopened
+ *   order     the order issues entered; nothing re-sorts
+ *   dismiss   removes an entry; an open one stays hidden until it has been fixed once
+ * An issue is one problem kind on one pair of tracks in one band ("overlap|Kick → Bass" + Sub), or on
+ * one track for the mono check (any band). Readings never move from one pair or band to another.
+ * Bounded: 16 bars of history per issue, at most MAX_ISSUES entries and MAX_TRACKED keys.
+ */
+var IssueBoard = (function () {
+    var HIST = 16, ENTER_N = 2, ENTER_OF = 4, FIXED_RUN = 4, MAX_ISSUES = 24, MAX_TRACKED = 48, MAX_GAP = 16;
+    var SEV = { warn: 1, bad: 2 };
+    var BAND_SHORT = { sub: "Sub", low: "Low", full: "Full" };
+
+    function median(a) {
+        a = a.filter(function (x) { return x !== null && x !== undefined; });
+        if (!a.length) return null;
+        var s = a.slice().sort(function (x, y) { return x - y; }), m = s.length >> 1;
+        return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2;
+    }
+    // how bad a value is, per kind: larger is worse (used for "worst")
+    function score(kind, v) {
+        if (v === null || v === undefined) return -Infinity;
+        if (kind === "wave") return 1 - v;
+        if (kind === "tuning" || kind === "phase") return Math.abs(v);
+        return v;
+    }
+    function scopeOf(kind, key, band) {
+        var tail = key.slice(key.indexOf("|") + 1);
+        if (kind === "mono") return { track: tail, band: null, pair: null, text: tail + " \u00b7 below 120 Hz, any band" };
+        var p = tail.split(" \u2192 ");
+        return { pair: tail, lead: p[0], compare: p[1], band: band, text: tail + " \u00b7 " + (BAND_SHORT[band] || band) };
+    }
+
+    function Board() { this.reset(); }
+    Board.prototype.reset = function () {
+        this.bar = 0;              // bars counted so far (this board's own counter)
+        this.lastBeats = null;
+        this.songBar = null;
+        this.cur = {};             // id -> readings in the current bar
+        this.curSel = null;        // the selection of the last snapshot (for "not checked now")
+        this.curTracks = null;
+        this.rec = {};             // id -> record (history + entry state)
+        this.issues = [];          // entered ids, in entry order
+        this.muted = {};
+        this.seq = 0;
+        this.rev = 0;              // changes when anything shown changes
+    };
+    // id of an issue: kind|scope, plus the band for pair kinds
+    function idOf(kind, key, band) { return kind === "mono" ? key : key + "|" + band; }
+
+    // snap: { beats, songBar, playing, sel: {lead, compare, band}, tracks: [names],
+    //         readings: [{ kind, key, band, state: "over"|"ok"|"na", sev, value, reason, okWhy, extra, info, pic }] }
+    // Returns true when the board changed.
+    Board.prototype.ingest = function (snap) {
+        if (!snap || !snap.playing || !(snap.beats >= 0)) return false;   // stopped: the board holds as it is
+        var b = Math.floor(snap.beats / 4), changed = false;
+        if (this.lastBeats === null) { this.lastBeats = snap.beats; this.baseBar = b; }
+        if (snap.beats <= this.lastBeats) { if (snap.beats < this.lastBeats) { this.lastBeats = snap.beats; this.baseBar = b; } return false; }
+        var adv = b - this.baseBar;
+        this.lastBeats = snap.beats;
+        if (adv > 0) {                                   // a bar (or more) ended: sum it up first
+            this.closeBar(Math.min(adv, MAX_GAP));
+            this.baseBar = b;
+            changed = true;
+        }
+        if (snap.songBar !== undefined && snap.songBar !== null) this.songBar = snap.songBar;
+        this.curSel = snap.sel || null;
+        this.curTracks = snap.tracks || null;
+        var self = this;
+        (snap.readings || []).forEach(function (r) {
+            var id = idOf(r.kind, r.key, r.band);
+            var c = self.cur[id] || (self.cur[id] = { kind: r.kind, key: r.key, band: r.kind === "mono" ? null : r.band, over: [], ok: [], na: [], sevs: [] });
+            if (r.state === "over") { c.over.push(r.value); c.sevs.push(r.sev); if (!c.worst || score(r.kind, r.value) >= score(r.kind, c.worst.value)) c.worst = r; c.info = r.info || c.info; c.extra = r.extra; }
+            else if (r.state === "ok") { c.ok.push(r.value); c.okWhy = r.okWhy || c.okWhy; }
+            else c.na.push(r.reason || "no reading");
+        });
+        return changed;
+    };
+
+    // why an id had no reading this bar
+    Board.prototype.missingWhy = function (R) {
+        if (R.kind === "mono") return this.curTracks && this.curTracks.indexOf(R.scope.track) < 0 ? R.scope.track + " is not in the group now" : "no reading";
+        var s = this.curSel;
+        if (!s || s.lead !== R.scope.lead || s.compare !== R.scope.compare || s.band !== R.scope.band) return "select " + R.scope.pair + ", " + (BAND_SHORT[R.scope.band] || R.scope.band);
+        return "no reading";
+    };
+
+    Board.prototype.closeBar = function (n) {
+        var self = this, song = this.songBar;
+        // records for problems seen this bar
+        Object.keys(this.cur).forEach(function (id) {
+            var c = self.cur[id];
+            if (!self.rec[id] && c.over.length) {
+                self.rec[id] = { id: id, kind: c.kind, key: c.key, scope: scopeOf(c.kind, c.key, c.band), hist: [], entered: false };
+            }
+        });
+        for (var step = 0; step < n; step++) {
+            Object.keys(this.rec).forEach(function (id) {
+                var R = self.rec[id], c = step === 0 ? self.cur[id] : null, s;
+                if (c && (c.over.length || c.ok.length)) {
+                    var over = c.over.length >= c.ok.length && c.over.length > 0;
+                    if (over) {
+                        var sv = 0; c.sevs.forEach(function (x) { sv = Math.max(sv, SEV[x] || 1); });
+                        s = { st: sv === 2 ? "bad" : "warn", v: median(c.over), song: song };
+                        R.info = c.info || R.info; R.extra = c.extra;
+                        if (!R.worst || score(R.kind, c.worst.value) > score(R.kind, R.worst.v)) R.worst = { v: c.worst.value, song: song, st: s.st, pic: c.worst.pic || null };
+                    } else s = { st: "ok", v: median(c.ok), song: song, okWhy: c.okWhy || null };
+                } else s = { st: "na", song: song, reason: step > 0 ? "no analysis in this bar" : (c && c.na.length ? c.na[0] : self.missingWhy(R)) };
+                R.hist.push(s);
+                if (R.hist.length > HIST) R.hist.shift();
+            });
+            this.bar++;
+        }
+        this.cur = {};
+        this.applyRules();
+        this.rev++;
+    };
+
+    function lastN(R, n) { return R.hist.slice(-n); }
+    function overIn(R, n) { return lastN(R, n).filter(function (s) { return s.st === "bad" || s.st === "warn"; }).length; }
+    function okRun(R) { var k = 0; for (var i = R.hist.length - 1; i >= 0; i--) { var s = R.hist[i]; if (s.st === "na") continue; if (s.st === "ok") k++; else break; } return k; }
+    // bars of the current within-target run that passed only for a stated reason (okWhy: e.g. the lead's tail is quiet)
+    function whyRun(R) { var k = 0; for (var i = R.hist.length - 1; i >= 0; i--) { var s = R.hist[i]; if (s.st === "na") continue; if (s.st !== "ok") break; if (s.okWhy) k++; } return k; }
+
+    Board.prototype.applyRules = function () {
+        var self = this;
+        Object.keys(this.rec).forEach(function (id) {
+            var R = self.rec[id], run = okRun(R);
+            if (self.muted[id] && run >= FIXED_RUN) delete self.muted[id];          // dismissed, then fixed: may come back as new
+            if (!R.entered) {
+                if (overIn(R, ENTER_OF) >= ENTER_N && !self.muted[id]) {
+                    R.entered = true; R.seq = ++self.seq; R.status = "open"; R.since = R.hist[R.hist.length - 1].song; R.reopened = 0;
+                    self.issues.push(id);
+                }
+                return;
+            }
+            if (R.status === "fixed") {
+                if (overIn(R, ENTER_OF) >= ENTER_N) { R.status = "open"; R.reopened++; R.cameBack = R.hist[R.hist.length - 1].song; }
+                return;
+            }
+            if (run >= FIXED_RUN) { R.status = "fixed"; R.fixedAt = R.hist[R.hist.length - 1].song; return; }
+            var judged = R.hist.filter(function (s) { return s.st !== "na"; }), l2 = judged.slice(-2);
+            if (run >= 1) R.status = "improving";
+            else if (R.worst && R.worst.st === "bad" && l2.length === 2 && l2[0].st === "warn" && l2[1].st === "warn") R.status = "improving";
+            else R.status = "open";
+        });
+        // forget candidates that stopped showing; keep memory bounded
+        Object.keys(this.rec).forEach(function (id) { var R = self.rec[id]; if (!R.entered && !overIn(R, ENTER_OF)) delete self.rec[id]; });
+        while (this.issues.length > MAX_ISSUES) {
+            var drop = -1;
+            for (var i = 0; i < this.issues.length && drop < 0; i++) if (this.rec[this.issues[i]].status === "fixed") drop = i;
+            if (drop < 0) drop = 0;
+            delete this.rec[this.issues[drop]]; this.issues.splice(drop, 1);
+        }
+        var ids = Object.keys(this.rec);
+        if (ids.length > MAX_TRACKED) ids.filter(function (id) { return !self.rec[id].entered; }).slice(0, ids.length - MAX_TRACKED).forEach(function (id) { delete self.rec[id]; });
+    };
+
+    // what the view draws, in entry order
+    Board.prototype.list = function () {
+        var self = this;
+        return this.issues.map(function (id) {
+            var R = self.rec[id], over = R.hist.filter(function (s) { return s.st === "bad" || s.st === "warn"; });
+            var judged = R.hist.filter(function (s) { return s.st !== "na"; }), na = R.hist.filter(function (s) { return s.st === "na"; });
+            var lastJ = judged.length ? judged[judged.length - 1] : null, lastOver = over.length ? over[over.length - 1] : null;
+            var last = R.hist[R.hist.length - 1], c = self.cur[id];
+            var nowSt = c && (c.over.length || c.ok.length) ? (c.over.length >= c.ok.length ? "over" : "ok") : null;   // the bar still running
+            var nowWhy = nowSt === "ok" ? c.okWhy || null : null;
+            return { id: id, kind: R.kind, key: R.key, scope: R.scope, status: R.status, seq: R.seq, since: R.since, reopened: R.reopened, cameBack: R.cameBack || null,
+                     fixedAt: R.fixedAt || null, hist: R.hist.slice(), typical: median(over.map(function (s) { return s.v; })), typicalSt: lastOver ? lastOver.st : null,
+                     worst: R.worst || null, lastJudged: lastJ, okRun: okRun(R), seen: over.length, judged: judged.length, notJudged: na.length,
+                     nowNA: last && last.st === "na" ? last.reason : null, nowSt: nowSt, nowWhy: nowWhy, whyRun: whyRun(R), info: R.info || null, extra: R.extra || null };
+        });
+    };
+    Board.prototype.counts = function () {
+        var o = { open: 0, improving: 0, fixed: 0 }, self = this;
+        this.issues.forEach(function (id) { o[self.rec[id].status]++; });
+        return o;
+    };
+    Board.prototype.dismiss = function (id) {
+        var i = this.issues.indexOf(id); if (i < 0) return false;
+        var R = this.rec[id];
+        if (R.status !== "fixed") this.muted[id] = 1;
+        delete this.rec[id]; this.issues.splice(i, 1); this.rev++;
+        return true;
+    };
+    Board.prototype.clearFixed = function () {
+        var self = this, n = 0;
+        this.issues.slice().forEach(function (id) { if (self.rec[id].status === "fixed") { self.dismiss(id); n++; } });
+        return n;
+    };
+
+    return { Board: Board, HIST: HIST, ENTER_N: ENTER_N, ENTER_OF: ENTER_OF, FIXED_RUN: FIXED_RUN, MAX_ISSUES: MAX_ISSUES, MAX_TRACKED: MAX_TRACKED, idOf: idOf, score: score };
+})();
+
+if (typeof module !== "undefined" && module.exports) module.exports = IssueBoard;
+
+/*
+ * Spektra Groups: ISSUES view (1.4.0), drawn in the big Group window in place of the cards.
+ * Loaded after group-ui.js (same v8ui script); the rules live in issue-board.js.
+ *
+ * Feeding: after each new analysis in the big window (refresh -> boardFeed), one reading per check of
+ * What to fix: over / ok / not judged (with the reason). The strip view never feeds the board, and
+ * nothing here runs on the audio thread. The board only listens while the Group window is open and
+ * is not saved with the Set.
+ * Drawing: mgraphics can't scroll, so issues are paged: tiles in entry order, packed page by page;
+ * one device chain open at a time, and opening one jumps to its page. Every tile, open or folded,
+ * fits the board at the smallest big window (600 x 320): an open chain's notes are cut to fit
+ * (whole text on hover), its device rows never are.
+ */
+var board = new IssueBoard.Board();
+var issuesOn = false, issuePg = 0, issueOpenId = null, issueLast = null;
+var KIND_TITLE = { overlap: "Overlap", tuning: "Tuning", phase: "Handover phase", wave: "Layers", clash: "Clash", mono: "Sub not mono" };
+var LIMIT = { overlap: 5, tuning: 15, phase: 60, mono: -20 };
+
+// ------------------------------------------------------------ messages
+function issues(v) { issuesOn = v === undefined ? !issuesOn : !!+v; viewsOpen = false; wake(); }     // message: issues 0/1
+function issuePage(p) { issuePg = Math.max(0, p | 0); wake(); }
+function issueOpen(id) { id = String(id); if (issueOpenId === id) issueOpenId = null; else { issueOpenId = id; issuePg = -1; } wake(); }   // -1: the page of the open one
+function issueDismiss(id) { if (issueOpenId === String(id)) issueOpenId = null; board.dismiss(String(id)); wake(); }
+function issueClearFixed() { board.clearFixed(); wake(); }
+function issueSig() { return [issuesOn ? 1 : 0, issuePg, issueOpenId || "-", board.rev].join(","); }
+
+// ------------------------------------------------------------ feeding (after a new analysis, big window only)
+function maxBeats() {
+    var b = 0;
+    if (src) src.members.forEach(function (m) { if (m.pub && m.pub.beats > b) b = m.pub.beats; });
+    return b;
+}
+function pctOf(s) { var m = /(\d+)\s*%/.exec(s || ""); return m ? +m[1] : null; }
+function boardFeed() {
+    if (!A || !A.coverage || !A.members.length) return;
+    var vals = SpektraGroup.fixValues(A), fixBy = {}, P = A.pair, rs = [];
+    (A.fix || []).forEach(function (p) { fixBy[p.key] = p; });
+    A.coverage.checks.forEach(function (c) {
+        if (!KIND_TITLE[c.kind]) return;
+        var r = { kind: c.kind, key: c.key, band: A.band }, v = vals[c.key], p = fixBy[c.key];
+        // 1.4.1: a playing track with no sub left is a clean bar for its "Sub not mono" issue (said as such)
+        if (!c.judged && c.kind === "mono" && c.nosub) { r.state = "ok"; r.okWhy = "nosub"; r.value = null; }
+        else if (!c.judged) { r.state = "na"; r.reason = c.reason || "not judged"; }
+        else if (p) {
+            r.state = "over"; r.sev = p.severity;
+            r.value = c.kind === "clash" ? pctOf(p.value) : (v ? v.value : null);
+            r.info = { title: p.title, value: p.value, target: p.target, fix: p.fix, short: p.short, note: p.note, tracks: p.tracks };
+            if (c.kind === "tuning" && P && P.tuning && P.tuning.keyOffCents > 50) r.extra = "off the key";
+            r.pic = issuePic(c.kind, r.value);
+        } else if (c.ok) {
+            r.state = "ok"; r.value = c.kind === "clash" ? null : (v ? v.value : null);
+            if (c.kind === "phase" && P && phaseQuiet(P.phase)) r.okWhy = "quiet";     // passes over 60\u00b0 only because the lead's tail is quiet
+        } else { r.state = "na"; r.reason = "no advice now"; }
+        rs.push(r);
+    });
+    var bars = A.bars && A.bars.length ? A.bars[A.bars.length - 1].bar + 1 : null;
+    board.ingest({ beats: maxBeats(), songBar: bars, playing: !allStopped(), sel: { lead: nameOf(A.lead), compare: nameOf(A.compare), band: A.band },
+                   tracks: A.members.map(function (m) { return m.name; }), readings: rs });     // viewSig carries board.rev
+}
+// a small copy of what the problem looked like (kept only for the worst bar of each issue)
+function issuePic(kind, value) {
+    var P = A.pair, i, out;
+    if (kind === "mono") return { t: "sm", v: value };
+    if (!P || P.silent) return null;
+    if (kind === "tuning" && P.tuning) return { t: "cents", c: P.tuning.centsApart };
+    if (kind === "overlap") {
+        var la = member(A.lead), cm = member(A.compare);
+        if (!la || !cm) return null;
+        return { t: "env", a: Array.prototype.slice.call(la.envT), b: Array.prototype.slice.call(cm.envT), ma: la.max, mb: cm.max, ca: A.lead, cb: A.compare };
+    }
+    if ((kind === "phase" || kind === "wave") && P.waves) {
+        var n = P.waves.a.length, c0 = 0.1 * n + (kind === "phase" && P.onsetMs !== null && P.onsetMs !== undefined ? msToS(P.onsetMs) : 0), sp = msToS(25);
+        out = { t: "wave", a: [], b: [], ca: A.lead, cb: A.compare };
+        for (i = 0; i < 96; i++) { var k = Math.round(c0 + (i / 95 * 2 - 1) * sp); k = ((k % n) + n) % n; out.a.push(P.waves.a[k]); out.b.push(P.waves.b[k]); }
+        return out;
+    }
+    if (kind === "clash" && P.clash && P.clash.hz) {
+        var hz = P.clash.hz, f0 = Math.max(25, hz[1] || 25), f1 = hz[hz.length - 1], j = 0;
+        out = { t: "spec", a: [], b: [], ca: A.lead, cb: A.compare, notch: P.clash.notchHz, f0: f0, f1: f1 };
+        for (i = 0; i < 48; i++) {
+            var f = f0 * Math.pow(f1 / f0, i / 47);
+            while (j < hz.length - 1 && hz[j + 1] <= f) j++;
+            out.a.push(P.clash.a[j]); out.b.push(P.clash.b[j]);
+        }
+        return out;
+    }
+    return null;
+}
+
+// ------------------------------------------------------------ numbers: never shown contradicting the state
+function unitStr(kind, x, dec) {
+    if (kind === "overlap") return x.toFixed(dec) + " ms";
+    if (kind === "tuning") return x.toFixed(dec) + " c";
+    if (kind === "phase") return x.toFixed(dec) + "\u00b0";
+    if (kind === "mono") { var t = Math.abs(x).toFixed(dec); return (+t === 0 ? "" : (x >= 0 ? "+" : "\u2212")) + t + " dB S/M"; }
+    if (kind === "wave") return "r " + (x >= 0 ? "+" : "\u2212") + Math.abs(x).toFixed(Math.max(2, dec));
+    if (kind === "clash") return Math.round(x) + " %";
+    return String(x);
+}
+// over: the shown number must read over the target; ok: within it. Up to 3 decimals, else say so.
+function fmtIssue(kind, v, st, why) {
+    if (v === null || v === undefined) return "\u2014";
+    var lim = LIMIT[kind], over = st === "bad" || st === "warn" || st === "over";
+    if (why) return unitStr(kind, v, 0) + " (" + why + ")";
+    if (lim === undefined || st === "na") return unitStr(kind, v, 0);
+    for (var dec = 0; dec <= 3; dec++) {
+        var n = +((kind === "mono" ? v : Math.abs(v)).toFixed(dec));
+        if (over ? n > lim : n <= lim) return unitStr(kind, v, dec);
+    }
+    return (over ? "just over " : "just within ") + unitStr(kind, lim, 0);
+}
+
+// ------------------------------------------------------------ device chains (a suggestion to read; Spektra can't see the devices)
+// steps: { track, devs: [[device, setting]], alt: bool }; warn: lines that say what not to expect
+function chainOf(it) {
+    var I = it.info || {}, an = it.scope.lead, bn = it.scope.compare, k = it.kind, steps = [], warn = [], note = null, m;
+    var fix = I.fix || "", short = I.short || "";
+    if (k === "overlap") {
+        steps.push({ track: an, devs: [["instrument", "amp Decay shorter, until Handover reads clean"]] });
+        steps.push({ track: an, alt: true, devs: [["Gate", "Threshold \u2248 12 dB under the peak, Release ~10 ms, Attack fast"]] });
+        steps.push({ track: an, alt: true, devs: [["Shaper", "Sync, 1 cycle/beat, full to ~15 %, then down"], ["Utility", "Gain (mapped)"]] });
+        var late = /doesn't help here: it starts at (\d+) %/.exec(I.note || "");
+        if (late) {
+            warn.push("\u2717 Not a duck on " + bn + ": it starts at " + late[1] + " % of the beat, where Pump's curves are back to 0 dB.");
+            note = (I.note || "").replace(/Ducking .*? doesn't help here: it starts at \d+ % of the beat, where Pump's curves are back to 0 dB\. ?/, "") || null;
+        } else if (/Spektra Pump/.test(fix)) {
+            steps.push({ track: bn, alt: true, devs: [["Spektra Pump", "Follow \u2192 " + an + ", Psy roll"]] });
+            warn.push("! Pump's Sub/Low crossover turns " + bn + "'s phase: read Handover phase again with Pump in place.");
+        }
+        if (!late) note = I.note;
+    } else if (k === "tuning") {
+        m = /([\d.]+) Hz/.exec(fix);
+        steps.push({ track: an, devs: [["instrument", "Pitch to " + bn + "'s note" + (m ? " (" + m[1] + " Hz)" : "")]] });
+        steps.push({ track: bn, alt: true, devs: [["MIDI clip", "transpose the notes"]] });
+        if (it.extra) warn.push("! Also off the song's key: tune both to the key's root.");
+        note = "After retuning, read Overlap and Handover phase again: the tail's note changes both.";
+    } else if (k === "phase" || k === "wave") {
+        var ov = k === "phase" && board.rec["overlap|" + it.scope.pair + "|" + it.scope.band];
+        if (ov && ov.entered && ov.status !== "fixed") warn.push("! Fix the Overlap on " + it.scope.text + " first: a shorter " + an + " tail can settle the phase too. Then read the phase again.");
+        var flip = /\u00d8/.test(short) || /^flip/i.test(short);
+        m = /Align Delay on (.+?) \+([\d.]+) ms/.exec(short) || /Align Delay on (.+?), before Spektra: \+([\d.]+) ms/.exec(fix);
+        var devs = [];
+        if (flip) devs.push(["Utility", "Phase \u00d8 L and \u00d8 R on"]);
+        if (m && !flip) steps.push({ track: m[1], devs: [["Align Delay", "Time, " + m[2] + " ms, Link L/R on"]] });
+        else if (flip) steps.push({ track: bn, devs: m ? devs.concat([["Align Delay", m[2] + " ms"]]) : devs });
+        else steps.push({ track: bn, devs: [["", short || fix || "see What to fix"]] });
+        if (k === "phase" && !flip && m) {
+            steps.push({ track: bn, alt: true, devs: [["synth", "oscillator Phase, retrigger on"]] });
+            warn.push("! Track Delay also works, but Spektra may not see it: Align Delay before Spektra can be checked here.");
+        }
+        if (k === "phase") warn.push("! If Spektra Pump (Sub or Low) is on " + bn + ", its crossover already turns the phase: measure with Pump in place.");
+        note = I.note;
+    } else if (k === "clash") {
+        m = /\u2212([\d.]+) dB @ (\d+) Hz/.exec(short) || /\u2212([\d.]+) dB at (\d+) Hz/.exec(fix);
+        steps.push({ track: bn, devs: [["EQ Eight", m ? "\u2212" + m[1] + " dB at " + m[2] + " Hz, Q 4.5" : (short || "a narrow cut")]] });
+        if (/shorten/.test(fix)) steps.push({ track: an, alt: true, devs: [["instrument", "shorter tail (see Overlap)"]] });
+        note = I.note;
+    } else if (k === "mono") {
+        steps.push({ track: it.scope.track, devs: [["Utility", "Bass Mono on, 120 Hz"]] });
+        warn.push("! Bass Mono splits the band: if this track is in a pair, read its Handover phase again afterwards.");
+    }
+    if (!steps.length) steps.push({ track: an || it.scope.track, devs: [["", short || fix || "see What to fix"]] });
+    return { steps: steps, warn: warn, note: note };
+}
+function stepText(s) {
+    return s.devs.map(function (d) { return d[0] ? d[0] + " (" + d[1] + ")" : d[1]; }).join(" \u2192 ") + " \u2192 Spektra";
+}
+function foldedChain(it) {
+    var C = chainOf(it), s = C.steps[0], alts = C.steps.length - 1;
+    return { head: "\u26d3 " + s.track + ": ", body: stepText(s), more: (alts ? "  \u00b7 " + alts + (alts === 1 ? " more way" : " more ways") : "") + (C.warn.length ? "  \u00b7 " + C.warn.length + (C.warn.length === 1 ? " caution" : " cautions") : "") + "  \u25b8" };
+}
+
+// ------------------------------------------------------------ layout (pure: heights and pages)
+var TILE = 66, TGAP = 6, STEP_H = 20, LN = 11;
+function chainLayout(it, w, maxH) {
+    font(false, 9);
+    var C = chainOf(it), warnL = [], noteL = [], fixed = 14 + C.steps.length * STEP_H + 13 + 8;
+    C.warn.forEach(function (s) { warnL.push(wrapLines(s, w - 10, 2)); });
+    var full = C.note ? wrapLines(C.note, w - 10, 8) : [];
+    var nWarn = function () { var n = 0; warnL.forEach(function (l) { n += l.length; }); return n; };
+    var h = function (nNote) { return TILE + fixed + (nWarn() + nNote) * LN; };
+    var nNote = full.length;
+    while (nNote > 0 && h(nNote) > maxH) nNote--;
+    if (h(nNote) > maxH) warnL = warnL.map(function (l) { return [clip(l.join(" "), w - 10)]; });
+    noteL = nNote ? wrapLines(C.note, w - 10, nNote) : [];
+    return { C: C, warnL: warnL, noteL: noteL, noteCut: nNote < full.length, h: h(nNote), cut: h(nNote) > maxH, lines: C.steps.length + nWarn() + noteL.length };
+}
+function issueLayout(list, area, w) {
+    var pages = [[]], y = 0, tiles = {};
+    list.forEach(function (it) {
+        var open = it.id === issueOpenId, cl = open ? chainLayout(it, w, area.h) : null, h = open ? Math.min(cl.h, area.h) : TILE;
+        if (y > 0 && y + h > area.h) { pages.push([]); y = 0; }
+        pages[pages.length - 1].push(it.id);
+        tiles[it.id] = { y: y, h: h, cl: cl, page: pages.length - 1 };
+        y += h + TGAP;
+    });
+    return { pages: pages, tiles: tiles };
+}
+
+// ------------------------------------------------------------ drawing
+function stColor(st) { return st === "bad" ? pal.v.bad : (st === "warn" ? pal.v.warn : (st === "ok" ? pal.v.ok : pal.v.na)); }
+function trackColor(nameOrId) {
+    if (!A) return pal.text;
+    for (var i = 0; i < A.members.length; i++) if (A.members[i].name === nameOrId || A.members[i].id === nameOrId) return colorOf(A.members[i], i);
+    return pal.text;
+}
+function issueBoardArea(W, H) { return { x: PAD, y: HEAD + 2, w: W - 2 * PAD, h: H - HEAD - 2 - PAD }; }
+function drawIssues(r0) {
+    var L = board.list(), c = board.counts();
+    L.forEach(function (it) { var q = passWhy(it); if (q && it.status !== "open") { c[it.status]--; c[q.count] = (c[q.count] || 0) + 1; } });
+    rgba(pal.panel); mgraphics.rectangle_rounded(r0.x, r0.y, r0.w, r0.h, 8, 8); mgraphics.fill();
+    var x = r0.x + 9, w = r0.w - 18, ty = r0.y + 16;
+    var title = "ISSUES \u00b7 " + c.open + " open \u00b7 " + c.improving + " improving \u00b7 " + c.fixed + " fixed" + (c["tail quiet"] ? " \u00b7 " + c["tail quiet"] + " tail quiet" : "") + (c["no sub left"] ? " \u00b7 " + c["no sub left"] + " no sub left" : "");
+    font(true, 10.5); rgba(pal.text); text(title, x, ty);
+    var tx = x + textW(title) + 12;
+    // right: pager, clear fixed
+    var area = { x: x, y: r0.y + 26, w: w, h: r0.y + r0.h - 6 - (r0.y + 26) };
+    var Lay = issueLayout(L, area, w), np = Lay.pages.length;
+    if (issuePg < 0) issuePg = issueOpenId && Lay.tiles[issueOpenId] ? Lay.tiles[issueOpenId].page : 0;
+    issuePg = clamp(issuePg, 0, np - 1);
+    var rx = x + w;
+    font(true, 9.5);
+    if (np > 1) {
+        var pl = (issuePg + 1) + " / " + np, pw = textW(pl);
+        var nx = rx - 18; rgba(pal.text, issuePg < np - 1 ? 0.9 : 0.25); text("\u25b6", nx + 4, ty);
+        if (issuePg < np - 1) hit(nx, ty - 12, 18, 16, function () { issuePg++; });
+        rgba(pal.text); text(pl, nx - 6 - pw, ty);
+        var px = nx - 6 - pw - 22; rgba(pal.text, issuePg > 0 ? 0.9 : 0.25); text("\u25c0", px + 4, ty);
+        if (issuePg > 0) hit(px, ty - 12, 18, 16, function () { issuePg--; });
+        rx = px - 12;
+    }
+    if (c.fixed) {
+        var cf = "CLEAR FIXED", cw = textW(cf) + 12;
+        rgba(pal.accent, 0.16); mgraphics.rectangle_rounded(rx - cw, ty - 12, cw, 16, 4, 4); mgraphics.fill();
+        rgba(pal.accent); text(cf, rx - cw + 6, ty);
+        hit(rx - cw, ty - 12, cw, 16, issueClearFixed);
+        rx -= cw + 10;
+    }
+    var stopped = allStopped();
+    font(false, 9); rgba(stopped ? pal.v.warn : pal.label);
+    var st = stopped ? "stopped: held as it is" : "kept from 2 of 4 bars \u00b7 fixed after 4 judged bars \u00b7 listening while this window is open";
+    text(clip(st, rx - tx - 4), tx, ty);
+    tip(tx, ty - 11, Math.max(0, rx - tx), 14, "An issue is kept once it shows in 2 of the last 4 bars, stays in its place, and counts as fixed after 4 judged bars in a row within target. Bars where it couldn't be checked (silence, Stop, another pair or band selected, a track missing) don't count either way. The board listens only while this window is open, and starts empty with each Live session.");
+    if (!L.length) {
+        font(false, 10); rgba(pal.label);
+        textLines("Nothing kept yet. Play the song with this window open: a problem shown under What to fix that lasts 2 of 4 bars is kept here, with where and when it showed and how to fix it.", x, area.y + 16, w, 3, 14);
+        issueLast = { pages: 1, page: 0, area: area, tiles: [] };
+        return;
+    }
+    var shown = [];
+    Lay.pages[issuePg].forEach(function (id) {
+        var it = null; for (var i = 0; i < L.length; i++) if (L[i].id === id) it = L[i];
+        var T = Lay.tiles[id], y0 = area.y + T.y;
+        guard(drawIssueTile, it, { x: area.x, y: y0, w: w, h: T.h, cl: T.cl });
+        shown.push({ id: id, y: y0, h: T.h, open: !!T.cl, chainLines: T.cl ? T.cl.lines : 0, cut: T.cl ? T.cl.cut : false });
+    });
+    issueLast = { pages: np, page: issuePg, area: { y: area.y, h: area.h }, tiles: shown };
+}
+// a phase issue whose within-target run passes only because the lead's tail is quiet there
+// a mono issue whose track has no sub left at all (high-passed): clean, but not "within target"
+function passWhy(it) {
+    if (!(it.whyRun > 0)) return null;
+    if (it.kind === "phase") return { chip: "TAIL QUIET", count: "tail quiet", text: quietText(it.scope.lead),
+        tip: quietText(it.scope.lead) + ": the angle is still over the target, but nothing of the lead is left to cancel against. It counts towards fixed; if the tail gets louder, it can come back." };
+    if (it.kind === "mono") return { chip: "NO SUB LEFT", count: "no sub left", text: "no sub left: " + it.scope.track + " has nothing below 120 Hz now",
+        tip: it.scope.track + " has no sub left (nothing below 120 Hz, e.g. after a high-pass), so there is nothing to make mono. It counts towards fixed; if a sub comes back, it is measured again." };
+    return null;
+}
+function isQuiet(it) { return !!passWhy(it); }
+function drawIssueTile(it, t) {
+    var x = t.x, y0 = t.y, w = t.w, worst = it.worst || {}, sev = it.status === "open" ? (worst.st || "warn") : "ok";
+    rgba(pal.text, 0.04); mgraphics.rectangle_rounded(x, y0, w, t.h, 6, 6); mgraphics.fill();
+    rgba(stColor(it.status === "fixed" ? "ok" : (it.status === "improving" ? "warn" : sev)), 0.9); mgraphics.rectangle_rounded(x, y0, 3, t.h, 1.5, 1.5); mgraphics.fill();
+    var picW = w >= 680 ? 150 : 0, tw = w - 14 - (picW ? picW + 12 : 0), xx = x + 10;
+    // row 1: kind, when, status, dismiss
+    font(true, 10.5); rgba(pal.text);
+    var kt = KIND_TITLE[it.kind] || it.kind; text(kt, xx, y0 + 15);
+    var kx = xx + textW(kt) + 8;
+    var pw = passWhy(it), quiet = !!pw, qt = pw ? pw.text : "";
+    var stLab = it.status === "fixed" ? (quiet ? "\u2713 " + pw.chip : "\u2713 FIXED") + (it.fixedAt ? " bar " + it.fixedAt : "") : (it.status === "improving" ? (quiet ? pw.chip + " " : "IMPROVING ") + it.okRun + "/" + IssueBoard.FIXED_RUN : "OPEN");
+    if (quiet && it.status !== "open") tip(x, y0 + 3, w, 14, pw.tip);
+    var dx = x + w - 18;
+    font(true, 10); rgba(pal.label); text("\u2715", dx + 3, y0 + 15);
+    hit(dx, y0 + 3, 16, 16, function () { issueDismiss(it.id); });
+    tip(dx, y0 + 3, 16, 16, "Dismiss: remove this issue. An open one stays away until it has been fixed once.");
+    var cw = chip(dx - 4, y0 + 4, stLab, it.status === "open" ? sev : (it.status === "improving" ? "warn" : "ok"), 8.5, true);
+    font(false, 9); rgba(pal.label);
+    var when = (it.since !== null && it.since !== undefined ? "since bar " + it.since : "") + (it.reopened ? " \u00b7 came back bar " + it.cameBack + (it.reopened > 1 ? " (" + it.reopened + "\u00d7)" : "") : "");
+    var ww = dx - 10 - cw - kx - (picW ? picW + 12 : 0);
+    if (when && ww > 30) text(clip(when, ww), kx, y0 + 15);
+    // row 2: pair and band, values
+    font(true, 9.5); rgba(pal.accent); var sc = it.scope.text; text(clip(sc, tw * 0.45), xx, y0 + 29);
+    var vx = xx + Math.min(textW(sc), tw * 0.45) + 10;
+    var target = it.info && it.info.target ? it.info.target : "\u2014";
+    var vals = "typical " + fmtIssue(it.kind, it.typical, it.typicalSt, null) + " \u00b7 worst " + fmtIssue(it.kind, worst.v, worst.st, null) + (worst.song ? " (bar " + worst.song + ")" : "") + " \u00b7 target " + target;
+    if (it.extra) vals += " \u00b7 " + it.extra;
+    font(false, 9.5); rgba(pal.text); text(clip(vals, xx + tw - vx), vx, y0 + 29);
+    // row 3: the last 16 bars, then where it stands
+    var sx = xx, cell = 9, gap = 2, H16 = IssueBoard.HIST, pad0 = H16 - it.hist.length;
+    for (var i = 0; i < H16; i++) {
+        var s = i >= pad0 ? it.hist[i - pad0] : null, cx = sx + i * (cell + gap);
+        if (!s) { rgba(pal.text, 0.12); mgraphics.set_line_width(1); mgraphics.rectangle(cx + 0.5, y0 + 36.5, cell - 1, 7); mgraphics.stroke(); continue; }
+        if (s.st === "na") { rgba(pal.v.na, 0.35); mgraphics.rectangle(cx, y0 + 39, cell, 2); mgraphics.fill(); continue; }
+        if (s.st === "ok" && s.okWhy) { rgba(pal.v.ok, 0.8); mgraphics.set_line_width(1.2); mgraphics.rectangle(cx + 0.6, y0 + 36.6, cell - 1.2, 6.8); mgraphics.stroke(); mgraphics.set_line_width(1); continue; }
+        rgba(stColor(s.st), s.st === "ok" ? 0.75 : 0.95); mgraphics.rectangle(cx, y0 + 36, cell, 8); mgraphics.fill();
+    }
+    tip(sx, y0 + 33, H16 * (cell + gap), 14, "The last 16 bars, oldest left: red/amber = over target, green = within" + (it.kind === "phase" ? ", hollow green = over 60\u00b0 but the lead's tail is quiet there (doesn't matter)" : (it.kind === "mono" ? ", hollow green = no sub left (nothing to make mono)" : "")) + ", thin grey = not judged (" + (it.nowNA || "silence, Stop, another pair or band") + "), outline = not heard yet.");
+    var ex = sx + H16 * (cell + gap) + 8;
+    font(false, 9);
+    if (it.nowNA) {
+        var nt = "not checked now: " + it.nowNA, canSel = /^select /.test(it.nowNA) && it.scope.pair;
+        rgba(pal.v.na); text(clip(nt, xx + tw - ex), ex, y0 + 44);
+        if (canSel) {
+            hit(ex, y0 + 34, Math.min(textW(nt), xx + tw - ex), 13, function () { choose({ lead: it.scope.lead, compare: it.scope.compare, band: it.scope.band }); });
+            tip(ex, y0 + 34, Math.min(textW(nt), xx + tw - ex), 13, "Click to select " + it.scope.pair + ", " + BAND_SHORT[it.scope.band] + ".");
+        }
+    } else {
+        rgba(pal.label);
+        text(clip("over target in " + it.seen + " of " + it.judged + " judged bars" + (it.notJudged ? " \u00b7 " + it.notJudged + " not judged" : "") +
+            (it.status !== "open" && quiet ? " \u00b7 " + qt + " (" + it.okRun + (it.okRun === 1 ? " bar)" : " bars)") : (it.status === "improving" ? " \u00b7 within target " + it.okRun + " in a row" : "")) +
+            (it.nowSt === "ok" && it.status !== "fixed" ? (it.nowWhy ? (quiet && it.status !== "open" ? " \u00b7 this bar too" : " \u00b7 this bar: " + (it.kind === "mono" ? "no sub left" : quietText(it.scope.lead))) : " \u00b7 this bar: within target so far") : (it.nowSt === "over" && it.status === "fixed" ? " \u00b7 this bar: over again" : "")), xx + tw - ex), ex, y0 + 44);
+    }
+    // row 4: the chain, folded to one line (click: open / close)
+    var F = foldedChain(it), open = !!t.cl;
+    font(true, 9.5); rgba(pal.text); text(F.head, xx, y0 + 59);
+    var bx = xx + textW(F.head);
+    font(false, 9.5); var more = open ? "  \u25be close" : F.more, mw = textW(more);
+    rgba(pal.text, 0.85); text(clip(F.body, xx + tw - bx - mw), bx, y0 + 59);
+    rgba(pal.accent); text(more, xx + tw - mw, y0 + 59);
+    hit(xx, y0 + 49, tw, 14, function () { issueOpen(it.id); });
+    tip(xx, y0 + 49, tw, 14, open ? "Fold the device chain" : "Show the whole device chain for this issue (one open at a time)");
+    if (picW) guard(drawIssuePic, it, { x: x + w - picW - 10, y: y0 + 20, w: picW, h: TILE - 24 });
+    if (open) drawChain(it, t.cl, { x: xx, y: y0 + TILE, w: w - 20 });
+}
+function drawChain(it, cl, r) {
+    var y = r.y + 10;
+    rgba(pal.grid); hline(r.x, r.x + r.w, r.y + 1.5);
+    font(true, 8.5); rgba(pal.label); text("HOW TO FIX \u00b7 on each track, left to right \u00b7 Spektra stays last \u00b7 a suggestion: nothing is inserted", r.x, y);
+    y += 4;
+    cl.C.steps.forEach(function (s, n) {
+        var x = r.x;
+        font(false, 9); rgba(pal.label); var pre = s.alt ? "or" : "";
+        text(pre, x, y + 13); x += 16;
+        font(true, 9.5); rgba(trackColor(s.track)); var tn = clip(s.track, 110); text(tn, x, y + 13); x += textW(tn) + 8;
+        var boxes = s.devs.concat([["Spektra", ""]]);
+        boxes.forEach(function (d, k) {
+            var last = k === boxes.length - 1;
+            font(true, 9); var nw = d[0] ? textW(d[0]) : 0;
+            font(false, 9); var sw = d[1] ? textW(d[1]) : 0, room = r.x + r.w - x - (last ? 0 : 70) - nw - 16;
+            var set = d[1] ? clip(d[1], Math.max(20, Math.min(sw, room))) : "", bw = nw + (set ? textW(set) + (d[0] ? 6 : 0) : 0) + 14;
+            rgba(last ? pal.accent : pal.text, last ? 0.14 : 0.08); mgraphics.rectangle_rounded(x, y + 2, bw, 16, 4, 4); mgraphics.fill();
+            font(true, 9); rgba(last ? pal.accent : pal.text); if (d[0]) text(d[0], x + 7, y + 13.5);
+            font(false, 9); rgba(pal.text, 0.8); if (set) text(set, x + 7 + nw + (d[0] ? 6 : 0), y + 13.5);
+            if (d[1] && set !== d[1]) tip(x, y + 2, bw, 16, d[0] + ": " + d[1]);
+            x += bw;
+            if (!last) { rgba(pal.label); font(false, 9); text("\u2192", x + 4, y + 13.5); x += 16; }
+        });
+        y += STEP_H;
+    });
+    y += 4;
+    font(false, 9);
+    cl.warnL.forEach(function (ls) {
+        var bad = /^\u2717/.test(ls[0]);
+        rgba(bad ? pal.v.bad : pal.v.warn);
+        ls.forEach(function (l) { y += LN; text(l, r.x, y); });
+    });
+    if (cl.noteL.length) {
+        rgba(pal.label); var y1 = y;
+        cl.noteL.forEach(function (l) { y += LN; text(l, r.x, y); });
+        if (cl.noteCut) tip(r.x, y1, r.w, y - y1 + 3, cl.C.note);
+    }
+    y += LN + 2;
+    font(false, 8.5); rgba(pal.label);
+    text(clip("Change one thing, then wait 2 bars and read this issue again.", r.w), r.x, y);
+}
+// the worst bar's picture, small
+function drawIssuePic(it, r) {
+    var p = it.worst && it.worst.pic, i, n;
+    rgba(pal.bgBot, 0.6); mgraphics.rectangle_rounded(r.x, r.y, r.w, r.h, 4, 4); mgraphics.fill();
+    font(false, 8); rgba(pal.label); text("worst" + (it.worst && it.worst.song ? " \u00b7 bar " + it.worst.song : ""), r.x + 4, r.y + 9);
+    if (!p) { rgba(pal.v.na); text("no picture", r.x + 4, r.y + r.h - 5); return; }
+    var ix = r.x + 4, iw = r.w - 8, iy = r.y + 11, ih = r.h - 13;
+    var line = function (arr, yOf, col, lw) {
+        n = arr.length; mgraphics.new_path();
+        for (i = 0; i < n; i++) { var xx = ix + iw * i / (n - 1), yy = yOf(arr[i]); if (i) mgraphics.line_to(xx, yy); else mgraphics.move_to(xx, yy); }
+        rgba(col, 0.9); mgraphics.set_line_width(lw); mgraphics.stroke(); mgraphics.set_line_width(1);
+    };
+    if (p.t === "env") {
+        var mx = Math.max(p.ma, p.mb), yE = function (d) { return iy + ih * clamp((mx - d) / 36, 0, 1); };
+        line(p.a, yE, trackColor(p.ca), 1.2); line(p.b, yE, trackColor(p.cb), 1.2);
+    } else if (p.t === "wave") {
+        var m = 1e-9; for (i = 0; i < p.a.length; i++) m = Math.max(m, Math.abs(p.a[i]), Math.abs(p.b[i]));
+        var yW = function (v) { return iy + ih / 2 - v / m * ih / 2 * 0.9; };
+        rgba(pal.grid); hline(ix, ix + iw, iy + ih / 2);
+        line(p.a, yW, trackColor(p.ca), 1.2); line(p.b, yW, trackColor(p.cb), 1.2);
+    } else if (p.t === "spec") {
+        var hi = -200; for (i = 0; i < p.a.length; i++) hi = Math.max(hi, p.a[i], p.b[i]);
+        var yS = function (d) { return iy + ih * clamp((hi - d) / 48, 0, 1); };
+        line(p.a, yS, trackColor(p.ca), 1.2); line(p.b, yS, trackColor(p.cb), 1.2);
+        if (p.notch) { var nx = ix + iw * Math.log(p.notch / p.f0) / Math.log(p.f1 / p.f0); rgba(pal.v.bad, 0.6); vline(nx, iy, iy + ih); }
+    } else if (p.t === "cents" || p.t === "sm") {
+        var lo = p.t === "cents" ? -60 : -40, top = p.t === "cents" ? 60 : 10, v = p.t === "cents" ? p.c : p.v;
+        var xOf = function (q) { return ix + iw * clamp((q - lo) / (top - lo), 0, 1); }, yc = iy + ih / 2;
+        rgba(pal.v.ok, 0.18);
+        if (p.t === "cents") mgraphics.rectangle(xOf(-15), yc - 6, xOf(15) - xOf(-15), 12); else mgraphics.rectangle(xOf(lo), yc - 6, xOf(-20) - xOf(lo), 12);
+        mgraphics.fill();
+        rgba(pal.grid); hline(ix, ix + iw, yc);
+        rgba(pal.v.bad); mgraphics.rectangle(xOf(v) - 1.5, yc - 8, 3, 16); mgraphics.fill();
+        font(false, 8); rgba(pal.label); var lab = p.t === "cents" ? "target \u00b115 c" : "target \u2264 \u221220 dB";
+        text(lab, r.x + r.w - 4 - textW(lab), r.y + 9);
+    }
+}
+function issueInspect() { return issueLast; }

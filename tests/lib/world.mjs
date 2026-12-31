@@ -24,7 +24,7 @@ const bundles = DIST ? {
   pump: () => read('spektra-pump.js'),
 } : {
   spektra: () => ['group-core.js', 'group-store.js', 'render-gate.js', 'spektra.js'].map(read).join('\n'),
-  groups: () => ['group-core.js', 'group-store.js', 'render-gate.js', 'group-glue.js', 'group-ui.js'].map(read).join('\n'),
+  groups: () => ['group-core.js', 'group-store.js', 'render-gate.js', 'group-glue.js', 'group-ui.js', 'issue-board.js', 'issue-view.js'].map(read).join('\n'),
   pump: () => ['group-core.js', 'group-store.js', 'render-gate.js', 'group-glue.js', 'pump-ui.js'].map(read).join('\n'),
 };
 export const SR = 48000, BPM = 145, SPB = SR * 60 / BPM, RING = 65536, STEP = 1600, TICK = 33;
@@ -110,7 +110,8 @@ export function makeWorld() {
           const pos = (t + i) / SPB; ph = pos - Math.floor(pos);
           x = d.fn(ph * SPB / SR, ph, pos);
         }
-        d.ring.ch[0][d.idx] = x; d.ring.ch[1][d.idx] = x; d.ring.ch[2][d.idx] = ph; d.meta.ch[0][0] = d.idx; d.idx = (d.idx + 1) % RING;
+        const xl = Array.isArray(x) ? x[0] : x, xr = Array.isArray(x) ? x[1] : x;     // fn may return [L, R]
+        d.ring.ch[0][d.idx] = xl; d.ring.ch[1][d.idx] = xr; d.ring.ch[2][d.idx] = ph; d.meta.ch[0][0] = d.idx; d.idx = (d.idx + 1) % RING;
       }
       if (d.run && clock.t >= d.startAt) d.c.publishStep(clock.t);
     }
