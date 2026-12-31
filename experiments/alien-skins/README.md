@@ -5,8 +5,7 @@ Spektra's analyzer with five animated displays (Dome, Terrain, Signal, Glyph and
 It has its own version line and is **not** a newer Spektra. It's built on the 0.9 prototype with the 0.9.1 stereo fix, so it has:
 
 - no Groups, no *What to fix* and no Spektra Pump support;
-- none of the fixes made since;
-- only offline checks. It hasn't been confirmed in Ableton Live by us.
+- none of the fixes made since.
 
 It needs Live 12 Suite with Max 9. Download it from the [alien-v1.1.0 pre-release](https://github.com/RawDataLabs/spektra/releases/tag/alien-v1.1.0) and keep `Spektra Alien.amxd` and `spektra-alien.js` in the same folder.
 

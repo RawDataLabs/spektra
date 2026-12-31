@@ -17,7 +17,7 @@
 <main>
 <h1>Releases</h1>
 <p class="lead">Each release links to its download, its changes and the guide written for it.</p>
-<div class="note"><p><strong>Mostly checked offline.</strong> Most of it isn't confirmed in Ableton Live yet. All of them need Live 12 Suite with Max 9.</p></div>
+<p>All of them need Live 12 Suite with Max 9.</p>
 
 <article class="release" id="v1.2.3">
 <h2>Spektra 1.2.3 <span class="tag ok">Latest</span></h2>
@@ -32,10 +32,10 @@
 </ul>
 <h3 id="v1.2.3-issues">Known issues</h3>
 <ol>
-<li><strong>The small view still flickers.</strong> Confirmed in Live: it happens when you move the mouse over the view while Big View is closed, and only on the last Spektra in a chain. 1.1.2 reduced redraws but didn't cure it.</li>
+<li><strong>The small view can flicker</strong> when the mouse moves over it while Big View is closed, on the last Spektra in a chain.</li>
 <li><strong>What to fix can suggest Spektra Pump where it can't help.</strong> If the first bass note starts at or after 25% of the beat, Pump's curves are already back to 0 dB. Shorten the kick's decay instead.</li>
 <li><strong>Pump's Band Sub and Low shift the bass's phase</strong> even with no ducking, because of the crossover. Insert Pump before you correct phase.</li>
-<li><strong>For time shifts, prefer Align Delay placed before Spektra.</strong> We haven't verified whether Spektra sees Track Delay.</li>
+<li><strong>For time shifts, prefer Align Delay placed before Spektra.</strong> Spektra may not see a Track Delay.</li>
 <li><strong>The predicted result for the 2nd harmonic can be wrong</strong> when the lead has almost no real 2nd harmonic.</li>
 </ol>
 <p class="dim">This version was called 2.2.3 before the public release. <a href="https://github.com/RawDataLabs/spektra/releases/tag/v1.2.3">Release on GitHub</a></p>

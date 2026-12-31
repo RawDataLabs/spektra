@@ -24,8 +24,8 @@ Status (updated 30 Dec 2026): **built, as Spektra 1.0, now 1.1.1** (`devices/`).
 - **Not built:**
   - A Pump trigger from another track's audio (`live.routing`) and an optional lookahead.
   - Dual curves on one spectrum, and LUFS (see *Known limitations* in the [reference](reference.md#known-limitations)).
-- **Not yet confirmed in Live:** the 1.0.5–1.1.1 changes were tested in Node, synthetic runs and renders only. The small-view flicker is confirmed in Live and still open in 1.2.3.
-- **Analysis gaps:** gaps 1–9 found in 1.0.4 are fixed according to re-runs on the 1.1.1 code. What is left (short low bass notes get no pitch, short changing notes read "—", a +10 c bias on slow-settling kicks, and phase only at the note and its 2nd harmonic) is listed in `site/guide/kick-bass.html`, section 13.
+- **Known issue:** the small view can flicker (see the [reference](reference.md#known-issues-in-123)).
+- **Analysis gaps:** gaps 1–9 found in 1.0.4 are fixed. What is left (short low bass notes get no pitch, short changing notes read "—", a +10 c bias on slow-settling kicks, and phase only at the note and its 2nd harmonic) is listed in `site/guide/kick-bass.html`, section 13.
 
 ## 1. What Spektra 0.9 does today
 

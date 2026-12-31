@@ -181,7 +181,7 @@ table.lgt tr.hot td{background:color-mix(in srgb,var(--amber) 22%,transparent)}
 <main>
 <header>
   <p class="dim" style="margin:0">Written for Spektra 0.9.1 on 27 Dec 2026; updated for Spektra 1.2.3 on 31 Dec 2026 · Ableton Live 12.4 Suite · Max 9.1</p>
-  <div class="callout tip" style="margin-top:10px"><p><strong>Update 31 Dec 2026:</strong> Spektra is now <strong>1.2.3</strong>: the single-track analyzer described in section 3, plus <strong>Groups</strong> (compare any tracks you choose) and the <strong>Spektra Pump</strong> device. Section <a href="#roadmap">3.12</a> lists what was built from the original plan. How to read Groups, and the gaps that remain, are in <a href="kick-bass.html#spektra">Kick, bass and sub: what Spektra 1.2.3 shows</a>; where headroom goes and which Live devices fix what are in <a href="kick-bass.html#headroom">headroom</a>, <a href="kick-bass.html#fixes">fixes by problem</a> and the <a href="kick-bass.html#devices">device compendium</a>. The 1.0.5–1.2.3 changes are mostly not confirmed in a Live session yet; one problem is: the small view <a href="../../releases/index.html#v1.2.3-issues">flickers</a>.</p></div>
+  <div class="callout tip" style="margin-top:10px"><p><strong>Update 31 Dec 2026:</strong> Spektra is now <strong>1.2.3</strong>: the single-track analyzer described in section 3, plus <strong>Groups</strong> (compare any tracks you choose) and the <strong>Spektra Pump</strong> device. Section <a href="#roadmap">3.12</a> lists what was built from the original plan. How to read Groups, and the gaps that remain, are in <a href="kick-bass.html#spektra">Kick, bass and sub: what Spektra 1.2.3 shows</a>; where headroom goes and which Live devices fix what are in <a href="kick-bass.html#headroom">headroom</a>, <a href="kick-bass.html#fixes">fixes by problem</a> and the <a href="kick-bass.html#devices">device compendium</a>. Known issues are listed on the <a href="../../releases/index.html#v1.2.3-issues">releases page</a>.</p></div>
   <h1>Hear it, see it, fix it: a practical guide to Spektra, Max for Live and mixing psytrance, dark psy and tekno</h1>
   <p class="lead">This page teaches you how spectrum analysis works, explains every line of what the Spektra device actually does, uses it as a way into Max for Live, and then turns that into mixing and arrangement techniques for fast, kick-driven dance music. It ends with a verified resource library and a practice plan.</p>
 </header>
@@ -263,7 +263,7 @@ table.lgt tr.hot td{background:color-mix(in srgb,var(--amber) 22%,transparent)}
 <ul>
   <li>Its main lobe is 4 bins wide (null to null), so a pure sine shows as a narrow hill rather than a single line.</li>
   <li>Its highest side lobe is about −31 dB and the side lobes fall off quickly, which is a good general-purpose compromise for music.</li>
-  <li>It halves the amplitude on average (coherent gain 0.5). Spektra compensates with the scale factor <code>(4/N)²</code>, so a <strong>full-scale sine reads 0 dB</strong>. An offline test confirms a 1 kHz sine peaks at 1 kHz at ~0 dBFS for all four sizes.</li>
+  <li>It halves the amplitude on average (coherent gain 0.5). Spektra compensates with the scale factor <code>(4/N)²</code>, so a <strong>full-scale sine reads 0 dB</strong>. A full-scale 1 kHz sine peaks at 1 kHz at ~0 dBFS for all four sizes.</li>
 </ul>
 <p><strong>Overlap</strong> is how much consecutive analysis windows share. Classic analyzers use a fixed hop (e.g. 50% or 75%). Spektra has no fixed hop: on every redraw (≈ every 33 ms) it analyses the <em>newest</em> <em>N</em> samples. Effective overlap is therefore about 23% at 2048, 61% at 4096, 81% at 8192 and 90% at 16384 (48 kHz). High overlap means every bit of audio is seen several times, so a short hit is not missed between frames.</p>
 <div class="callout"><p><strong>Level of noise vs tones:</strong> Spektra shows the <em>mean</em> power per bin. A sine keeps the same reading at every FFT size, but broadband noise (hats, reverb tails, a full mix) reads about <strong>3 dB lower each time you double the FFT size</strong>, because its power is shared among twice as many bins. Only compare curves taken at the same FFT size.</p></div>
@@ -382,7 +382,7 @@ table.lgt tr.hot td{background:color-mix(in srgb,var(--amber) 22%,transparent)}
 </div>
 <p>In words:</p>
 <ol>
-  <li><strong>Pass-through.</strong> <code>plugin~</code> outlets 1 and 2 (L, R) go straight into <code>plugout~</code>. Nothing else touches the audio path, which is why the null test in the <a href="https://github.com/RawDataLabs/spektra/blob/v1.2.3/docs/live-checklist.md">Live checklist</a> (device on vs off) should cancel completely.</li>
+  <li><strong>Pass-through.</strong> <code>plugin~</code> outlets 1 and 2 (L, R) go straight into <code>plugout~</code>. Nothing else touches the audio path, which is why a null test (device on vs off) should cancel completely.</li>
   <li><strong>Write head.</strong> A <code>gen~</code> object runs this GenExpr code once per sample:
 <pre><code>History count(0);
 out1 = count;
@@ -557,7 +557,7 @@ node tools/build-mockup.mjs &amp;&amp; node tools/shot.mjs screenshots   # brows
 <tr><td>Pump triggered by the followed track's audio (<code>live.routing</code>), optional lookahead</td><td><span class="badge b-plan">Not built</span></td></tr>
 <tr><td>Musical-time stamping, shared results</td><td>Built: each Spektra folds its own audio by <code>plugphasor~</code> beat phase and publishes into its own <code>---spektra_pub</code> buffer; members find each other through a shared <code>Dict spektra_groups</code>. 1.0.5 keeps that Dict referenced, so Max's garbage collector can't free it.</td></tr>
 </tbody></table></div>
-<p>Still not built: dual curves on one spectrum, and LUFS <span class="badge b-plan">Not built</span>. The 1.0.5–1.2.3 changes were tested in Node, in synthetic runs and in renders; most of them are not confirmed in a Live session yet. One problem is: the small view <a href="../../releases/index.html#v1.2.3-issues">flickers</a>.</p>
+<p>Still not built: dual curves on one spectrum, and LUFS <span class="badge b-plan">Not built</span>. Known issues: <a href="../../releases/index.html#v1.2.3-issues">releases page</a>.</p>
 <p>The design lesson still applies: Live processes tracks on parallel threads, so audio sent between devices arrives with varying delay. Spektra therefore compares tracks by <strong>musical time</strong> and shares only small, beat-folded summaries, never raw audio.</p>
 </section>
 

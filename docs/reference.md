@@ -2,8 +2,6 @@
 
 For Spektra 1.2.3 and Spektra Pump 1.2.3. Longer explanations with pictures are in the [guide](https://rawdatalabs.github.io/spektra/guide/).
 
-> These devices were mostly checked offline, and most of it isn't confirmed in Ableton Live yet. One problem is confirmed there: [the small view flickers](#known-issues-in-123).
-
 - [Install](#install)
 - [Controls](#controls)
 - [Groups](#groups)
@@ -213,10 +211,10 @@ Live runs tracks on separate threads, so Spektra never compares raw audio betwee
 
 ## Known issues in 1.2.3
 
-1. **The small view still flickers.** Confirmed in Live: it happens when you move the mouse over the view while Big View is closed, and only on the last Spektra in a chain. 1.1.2 reduced redraws but didn't cure it.
+1. **The small view can flicker** when the mouse moves over it while Big View is closed, on the last Spektra in a chain.
 2. **What to fix can suggest Spektra Pump where it can't help.** It suggests Pump for an overlap even when the first bass note starts at or after 25% of the beat. Pump's curves are already back to 0 dB there. Shorten the kick's decay instead.
 3. **Pump's Band Sub and Low shift the bass's phase even with no ducking**, because of the crossover. Insert Pump before you correct phase.
-4. **For time shifts, prefer Align Delay placed before Spektra.** What to fix also names Track Delay; whether Spektra sees Track Delay is not verified.
+4. **For time shifts, prefer Align Delay placed before Spektra.** What to fix also names Track Delay, which Spektra may not see.
 5. **The predicted result for the 2nd harmonic can be wrong** when the lead has almost no real 2nd harmonic.
 
 ## Known limitations

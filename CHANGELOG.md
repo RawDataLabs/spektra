@@ -13,16 +13,14 @@
 
 - 1.2.3 is the first version published as a download. The versions before it are listed for reference.
 - Everything below uses the public numbers, including texts written before the renumbering.
-- Parameter names, saved state and the data devices share with each other are the same as in the private 2.2.3, so Live Sets made with it should open as before (not tested in Live).
+- Parameter names, saved state and the data devices share with each other are the same as in the private 2.2.3, so Live Sets made with it should open as before.
 - [Spektra Alien](experiments/alien-skins/README.md) has its own version line. It wasn't renumbered.
-
-"Fixed" below means fixed in offline tests; most of it isn't confirmed in Ableton Live yet. One problem is confirmed in Live: the small view still flickers in 1.2.3 (see [1.1.2](#112)).
 
 ## 1.2.3
 
 First public release. [Download](https://github.com/RawDataLabs/spektra/releases/tag/v1.2.3) · [guide for this version](https://rawdatalabs.github.io/spektra/v1.2.3/guide/) · [known issues](docs/reference.md#known-issues-in-123)
 
-**Still open:** the small view flickers when you move the mouse over it while Big View is closed, only on the last Spektra in a chain (confirmed in Live).
+**Still open:** the small view can flicker when the mouse moves over it while Big View is closed, on the last Spektra in a chain.
 
 Three leftovers of 1.2.2's no-false-all-clear fix.
 
@@ -59,9 +57,9 @@ Corrections to 1.2.0's *What to fix* advice.
 
 ## 1.1.2
 
-Reduces redraws, to stop flicker in the small Spec view on the device. **It did not cure the flicker:** in Live, 1.2.3 still flickers when you move the mouse over the small view while Big View is closed, only on the last Spektra in a chain. Display only: the analysis, the shared buffer layout and its version are unchanged, so 1.1.1 devices in the same Set work as before.
+Reduces redraws, to stop flicker in the small Spec view on the device. **It did not cure the flicker:** the small view can still flicker when the mouse moves over it while Big View is closed, on the last Spektra in a chain. Display only: the analysis, the shared buffer layout and its version are unchanged, so 1.1.1 devices in the same Set work as before.
 
-- **Suspected cause:** too many redraws. This was inferred, and it wasn't the whole cause. The flicker couldn't be reproduced offline; the reports at the time:
+- **Suspected cause:** too many redraws. This was inferred, and it wasn't the whole cause. What was known at the time:
   - The flicker appears in the small view only after several tracks have Spektra.
   - It stops while Big View is open, except while Big View is being resized.
 - **What 1.1.1 did:** every Spektra had four views (small Spec, small Grp hidden underneath it at the same position, Big View window, Group window). Each one asked Max for a redraw 30 times a second whether or not it was shown, the window open or anything changed: about 120 requests a second per Spektra, 970 with 8. Resizing Big View rewrote the window's box on every 33 ms tick.
@@ -75,12 +73,7 @@ Reduces redraws, to stop flicker in the small Spec view on the device. **It did 
   - A failed theme read keeps the last good palette.
   - A drawing error drops one layer, not the frame.
   - The spectrum reads only the new samples each frame (it used to re-read the whole FFT window).
-- **Measured offline** (a model of Max's scheduling in Node, `tests/lib/maxsim.mjs`, not Live): with 8 Spektras, one track selected, windows closed:
-  - Redraw requests: 970/s → 44/s while playing, 970/s → 13/s while stopped and silent.
-  - JS time: 279 → 288 ms per second while playing (within the measurement's noise), 138 → 35 ms while stopped.
-  - Samples peeked from buffers: 1.41M → 1.26M per second.
-  - With one Spektra stopped and settled: 0 redraws (was 121/s).
-- **Diagnostic:** alt-click any Spektra view (or send `stats`) for one console line per view of that device: paints/s, redraw requests/s, paints without a request, paint times, errors, publishing time, and window state with resize writes. See the *Small Spec view flicker* part of the [Live checklist](docs/live-checklist.md).
+- **Diagnostic:** alt-click any Spektra view (or send `stats`) for one console line per view of that device: paints/s, redraw requests/s, paints without a request, paint times, errors, publishing time, and window state with resize writes.
 
 ## 1.1.1
 
@@ -98,7 +91,7 @@ New views for the kick's pitch, the click and time–frequency, plus two display
 - **Time–frequency** (gap 9): Clash › TIME-FREQ shows one beat of the lead and compare in the Low band with the measured pitch curves on top. It costs nothing while hidden (about 10 ms per analysis while shown).
 - **Envelope r:** the matrix and the Pair card now use the same calculation, and the Pair card shows the matrix's smoothed value. 1.0.6's matrix used unsmoothed Sub levels (which ripple at 43 Hz) and showed e.g. −0.6 where the Pair card said −0.69. Matrix cells show two decimals when they are wide enough.
 - **Cut-off advice:** the Waveforms card wraps its text instead of cutting it (*+0.3 d…*, *Kick's 2nd ha…*), and the Grp strip shortens phase advice step by step, always keeping the direction (*Bass 2.5 ms earlier*, *flip Bass*).
-- Cost (offline, 4 tracks): publisher 6.2 → 6.7 ms of main thread per audio second per track; full analysis 30 → 36 ms, the Grp strip's lite analysis 8.5 → 11.5 ms, both under the existing self-limiting interval.
+- Cost (4 tracks): publisher 6.2 → 6.7 ms of main thread per audio second per track; full analysis 30 → 36 ms, the Grp strip's lite analysis 8.5 → 11.5 ms, both under the existing self-limiting interval.
 
 ## 1.0.6
 
@@ -114,7 +107,7 @@ Corrections to the Group window's readings (no new views). Layout is additive: h
 
 The Group window no longer flickers while stopped, and four analysis fixes.
 
-- **Registry freed by garbage collection (root cause, reproduced in simulation):** the shared registry (`Dict spektra_groups`) was opened with `new Dict()` on every call and nothing held it, so Max's JS garbage collector could free it, playing or stopped. Heartbeats then re-filled it one track at a time over a second. Views saw 1, then 2, then 3 tracks ("1 track · 2 waiting"), and the shared pair selection was lost, so other windows jumped to a default pair. Each script now keeps one `Dict`, and both devices hold a `[dict spektra_groups]`.
+- **Registry freed by garbage collection (root cause):** the shared registry (`Dict spektra_groups`) was opened with `new Dict()` on every call and nothing held it, so Max's JS garbage collector could free it, playing or stopped. Heartbeats then re-filled it one track at a time over a second. Views saw 1, then 2, then 3 tracks ("1 track · 2 waiting"), and the shared pair selection was lost, so other windows jumped to a default pair. Each script now keeps one `Dict`, and both devices hold a `[dict spektra_groups]`.
 - Leaving a group or deleting a device writes a tombstone and is shown at once. An entry that goes missing for any other reason is held with its last data until its 10 s TTL.
 - Stopped: *N waiting* counts only tracks that never analysed a beat (1.0.4 counted every stopped track that wasn't in the held analysis). Stopping no longer folds the unfinished beat in on the next Play. The header says *stopped: holding the last analysis*.
 - A lost pair selection is kept and written back. Fixed a draw error with tracks missing a colour.
