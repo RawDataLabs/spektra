@@ -134,13 +134,12 @@ table.lgt tr.hot td{background:color-mix(in srgb,var(--amber) 22%,transparent)}
         <li><a href="#performance">CPU design</a></li>
         <li><a href="#build">How it is built</a></li>
         <li><a href="#troubleshooting">Troubleshooting</a></li>
-        <li><a href="#roadmap">Groups and Pump (1.0)</a></li>
+        <li><a href="#roadmap">Groups and Pump</a></li>
       </ol>
     </li>
     <li><a href="#m4l">4. Learning Max for Live with Spektra</a>
       <ol>
         <li><a href="#m4l-objects">The objects, one by one</a></li>
-        <li><a href="#m4l-bug">Case study: the stereo bug</a></li>
         <li><a href="#m4l-exercises">Exercises</a></li>
       </ol>
     </li>
@@ -179,10 +178,10 @@ table.lgt tr.hot td{background:color-mix(in srgb,var(--amber) 22%,transparent)}
 
 <main>
 <header>
-  <p class="dim" style="margin:0">Written for Spektra 0.9.1 on 27 Dec 2026; updated for Spektra 1.4.1 on 31 Dec 2026 · Ableton Live 12.4 Suite · Max 9.1</p>
-  <div class="callout tip" style="margin-top:10px"><p><strong>Update 31 Dec 2026:</strong> Spektra is now <strong>1.4.1</strong>: the single-track analyzer described in section 3, plus <strong>Groups</strong> (compare any tracks you choose) and the <strong>Spektra Pump</strong> device. Section <a href="#roadmap">3.12</a> lists what was built from the original plan. How to read Groups, and the gaps that remain, are in <a href="kick-bass.html#spektra">Kick, bass and sub: what Spektra 1.4.1 shows</a>; where headroom goes and which Live devices fix what are in <a href="kick-bass.html#headroom">headroom</a>, <a href="kick-bass.html#fixes">fixes by problem</a> and the <a href="kick-bass.html#devices">device compendium</a>. Known issues are listed on the <a href="../releases/index.html#v1.4.1-issues">releases page</a>.</p></div>
+  <p class="dim" style="margin:0">Ableton Live 12 Suite · Max 9</p>
+  <div class="callout tip" style="margin-top:10px"><p>Spektra is the single-track analyzer described in section 3, plus <strong>Groups</strong> (compare any tracks you choose) and the <strong>Spektra Pump</strong> device (section <a href="#roadmap">3.12</a>). Kick and bass techniques, and which Live devices fix what, are in <a href="kick-bass.html#headroom">Kick, bass and sub</a>: <a href="kick-bass.html#fixes">fixes by problem</a>, the <a href="kick-bass.html#devices">device compendium</a> and <a href="kick-bass.html#spektra">checking with Spektra</a>. Known issues are listed on the <a href="../releases/index.html#v1.4.1-issues">releases page</a>.</p></div>
   <h1>Hear it, see it, fix it: a practical guide to Spektra, Max for Live and mixing psytrance, dark psy and tekno</h1>
-  <p class="lead">This page teaches you how spectrum analysis works, explains every line of what the Spektra device actually does, uses it as a way into Max for Live, and then turns that into mixing and arrangement techniques for fast, kick-driven dance music. It ends with a verified resource library and a practice plan.</p>
+  <p class="lead">This page teaches you how spectrum analysis works, explains every line of what the Spektra device actually does, uses it as a way into Max for Live, and then turns that into mixing and arrangement techniques for fast, kick-driven dance music. It ends with a resource library and a practice plan.</p>
 </header>
 
 <details class="mobile-toc"><summary>Contents</summary>
@@ -197,15 +196,14 @@ table.lgt tr.hot td{background:color-mix(in srgb,var(--amber) 22%,transparent)}
 <p>Read it in order the first time; afterwards use the contents bar as a reference. Each part builds on the previous one:</p>
 <ol>
   <li><strong>Fundamentals</strong> (section 2) explain what any analyzer can and cannot show. Without them, the numbers in Spektra are easy to misread.</li>
-  <li><strong>Spektra explained</strong> (section 3) is taken directly from the source code in the repository (<code>src/spektra/spektra.js</code>, <code>counter.genexpr</code>, <code>tools/build-device.mjs</code>, <code>docs/reference.md</code>). If a feature is not in the code, it is not described as available.</li>
   <li><strong>Learning Max for Live</strong> (section 4) uses Spektra as a worked example, with exercises you do on a <em>copy</em> of the device.</li>
   <li><strong>Techniques</strong> and <strong>genre playbooks</strong> (sections 5–6) are about the music. Each technique ends with a "check it with Spektra" step.</li>
   <li><strong>Resources</strong> and the <strong>practice plan</strong> (sections 8–9) tell you what to study next and in what order.</li>
 </ol>
 <p>Labels used throughout:</p>
 <ul>
-  <li><span class="badge b-v1">Spektra 0.9</span> is the single-track analyzer. It was written for 0.9.1 and the spectrum part still works the same in 1.3.0.</li>
-  <li><span class="badge b-plan">Not built</span> is something that doesn't exist in Spektra 1.4.1.</li>
+  <li><span class="badge b-v1">Single track</span> marks the single-track analyzer: spectrum, controls and meters.</li>
+  <li><span class="badge b-plan">Not built</span> is something that isn't built.</li>
   <li><span class="badge b-conv">Convention</span> is common practice in the genre, not a rule. Break it when your ears say so.</li>
   <li><span class="badge b-op">Opinion</span> is a judgement call by the author or a cited producer.</li>
 </ul>
@@ -233,7 +231,7 @@ table.lgt tr.hot td{background:color-mix(in srgb,var(--amber) 22%,transparent)}
     <p><strong>Bad for:</strong> timing. A spectrum is computed over a window of time (tens to hundreds of ms), so fast events are smeared together.</p>
   </div>
 </div>
-<p>Rule of thumb: <strong>timing and groove problems are waveform problems, balance and clash problems are spectrum problems</strong>. In fast psy, both meet: a kick tail that overlaps the bass is a timing problem (waveform) that shows up as a low-end build-up (spectrum). Spektra's single-track view is a spectrum tool; for timing, zoom into Live's waveform or resample the group to audio. Since 1.0, Groups add the <strong>Groove Lens</strong>, a time view folded onto one beat; since 1.1.0 also the kick's pitch over time (<strong>PITCH</strong>) and a time–frequency view (<strong>TIME-FREQ</strong>) (<a href="kick-bass.html#spektra">how to read them</a>).</p>
+<p>Rule of thumb: <strong>timing and groove problems are waveform problems, balance and clash problems are spectrum problems</strong>. In fast psy, both meet: a kick tail that overlaps the bass is a timing problem (waveform) that shows up as a low-end build-up (spectrum). Spektra's single-track view is a spectrum tool; for timing, zoom into Live's waveform or resample the group to audio. Groups add the <strong>Groove Lens</strong>, a time view folded onto one beat, plus the kick's pitch over time (<strong>PITCH</strong>) and a time–frequency view (<strong>TIME-FREQ</strong>) (<a href="kick-bass.html#spektra">how to read them</a>).</p>
 
 <h3 id="fft">2.2 FFT, bins and the time/frequency trade-off</h3>
 <p>A spectrum analyzer takes the most recent <em>N</em> samples and runs a <strong>Fast Fourier Transform</strong> (FFT). The FFT returns <em>N</em>/2 + 1 <strong>bins</strong>, evenly spaced from 0 Hz to half the sample rate (the Nyquist frequency). Two numbers fall out of <em>N</em>:</p>
@@ -299,15 +297,15 @@ table.lgt tr.hot td{background:color-mix(in srgb,var(--amber) 22%,transparent)}
 
 <!-- ============================================================ 3 -->
 <section id="spektra">
-<h2>3. Spektra explained <span class="badge b-v1">Spektra 0.9 · 0.9.1</span></h2>
-<div class="callout"><p><strong>Version note:</strong> this section documents the single-track analyzer as built in 0.9.1. In 1.4.1 the spectrum, controls 3.3–3.8 and meters work the same: the constants (FFT sizes, averaging, smoothing, peak decay, ~30 fps redraw) are unchanged in <code>spektra.js</code>. Since 1.0.6 the correlation bar is labelled <strong>stereo corr</strong> in the big window. The patch around them changed for Groups:</p>
+<h2>3. Spektra explained <span class="badge b-v1">Single track</span></h2>
+<div class="callout"><p><strong>Note:</strong> this section documents the single-track analyzer: the spectrum, controls 3.3–3.8 and meters. In the big window the correlation bar is labelled <strong>stereo corr</strong>. Groups add a few parts around it:</p>
 <ul>
 <li>The ring buffer has a third channel with Live's beat phase from <code>plugphasor~</code>.</li>
 <li>The init trigger has seven outlets (it also sizes and names the Group publisher buffer).</li>
 <li><code>plugsync~</code> supplies the song bar.</li>
 <li>The device face adds <strong>View</strong> (Spec/Grp), <strong>Group</strong>, <strong>Key</strong> and <strong>⤢ Group</strong>.</li>
 </ul>
-<p>The signal-flow diagram and init list in 3.1 show the 0.9.1 patch. Groups and Pump: section <a href="#roadmap">3.12</a>.</p></div>
+<p>The signal-flow diagram and init list in 3.1 show the single-track patch. Groups and Pump: section <a href="#roadmap">3.12</a>.</p></div>
 <p>Spektra is a Max for Live <strong>audio effect</strong> for Live 12 Suite (Max 9). It is a measuring instrument: audio passes straight through (<code>plugin~ → plugout~</code>, zero latency, bit-identical), and analysis runs on a side branch. It is inspired by Voxengo SPAN.</p>
 <figure>
   <img src="images/spektra-mockup-dark.png" alt="Spektra inline device (left) and Big View window (right), dark theme with Ice accent, showing spectrum curve, dashed frozen curve, peak hold line, hover readout '332 Hz −57.2 dB E4 +12c' and L/R meters with correlation +0.99" width="1460" height="600">
@@ -533,28 +531,27 @@ node tools/build-mockup.mjs &amp;&amp; node tools/shot.mjs screenshots   # brows
 <tr><td>Display blank or no curve</td><td>Max didn't use the embedded script and couldn't find <code>spektra.js</code> next to the device; or JS error.</td><td>Keep <code>spektra.js</code> in the same folder as <code>Spektra.amxd</code>, or Freeze the device. Open it in Max (Edit) and check <em>Window → Max Console</em>.</td></tr>
 <tr><td>Curve frozen in place, meters fall to nothing</td><td>Live's audio engine is off / transport stopped with no input. Spektra keeps the last spectrum when no new samples arrive.</td><td>Play audio. This is by design.</td></tr>
 <tr><td>Analysis "stops" when you click another track</td><td>Analysis only runs while the view is visible.</td><td>By design (saves CPU). Use Big View to keep watching while you work elsewhere.</td></tr>
-<tr><td>Only the left channel analysed / audio mono</td><td>Pre-0.9.1 build used <code>plugin~ 2</code> (see <a href="#m4l-bug">4.2</a>).</td><td>Use 0.9.1 or later. Test: a mono source in S mode reads at the floor and correlation reads +1.00.</td></tr>
 <tr><td>Big View doesn't resize with its window</td><td>The JS window API isn't available.</td><td>Known limitation: the analyzer stays 900 × 500.</td></tr>
 <tr><td>Freeze is off after reopening the Set</td><td>Freeze is a Hidden parameter (not stored).</td><td>By design.</td></tr>
 <tr><td>Frequency readout seems off after changing Live's sample rate</td><td>The sample rate is sent at device load (init sequence).</td><td>Check the Big View header; if it shows the old rate, reload the device.</td></tr>
 <tr><td>Noise floor looks lower at bigger FFT sizes</td><td>Mean power per bin (see <a href="#window">2.3</a>).</td><td>Expected. Compare at one FFT size.</td></tr>
 </tbody></table></div>
 
-<h3 id="roadmap">3.12 Groups and Spektra Pump (Spektra 1.0, now 1.3.0)</h3>
-<p>The plan of 27 Dec (<a href="mockup/groups.html">interactive mockup</a>) has been built as Spektra 1.0 and refined through 1.4.1. In short: put a Spektra on each track you want to compare, give them the same <strong>Group</strong> (A–D), press Play and open <strong>⤢ Group</strong>. There are no fixed roles: you pick a <strong>LEAD</strong> and a <strong>COMPARE</strong> track, or click any cell of the correlation matrix. How to read every card, and the gaps that are still open, are in <a href="kick-bass.html#spektra">Kick, bass and sub: what Spektra 1.4.1 shows</a> and <a href="kick-bass.html#gaps">its gap list</a>. The table below compares the plan with the 1.3.0 source code.</p>
+<h3 id="roadmap">3.12 Groups and Spektra Pump</h3>
+<p>The Groups plan (<a href="mockup/groups.html">interactive mockup</a>) is built. In short: put a Spektra on each track you want to compare, give them the same <strong>Group</strong> (A–D), press Play and open <strong>⤢ Group</strong>. There are no fixed roles: you pick a <strong>LEAD</strong> and a <strong>COMPARE</strong> track, or click any cell of the correlation matrix. What each reading measures: <a href="kick-bass.html#spektra">checking with Spektra</a>. The table compares the plan with what was built.</p>
 <div class="tablewrap"><table>
-<thead><tr><th>Planned</th><th>In Spektra 1.4.1</th></tr></thead>
+<thead><tr><th>Planned</th><th>Built</th></tr></thead>
 <tbody>
 <tr><td>Group A–D and a role per track (Kick, Bass, …)</td><td>Groups A–D built. <strong>Changed:</strong> no roles; any pair (LEAD/COMPARE) and a correlation matrix of every pair.</td></tr>
 <tr><td>G1 Groove lens</td><td>Built: "Groove Lens" card (one beat, overlap at the handover, dip and "% back a 16th later").</td></tr>
-<tr><td>G2 Clash map with notch suggestion</td><td>Built: "Clash" card (spectra while each sounds and while both sound, with an EQ-cut suggestion). Since 1.1.0 also a TIME-FREQ view and an "Attack / click" row.</td></tr>
-<tr><td>G3 Tuning check with key</td><td>Built: Pair card "Pitch" and the <strong>Key</strong> control. Since 1.0.6 changing notes read "(changes)" or "mostly F1"; since 1.1.0 the note is the settled tail of a pitch curve (Waveforms › PITCH), or "still falling".</td></tr>
-<tr><td>G4 Handover phase from cross-correlated 50 ms snippets</td><td>Built differently: phase at the handover from the beat-averaged waveforms, plus waveform cross-correlation over the beat. Since 1.0.5: the shortest signed shift on the compare track, "Sum vs parts" measured, and advice withheld when the notes differ or a waveform varies. Since 1.0.6: every transition in the beat, octave-apart pairs checked at the shared frequency, a 2nd-harmonic row. Since 1.1.1 withheld advice shows grey "n/a". Since 1.2.0 a <strong>WHAT TO FIX</strong> tab lists the problems worst first with one stock-device fix each, and <strong>Capture before</strong> shows before → now. Since 1.3.0 the Waveforms card draws the pair, their sum and the phase at the handover, and <strong>VIEWS</strong> picks which cards you see.</td></tr>
+<tr><td>G2 Clash map with notch suggestion</td><td>Built: "Clash" card (spectra while each sounds and while both sound, with an EQ-cut suggestion). Also a TIME-FREQ view and an "Attack / click" row.</td></tr>
+<tr><td>G3 Tuning check with key</td><td>Built: Pair card "Pitch" and the <strong>Key</strong> control. Changing notes read "(changes)" or "mostly F1"; the note is the settled tail of a pitch curve (Waveforms › PITCH), or "still falling".</td></tr>
+<tr><td>G4 Handover phase from cross-correlated 50 ms snippets</td><td>Built differently: phase at the handover from the beat-averaged waveforms, plus waveform cross-correlation over the beat. It gives the shortest signed shift on the compare track, measures "Sum vs parts", and withholds advice (grey "n/a") when the notes differ or a waveform varies. It checks every transition in the beat, octave-apart pairs at the shared frequency, and the 2nd harmonic. A <strong>WHAT TO FIX</strong> tab lists the problems worst first with one stock-device fix each, and <strong>Capture before</strong> shows before → now. The Waveforms card draws the pair, their sum and the phase at the handover; <strong>VIEWS</strong> picks which cards you see.</td></tr>
 <tr><td>G5 Mono sub check per track</td><td>Built: "MONO BELOW 120 Hz".</td></tr>
 <tr><td>G6 Section pump meter</td><td>Built as "Sections": the last 32 bars per track, plus how much the compare track clears under the lead each bar.</td></tr>
 <tr><td>Spektra Pump: band-limited, tempo-synced duck with presets and a "fit" button</td><td>Built: Band Sub/Low/Full, Depth, Mix, presets (Psy roll, Psy tight, Techno pump, Rumble swell, Hat breathe, Pad duck), <strong>Fit to groove</strong>, Grid or Follow. <strong>Changed:</strong> Follow lines the curve up with the followed track's <em>average</em> hit position, as published by its Spektra; it never hears that track's audio.</td></tr>
 <tr><td>Pump triggered by the followed track's audio (<code>live.routing</code>), optional lookahead</td><td><span class="badge b-plan">Not built</span></td></tr>
-<tr><td>Musical-time stamping, shared results</td><td>Built: each Spektra folds its own audio by <code>plugphasor~</code> beat phase and publishes into its own <code>---spektra_pub</code> buffer; members find each other through a shared <code>Dict spektra_groups</code>. 1.0.5 keeps that Dict referenced, so Max's garbage collector can't free it.</td></tr>
+<tr><td>Musical-time stamping, shared results</td><td>Built: each Spektra folds its own audio by <code>plugphasor~</code> beat phase and publishes into its own <code>---spektra_pub</code> buffer; members find each other through a shared <code>Dict spektra_groups</code>. The Dict is kept referenced, so Max's garbage collector can't free it.</td></tr>
 </tbody></table></div>
 <p>Still not built: dual curves on one spectrum, and LUFS <span class="badge b-plan">Not built</span>. Known issues: <a href="../releases/index.html#v1.4.1-issues">releases page</a>.</p>
 <p>The design lesson still applies: Live processes tracks on parallel threads, so audio sent between devices arrives with varying delay. Spektra therefore compares tracks by <strong>musical time</strong> and shares only small, beat-folded summaries, never raw audio.</p>
@@ -572,7 +569,7 @@ node tools/build-mockup.mjs &amp;&amp; node tools/shot.mjs screenshots   # brows
 <tr><td><a href="https://docs.cycling74.com/reference/plugin~">plugin~</a> / <a href="https://docs.cycling74.com/reference/plugout~">plugout~</a></td><td>The audio input and output of a Max for Live audio effect: the track's signal enters and leaves the device here.</td><td>Wired straight through, no arguments (= stereo, channels 1 and 2). Outlets also feed the analysis branch.</td></tr>
 <tr><td><a href="https://docs.cycling74.com/reference/gen~">gen~</a> (<a href="https://docs.cycling74.com/userguide/gen/_gen_overview">Gen overview</a>)</td><td>A per-sample DSP compiler. You write a patch or GenExpr code; it runs one sample at a time, which allows feedback and exact sample logic that normal MSP objects can't do.</td><td>A <code>codebox</code> with a <code>History</code> counter that wraps at 65536: the ring buffer write position.</td></tr>
 <tr><td><a href="https://docs.cycling74.com/reference/buffer~">buffer~</a> and <a href="https://docs.cycling74.com/reference/poke~">poke~</a></td><td><code>buffer~</code> is named sample memory; <code>poke~</code> writes a signal into it at a signal-supplied index.</td><td>Ring buffer (65536 × 2) and a one-sample "meta" buffer holding the write index. JS reads both with <code>Buffer.peek()</code>.</td></tr>
-<tr><td><code>---</code> names</td><td>In Max for Live, a name starting with three dashes is replaced with a number unique to each device instance.</td><td><code>---spektra_ring</code>, <code>---spektra_cfg</code> etc., so 10 Spektras on 10 tracks never read each other's buffers or settings. Leave the dashes out and the name becomes global to the whole Set (Spektra 1.0's Groups use exactly that: the shared <code>Dict spektra_groups</code> has no dashes, so every Spektra in the Set sees it).</td></tr>
+<tr><td><code>---</code> names</td><td>In Max for Live, a name starting with three dashes is replaced with a number unique to each device instance.</td><td><code>---spektra_ring</code>, <code>---spektra_cfg</code> etc., so 10 Spektras on 10 tracks never read each other's buffers or settings. Leave the dashes out and the name becomes global to the whole Set (Spektra's Groups use exactly that: the shared <code>Dict spektra_groups</code> has no dashes, so every Spektra in the Set sees it).</td></tr>
 <tr><td><a href="https://docs.cycling74.com/reference/send">send / receive</a> (<code>s</code>/<code>r</code>)</td><td>Wireless message connections by name.</td><td>The settings bus between parameters, the inline view and the Big View.</td></tr>
 <tr><td><a href="https://docs.cycling74.com/reference/live.tab">live.tab</a>, <a href="https://docs.cycling74.com/reference/live.menu">live.menu</a>, <a href="https://docs.cycling74.com/reference/live.dial">live.dial</a>, <a href="https://docs.cycling74.com/reference/live.text">live.text</a>, <a href="https://docs.cycling74.com/reference/live.comment">live.comment</a></td><td>Live-styled UI objects that can be <strong>parameters</strong>: saved with the Set, visible to Live (automation, MIDI mapping, Undo) depending on their visibility setting, and themed by Live.</td><td>Channel, FFT, Avg, Smooth, Slope, Range, Freeze, Reset Pk, Big View, labels. Each parameter has a long name, short name, type (float/int/enum), range or enum list, initial value, unit style and info text (annotation).</td></tr>
 <tr><td><a href="https://docs.cycling74.com/reference/prepend">prepend</a></td><td>Puts a word in front of a message.</td><td>Turns a menu index <code>2</code> into <code>smooth 2</code>, which calls the JS function <code>smooth(2)</code>.</td></tr>
@@ -581,17 +578,9 @@ node tools/build-mockup.mjs &amp;&amp; node tools/shot.mjs screenshots   # brows
 <tr><td><a href="https://docs.cycling74.com/reference/v8ui">v8ui</a> (vs older <a href="https://docs.cycling74.com/reference/jsui">jsui</a>)</td><td>Max 9's JavaScript UI object, running on the V8 engine (modern JavaScript). Your script draws with the <strong>mgraphics</strong> vector API (<code>move_to</code>, <code>line_to</code>, <code>stroke</code>, gradients, text) in a <code>paint()</code> function, and receives mouse events (<code>onclick</code>, <code>onidle</code>, <code>ondrag</code>). See the <a href="https://docs.cycling74.com/userguide/javascript/">JavaScript user guide</a>.</td><td>Analyzer + renderer. Each message name on its inlet calls the JS function of that name (<code>fft</code>, <code>avg</code>, <code>resetpeak</code>…). <code>Task</code> is a JS timer; <code>Buffer</code> reads buffer~ data; <code>max.getcolor()</code> reads Live theme colours; <code>outlet()</code> sends messages out.</td></tr>
 <tr><td><a href="https://docs.cycling74.com/reference/pcontrol">pcontrol</a> + <a href="https://docs.cycling74.com/reference/thispatcher">thispatcher</a></td><td><code>pcontrol</code> opens/closes a subpatcher window; <code>thispatcher</code> lets a patch script its own window.</td><td>Opens <code>p Spektra</code> and makes it a floating window titled "Spektra".</td></tr>
 </tbody></table></div>
-<p>Parameter visibility is worth understanding early. <strong>Automated and Stored</strong> parameters appear in Live's automation lanes. <strong>Stored Only</strong> parameters are saved with the Set but can't be automated (Spektra's analysis settings: you don't want to automate an analyzer). <strong>Hidden</strong> parameters are neither (momentary buttons, Freeze). Ableton's <a href="https://github.com/Ableton/maxdevtools/blob/main/m4l-production-guidelines/m4l-production-guidelines.md">Max for Live production guidelines</a> cover naming, info text, presentation and init order for devices you want to share. Spektra's validator checks a few of those points automatically: unique parameter long names, visibility and info text set on every parameter, whole-pixel presentation rectangles inside the device.</p>
+<p>Parameter visibility is worth understanding early. <strong>Automated and Stored</strong> parameters appear in Live's automation lanes. <strong>Stored Only</strong> parameters are saved with the Set but can't be automated (Spektra's analysis settings: you don't want to automate an analyzer). <strong>Hidden</strong> parameters are neither (momentary buttons, Freeze). Ableton's <a href="https://github.com/Ableton/maxdevtools/blob/main/m4l-production-guidelines/m4l-production-guidelines.md">Max for Live production guidelines</a> cover naming, info text, presentation and init order for devices you want to share. Before you share a device, check at least: unique parameter long names, visibility and info text set on every parameter, whole-pixel presentation rectangles inside the device.</p>
 
-<h3 id="m4l-bug">4.2 Case study: the 0.9.1 stereo bug</h3>
-<p>The first build created <code>plugin~ 2</code> and <code>plugout~ 2</code>, assuming the argument meant "2 channels". In Max 9 the arguments of <code>plugin~</code>/<code>plugout~</code> are a <strong>list of channel numbers</strong>, so <code>plugin~ 2</code> made a single outlet carrying only input channel 2. The device passed and analysed one channel. Version 0.9.1 uses plain <code>plugin~</code> / <code>plugout~</code> (default: channels 1 and 2), and the validator now rejects non-stereo I/O. Lessons:</p>
-<ul>
-  <li><strong>Read the reference page for arguments</strong>, even for objects you think you know. Argument meanings differ between objects.</li>
-  <li><strong>Test with signals that expose the bug</strong>: a mono source (S must be silent, correlation +1.00), and a phase-inverted right channel via Utility (correlation −1, M collapses). Both are in the Live checklist.</li>
-  <li><strong>Turn every bug into an automatic check</strong>, like the validator rule.</li>
-</ul>
-
-<h3 id="m4l-exercises">4.3 Exercises</h3>
+<h3 id="m4l-exercises">4.2 Exercises</h3>
 <div class="callout warn"><p>Do these on a <strong>copy</strong>: in Max use <em>File → Save As</em> into your own User Library folder with a new name (e.g. <code>MySpektra.amxd</code>). Never edit the files in this repository's <code>build/</code> or <code>devices/</code> folders; they are generated by the build script.</p></div>
 <ol class="steps">
   <li><strong>Trace the init.</strong> In the copy, add a <code>print init</code> object to each outlet of <code>t b b b b b</code>, reload the device and read the order in the Max Console. Then explain why the buffer must be sized before the names are sent.</li>
@@ -599,7 +588,7 @@ node tools/build-mockup.mjs &amp;&amp; node tools/shot.mjs screenshots   # brows
   <li><strong>Add a parameter.</strong> In your copy, add a <code>live.dial</code> called "Peak Decay" (1–40 dB/s) → <code>prepend peakdecay</code> → <code>s ---spektra_cfg</code>, and in the embedded JS turn the constant <code>PEAK_DECAY_DB_S</code> into a variable set by a new <code>function peakdecay(v)</code>. Set its visibility to Stored Only and add info text.</li>
   <li><strong>Change the GenExpr.</strong> Open the <code>gen~</code> and read the codebox. What would break if you changed 65536 here but not <code>RING</code> in the JS? (Answer: the reader would compute wrong sample positions; both must agree.)</li>
   <li><strong>Local vs global.</strong> Put two copies on two tracks. Rename <code>---spektra_cfg</code> to <code>spektra_cfg</code> (no dashes) in both, and watch one device's controls change the other. Undo it: that's why the dashes exist.</li>
-  <li><strong>Read the tempo.</strong> Add <a href="https://docs.cycling74.com/reference/plugsync~">plugsync~</a> or <a href="https://docs.cycling74.com/reference/plugphasor~">plugphasor~</a> to a new device and print the bar/beat position while Live plays. This is the building block Spektra 1.0's Groups use to fold measurements onto the beat (they record <code>plugphasor~</code>'s beat phase).</li>
+  <li><strong>Read the tempo.</strong> Add <a href="https://docs.cycling74.com/reference/plugsync~">plugsync~</a> or <a href="https://docs.cycling74.com/reference/plugphasor~">plugphasor~</a> to a new device and print the bar/beat position while Live plays. This is the building block Spektra's Groups use to fold measurements onto the beat (they record <code>plugphasor~</code>'s beat phase).</li>
   <li><strong>Draw something.</strong> In a new <code>v8ui</code>, write a <code>paint()</code> that draws a 16-step grid and highlights steps 1, 5, 9, 13 (the kick positions of a 4/4 bar). You now know enough mgraphics to prototype your own displays.</li>
 </ol>
 </section>
@@ -607,7 +596,7 @@ node tools/build-mockup.mjs &amp;&amp; node tools/shot.mjs screenshots   # brows
 <!-- ============================================================ 5 -->
 <section id="techniques">
 <h2>5. Mixing techniques, and how to check each with Spektra</h2>
-<p>Device names below are from the Live 12 Reference Manual (verified 27 Dec 2026). Settings are starting points <span class="badge b-conv">Convention</span>; adjust by ear.</p>
+<p>Device names below are from the Live 12 Reference Manual. Settings are starting points <span class="badge b-conv">Convention</span>; adjust by ear.</p>
 
 <h3 id="tempo-calc">5.1 Tempo calculator</h3>
 <p>Almost every time constant in this section (release, delay time, duck length) should relate to the tempo. One 16th note = 60 000 ÷ BPM ÷ 4 ms.</p>
@@ -700,7 +689,7 @@ node tools/build-mockup.mjs &amp;&amp; node tools/shot.mjs screenshots   # brows
   <li><strong>Separate them in frequency if needed.</strong> A narrow notch on the bass at the kick's fundamental (EQ Eight bell, Q ≈ 4–8, −2 to −6 dB), or a high-pass on the bass just below its own fundamental.</li>
   <li><strong>Align the handover.</strong> Where the kick tail and the bass head touch, their waveforms should continue each other rather than collide. Tools: zoom into the waveform of both (resampled), shift the bass by a few ms (<strong>Align Delay</strong> before Spektra, or track delay in Live's mixer), flip polarity with <strong>Utility</strong>, and set the bass synth's oscillator to retrigger at a fixed phase so every note starts the same way.</li>
 </ol>
-<p><strong>Check it with Spektra:</strong> group kick + bass, Spektra on the group, Channel M, FFT 8192, Avg Slow. Note the sub level with only the bass playing, then with both. If adding the kick makes the 40–80 Hz region <em>drop</em>, they cancel: try the polarity flip or a delay and compare with Freeze. Spektra 1.4.1's Groups do this per pair. They draw both waves and their sum, and give "Sum vs parts" (measured, over the beat and at the handover), a handover-phase hint with its effect on the 2nd harmonic, and every transition in the beat. Read it as described in <a href="kick-bass.html#spektra">what Spektra 1.4.1 shows</a>; what each reading means for headroom is in <a href="kick-bass.html#headroom">headroom</a>.</p>
+<p><strong>Check it with Spektra:</strong> group kick + bass, Spektra on the group, Channel M, FFT 8192, Avg Slow. Note the sub level with only the bass playing, then with both. If adding the kick makes the 40–80 Hz region <em>drop</em>, they cancel: try the polarity flip or a delay and compare with Freeze. Spektra's Groups do this per pair. They draw both waves and their sum, and give "Sum vs parts" (measured, over the beat and at the handover), a handover-phase hint with its effect on the 2nd harmonic, and every transition in the beat. What each reading measures: <a href="kick-bass.html#spektra">checking with Spektra</a>; what it means for headroom: <a href="kick-bass.html#headroom">gain headroom</a>.</p>
 
 <h3 id="mono-low">5.6 Mono low end</h3>
 <p>Club systems usually run the subs in mono, and vinyl cutting has limits on out-of-phase bass. Stereo content below ~100–150 Hz therefore gets partly lost or cancels <span class="badge b-conv">Convention</span>.</p>
@@ -709,7 +698,7 @@ node tools/build-mockup.mjs &amp;&amp; node tools/shot.mjs screenshots   # brows
   <li><strong>Hybrid Reverb</strong> has its own Bass Mono switch (below 180 Hz on its output).</li>
   <li>High-pass anything that doesn't need sub (leads, pads, percussion, returns) with EQ Eight.</li>
 </ul>
-<p><strong>Check it with Spektra:</strong> Channel <strong>S</strong> on each low-end track and on the master: below 120 Hz the curve should be at or near the floor. Correlation should read close to +1 on kick and bass. The checklist test: a mono source in S mode shows nothing, and correlation reads +1.00.</p>
+<p><strong>Check it with Spektra:</strong> Channel <strong>S</strong> on each low-end track and on the master: below 120 Hz the curve should be at or near the floor. Correlation should read close to +1 on kick and bass. Test: a mono source in S mode shows nothing, and correlation reads +1.00.</p>
 
 <h3 id="groups">5.7 Grouping tracks and bus processing ("glue")</h3>
 <p>Group tracks that should behave as one instrument (drums, low end, synths, atmos, FX), and process the group. Correlated sources (layers of one kick, the sub and top of one bass) belong in the same group so a compressor treats them together and their phase relationship stays fixed.</p>
@@ -735,7 +724,7 @@ node tools/build-mockup.mjs &amp;&amp; node tools/shot.mjs screenshots   # brows
   <li>Dynamic alternatives: sidechain only that band (Multiband Dynamics) so the cut happens only when both play.</li>
   <li>Typical zones <span class="badge b-conv">Convention</span>: sub 30–60 Hz (kick vs bass), low-mids 200–500 Hz (mud from pads, bass top, reverb), 2–5 kHz (leads, vocals, hats, kick click).</li>
 </ul>
-<p>Spektra 1.4.1's Groups have a <strong>Clash</strong> card. It overlays two selected tracks' spectra, gated to the moments they play together, and suggests an EQ cut (<a href="kick-bass.html#spektra">how to read it</a>).</p>
+<p>Spektra's Groups have a <strong>Clash</strong> card. It overlays two selected tracks' spectra, gated to the moments they play together, and suggests an EQ cut (<a href="kick-bass.html#spektra">how to read it</a>).</p>
 
 <h3 id="returns">5.10 Reverb and delay on return tracks, ducked</h3>
 <ul>
@@ -761,7 +750,7 @@ node tools/build-mockup.mjs &amp;&amp; node tools/shot.mjs screenshots   # brows
 <!-- ============================================================ 6 -->
 <section id="genres">
 <h2>6. Genre playbooks</h2>
-<div class="callout tip"><p><strong>New (30 Dec 2026):</strong> <a href="genres.html">Psy, psytech, tekno and acid</a> covers tempo ranges with sources, psytech, the artists La Kajofol, Molec(c), Dekel, Loud and Headroom (SA), and playable kick + bass patterns with .mid files for each genre.</p></div>
+<div class="callout tip"><p><strong>See also:</strong> <a href="genres.html">Psy, psytech, tekno and acid</a> covers tempo ranges with sources, psytech, the artists La Kajofol, Molec(c), Dekel, Loud and Headroom (SA), and playable kick + bass patterns with .mid files for each genre.</p></div>
 <div class="callout warn"><p>Everything in this section is <span class="badge b-conv">Convention</span>: patterns that are common in released tracks and taught in tutorials. BPM ranges for full-on, dark psy and free tekno come from the Wikipedia articles in the resource library; other numbers are typical values, not rules. Bar counts are multiples of 8 because DJs mix in 8-, 16- and 32-bar phrases.</p></div>
 
 <h3 id="layout">6.1 Track and bus layout in Ableton</h3>
@@ -926,7 +915,7 @@ node tools/build-mockup.mjs &amp;&amp; node tools/shot.mjs screenshots   # brows
 <!-- ============================================================ 7 -->
 <section id="devices">
 <h2>7. Recommended Live 12 Suite devices by technique</h2>
-<p>Every name below appears in the <a href="https://www.ableton.com/en/live-manual/12/live-audio-effect-reference/">Live 12 Audio Effect Reference</a> or the <a href="https://www.ableton.com/en/live-manual/12/max-for-live-devices/">Max for Live Devices</a> chapter (checked 27 Dec 2026). LFO, Shaper, Envelope Follower and Align Delay are Max for Live devices included with Suite.</p>
+<p>Names follow the <a href="https://www.ableton.com/en/live-manual/12/live-audio-effect-reference/">Live 12 Audio Effect Reference</a> or the <a href="https://www.ableton.com/en/live-manual/12/max-for-live-devices/">Max for Live Devices</a> chapter. LFO, Shaper, Envelope Follower and Align Delay are Max for Live devices included with Suite.</p>
 <div class="tablewrap"><table>
 <thead><tr><th>Technique</th><th>Devices</th><th>Key feature for this job (per the manual)</th></tr></thead>
 <tbody>
@@ -950,7 +939,7 @@ node tools/build-mockup.mjs &amp;&amp; node tools/shot.mjs screenshots   # brows
 <!-- ============================================================ 8 -->
 <section id="resources">
 <h2>8. Resource library</h2>
-<p>Every link below was checked on <strong>27 December 2026</strong>: fetched and returning the expected page (HTTP 200 and a matching title), except where noted "verified via search" (the site blocks automated requests, so its existence was confirmed through a web search result for that exact URL). Candidates that could not be verified were dropped. Costs: <strong>Free</strong>, <strong>Paid</strong>, <strong>Mixed</strong> (some free, some paid), or "Suite" (included with Live 12 Suite).</p>
+<p>Docs, courses, videos and books for each topic in this guide. Costs: <strong>Free</strong>, <strong>Paid</strong>, <strong>Mixed</strong> (some free, some paid), or "Suite" (included with Live 12 Suite).</p>
 
 <h3>8.1 Max/MSP and Max for Live</h3>
 <div class="tablewrap"><table class="res">
@@ -961,20 +950,20 @@ node tools/build-mockup.mjs &amp;&amp; node tools/shot.mjs screenshots   # brows
 <tr><td><a href="https://docs.cycling74.com/userguide/gen/_gen_overview">Gen Overview</a></td><td>Docs</td><td>Free</td><td>How gen~ and GenExpr work (the counter in Spektra is GenExpr).</td></tr>
 <tr><td><a href="https://docs.cycling74.com/userguide/javascript/">JavaScript in Max</a></td><td>Docs</td><td>Free</td><td>The JS environment v8ui/jsui scripts run in: Task, Buffer, outlets, mgraphics.</td></tr>
 <tr><td><a href="https://docs.cycling74.com/reference/v8ui">v8ui reference</a></td><td>Docs</td><td>Free</td><td>The object that runs spektra.js; attributes, embedding, drawing callbacks.</td></tr>
-<tr><td><a href="https://docs.cycling74.com/reference/plugin~">plugin~ reference</a></td><td>Docs</td><td>Free</td><td>Read the argument section: the source of the 0.9.1 stereo bug.</td></tr>
+<tr><td><a href="https://docs.cycling74.com/reference/plugin~">plugin~ reference</a></td><td>Docs</td><td>Free</td><td>Read the argument section: the arguments are channel numbers, not a channel count.</td></tr>
 <tr><td><a href="https://docs.cycling74.com/reference/live.thisdevice">live.thisdevice reference</a></td><td>Docs</td><td>Free</td><td>Device load/init events, the start of every robust init sequence.</td></tr>
 <tr><td><a href="https://docs.cycling74.com/reference/live.routing">live.routing reference</a></td><td>Docs</td><td>Free</td><td>Pulling audio from other tracks inside a device (relevant to multi-track analysis ideas).</td></tr>
 <tr><td><a href="https://docs.cycling74.com/legacy/max8/vignettes/live_api_overview">Live API Overview (Max 8 docs)</a></td><td>Docs</td><td>Free</td><td>How devices read and control Live's tracks, clips and parameters.</td></tr>
 <tr><td><a href="https://www.ableton.com/en/live-manual/12/max-for-live/">Live 12 manual: Max for Live</a></td><td>Docs</td><td>Free</td><td>Ableton's own explanation of installing, editing and freezing devices.</td></tr>
 <tr><td><a href="https://www.ableton.com/en/live-manual/12/max-for-live-devices/">Live 12 manual: Max for Live Devices</a></td><td>Docs</td><td>Free</td><td>LFO, Shaper, Envelope Follower, Align Delay and others you'll use for pumping and alignment.</td></tr>
 <tr><td><a href="https://www.ableton.com/en/packs/building-max-devices/">Building Max Devices (Ableton Pack)</a></td><td>Course (Pack)</td><td>Suite</td><td>43 Live Sets and 92 devices of in-Live lessons; the best structured next step after this guide.</td></tr>
-<tr><td><a href="https://github.com/Ableton/maxdevtools">Ableton maxdevtools</a></td><td>Tools</td><td>Free</td><td>Diff and validation tools for .amxd/.maxpat (used by Spektra's validator) and patching standards.</td></tr>
+<tr><td><a href="https://github.com/Ableton/maxdevtools">Ableton maxdevtools</a></td><td>Tools</td><td>Free</td><td>Diff and validation tools for .amxd/.maxpat and patching standards.</td></tr>
 <tr><td><a href="https://github.com/Ableton/maxdevtools/blob/main/m4l-production-guidelines/m4l-production-guidelines.md">Max for Live Production Guidelines</a></td><td>Docs</td><td>Free</td><td>Ableton's checklist for shippable devices: parameters, naming, info text, UI, performance.</td></tr>
 <tr><td><a href="https://www.ableton.com/en/live/max-for-live/">Max for Live (Ableton)</a></td><td>Article</td><td>Free</td><td>Overview of what Max for Live can do, with links to device collections.</td></tr>
 <tr><td><a href="https://cycling74.com/tutorials">Cycling '74 Tutorials</a></td><td>Article/video</td><td>Free</td><td>Official tutorial series on MSP, Gen, Jitter and Max for Live topics.</td></tr>
 <tr><td><a href="https://cycling74.com/forums">Cycling '74 Forum</a></td><td>Forum</td><td>Free</td><td>Where Max developers answer specific patching questions.</td></tr>
 <tr><td><a href="https://www.youtube.com/channel/UCqSNdDNH1Iq25ucNmqaGvig">Cycling '74 on YouTube</a></td><td>Video</td><td>Free</td><td>Official video tutorials and talks.</td></tr>
-<tr><td><a href="https://www.youtube.com/watch?v=4Ib_-9TJ3T8">Philip Meyer: Microtiming Sequencer with Max for Live</a></td><td>Video</td><td>Free</td><td>Clock sources in M4L, buffer~ + gen~, plugsync~: very close to how Spektra 1.0's Groups keep time.</td></tr>
+<tr><td><a href="https://www.youtube.com/watch?v=4Ib_-9TJ3T8">Philip Meyer: Microtiming Sequencer with Max for Live</a></td><td>Video</td><td>Free</td><td>Clock sources in M4L, buffer~ + gen~, plugsync~: very close to how Spektra's Groups keep time.</td></tr>
 <tr><td><a href="https://github.com/pdmeyer">Philip Meyer on GitHub</a></td><td>Code</td><td>Free</td><td>Patches accompanying his Max for Live tutorials.</td></tr>
 <tr><td><a href="https://cycling74.com/books/go">Generating Sound and Organizing Time (Wakefield &amp; Taylor)</a></td><td>Book</td><td>Paid</td><td>The Gen book from Cycling '74: per-sample thinking, the foundation for custom DSP.</td></tr>
 <tr><td><a href="https://musichackspace.org/">Music Hackspace</a></td><td>Course</td><td>Mixed</td><td>Live courses and workshops on Max, Max for Live and creative coding.</td></tr>
@@ -1012,8 +1001,8 @@ node tools/build-mockup.mjs &amp;&amp; node tools/shot.mjs screenshots   # brows
 <tr><td><a href="https://www.ableton.com/en/live-manual/12/instrument-drum-and-effect-racks/">Live 12 manual: Racks</a></td><td>Docs</td><td>Free</td><td>Parallel chains and macros for multiband and parallel processing.</td></tr>
 <tr><td><a href="https://www.ableton.com/en/blog/sidechain-compression-part-2-common-and-uncommon-uses/">Ableton: Sidechain Compression Part 2</a></td><td>Article</td><td>Free</td><td>Ducking, gating and Envelope Follower tricks with Live's own devices.</td></tr>
 <tr><td><a href="https://erikammann.com/articles/sidechain-compression-dynamic-ducking-groove-clarity-mixing">Erik Ammann: Sidechain compression guide</a></td><td>Article</td><td>Free</td><td>Attack/release reasoning and the "75–90% recovered before the next kick" target.</td></tr>
-<tr><td><a href="https://www.cambridge-mt.com/ms3/">Mixing Secrets for the Small Studio (Mike Senior), companion site</a></td><td>Book + site</td><td>Paid book, free site</td><td>The most practical mixing book for home studios; free audio examples. <small>(verified via search)</small></td></tr>
-<tr><td><a href="https://www.cambridge-mt.com/ms3/mtk/">'Mixing Secrets' Free Multitrack Library</a></td><td>Practice</td><td>Free</td><td>500+ multitracks to practise mixing. <small>(verified via search)</small></td></tr>
+<tr><td><a href="https://www.cambridge-mt.com/ms3/">Mixing Secrets for the Small Studio (Mike Senior), companion site</a></td><td>Book + site</td><td>Paid book, free site</td><td>The most practical mixing book for home studios; free audio examples.</td></tr>
+<tr><td><a href="https://www.cambridge-mt.com/ms3/mtk/">'Mixing Secrets' Free Multitrack Library</a></td><td>Practice</td><td>Free</td><td>500+ multitracks to practise mixing.</td></tr>
 <tr><td><a href="https://www.youtube.com/@DanWorrall">Dan Worrall</a></td><td>Video</td><td>Free</td><td>Clear, myth-free videos on compression, EQ, phase and saturation.</td></tr>
 <tr><td><a href="https://www.fabfilter.com/learn">FabFilter Learn</a></td><td>Article/video</td><td>Free</td><td>Well-illustrated lessons on EQ, compression, limiting and more.</td></tr>
 <tr><td><a href="https://www.izotope.com/en/learn/what-is-frequency-masking.html">iZotope: What is frequency masking?</a></td><td>Article</td><td>Free</td><td>Masking explained with practical fixes.</td></tr>
@@ -1116,7 +1105,7 @@ node tools/build-mockup.mjs &amp;&amp; node tools/shot.mjs screenshots   # brows
   <li><strong>Transitions.</strong> Riser + snare roll + filter opening into the drop, impact on the downbeat, a 1/16 of silence before it, pump depth automated down in the breakdown and back 2 bars before the drop. Check with Avg Fast on the master.</li>
   <li><strong>Reference and genre switch.</strong> Import a reference track you love, match loudness by ear, Freeze its Infinite curve on the master, and compare your drop. Then re-make the loop at 155 BPM (dark psy) and 175 BPM (tekno) and notice what has to get shorter.</li>
 </ol>
-<p>Bonus Max for Live track: do the <a href="#m4l-exercises">exercises in 4.3</a> alongside sessions 1–4, then the Building Max Devices pack lessons.</p>
+<p>Bonus Max for Live track: do the <a href="#m4l-exercises">exercises in 4.2</a> alongside sessions 1–4, then the Building Max Devices pack lessons.</p>
 </section>
 
 <!-- ============================================================ glossary -->
@@ -1154,7 +1143,7 @@ node tools/build-mockup.mjs &amp;&amp; node tools/shot.mjs screenshots   # brows
 </section>
 
 <footer style="margin-top:4em;padding-top:1.2em;border-top:1px solid var(--line)" class="dim">
-  <p>Written from the Spektra 0.9.1 sources (<code>README.md</code>, <code>src/spektra/spektra.js</code>, <code>counter.genexpr</code>, <code>tools/build-device.mjs</code>) and the Groups design note on 27 Dec 2026, and updated for Spektra 1.0.5, 1.1.1, 1.2.3, 1.3.0 and then 1.4.1 (Groups, Pump) on 30–31 Dec 2026 from <code>group-core.js</code>, <code>group-ui.js</code>, <code>group-store.js</code>, <code>pump-ui.js</code> and the changelog. Device names checked against the Live 12 Reference Manual; links checked the same day. Genre numbers are conventions, not rules.</p>
+  <p>Device names follow the Live 12 Reference Manual. Genre numbers are conventions, not rules.</p>
   <p><a href="#how-to-use">Back to top ↑</a></p>
 </footer>
 </main>
