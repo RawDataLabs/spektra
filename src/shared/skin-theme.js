@@ -203,11 +203,11 @@ var SpektraSkins = (function () {
     // Post layer over the whole view: glow and scanlines, low alpha, nothing that hides text.
     function post(g, p, W, H) {
         var D = p && p.decor; if (!D) return;
-        if (D.glow > 0) {
-            var e = D.edge, gr = g.pattern_create_radial(W * 0.5, -H * 0.2, 0, W * 0.5, -H * 0.2, Math.max(W, H) * 0.9);
+        if (D.glow > 0) {                                  // a glow band behind the header only: cheap, and the cards keep their colours
+            var e = D.edge, gh = Math.min(H * 0.35, 90), gr = g.pattern_create_linear(0, 0, 0, gh);
             gr.add_color_stop_rgba(0, e[0], e[1], e[2], D.glow * (p.dark ? 1 : 0.6));
             gr.add_color_stop_rgba(1, e[0], e[1], e[2], 0);
-            g.set_source(gr); g.rectangle(0, 0, W, H); g.fill();
+            g.set_source(gr); g.rectangle(0, 0, W, gh); g.fill();
         }
         if (D.scan > 0) {                                  // one fill of every other line pair
             for (var y = 1; y < H; y += 3) g.rectangle(0, y, W, 1);
@@ -234,7 +234,9 @@ var SpektraSkins = (function () {
     function pumpFx(g, p, r, pts, t, on) {
         var D = p && p.decor; if (!D || !pts || !pts.length) return;
         var e = D.edge, al = on ? 1 : 0.4, i, k, x, y, n = 48;
-        var X = function (u) { return r.x + r.w * u; }, Y = function (v) { return r.y + r.h * v; };
+        // everything stays inside the plot rectangle: the header and labels around it are never covered
+        var X = function (u) { return r.x + r.w * u; }, Y = function (v) { return r.y + r.h * Math.max(0, Math.min(1, v)); };
+        var inY = function (y) { return Math.max(r.y, Math.min(r.y + r.h, y)); };
         if (p.skin === "dome") {                           // sweep beam: a bright band crossing the curve, blip where it meets it
             var u0 = (t / 2.2) % 1, gr = g.pattern_create_linear(X(u0) - 40, 0, X(u0), 0);
             gr.add_color_stop_rgba(0, e[0], e[1], e[2], 0); gr.add_color_stop_rgba(1, e[0], e[1], e[2], 0.22 * al);
@@ -245,17 +247,17 @@ var SpektraSkins = (function () {
         } else if (p.skin === "terrain") {                 // receding ridges of the curve, drifting to the horizon
             for (k = 6; k >= 1; k--) {
                 var f = ((k - (t * 0.6) % 1) / 6), sc = 1 - f * 0.55, off = f * r.h * 0.42;
-                for (i = 0; i <= n; i++) { x = i / n; y = Y(0.5 + (curveY(pts, x) - 0.5) * sc) - off; if (!i) g.move_to(X(x), y); else g.line_to(X(x), y); }
+                for (i = 0; i <= n; i++) { x = i / n; y = inY(Y(0.5 + (curveY(pts, x) - 0.5) * sc) + off); if (!i) g.move_to(X(x), y); else g.line_to(X(x), y); }
                 rgba(g, e, (0.32 - f * 0.26) * al); g.stroke();
             }
         } else if (p.skin === "signal") {                  // phosphor afterimages drifting down + a rolling refresh bar
             for (k = 1; k <= 4; k++) {
                 var dy = ((t * 9 + k * 3.5) % 14);
-                for (i = 0; i <= n; i++) { x = i / n; y = Y(curveY(pts, x)) + dy; if (!i) g.move_to(X(x), y); else g.line_to(X(x), y); }
+                for (i = 0; i <= n; i++) { x = i / n; y = inY(Y(curveY(pts, x)) + dy); if (!i) g.move_to(X(x), y); else g.line_to(X(x), y); }
                 rgba(g, e, (0.18 - k * 0.035) * al); g.set_line_width(1.2); g.stroke();
             }
             g.set_line_width(1);
-            var ry = r.y + ((t * 40) % (r.h + 30)) - 15, gb = g.pattern_create_linear(0, ry - 12, 0, ry + 12);
+            var ry = r.y + 12 + ((t * 40) % Math.max(1, r.h - 24)), gb = g.pattern_create_linear(0, ry - 12, 0, ry + 12);
             gb.add_color_stop_rgba(0, e[0], e[1], e[2], 0); gb.add_color_stop_rgba(0.5, e[0], e[1], e[2], 0.07 * al); gb.add_color_stop_rgba(1, e[0], e[1], e[2], 0);
             g.set_source(gb); g.rectangle(r.x, ry - 12, r.w, 24); g.fill();
         } else if (p.skin === "glyph") {                   // glyphs riding the curve, rewriting themselves
@@ -263,8 +265,8 @@ var SpektraSkins = (function () {
             var gw = 5, gh = 8, cnt = Math.floor(r.w / 14), tick = Math.floor(t * 3);
             rgba(g, D.alien, 0.5 * al); g.set_line_width(0.9);
             for (i = 0; i < cnt; i++) {
-                x = (i + 0.5) / cnt; y = Y(curveY(pts, x));
-                AlienKit.glyph(g, Math.floor(AlienKit.hash(i, tick + (i % 5), 7) * 64), X(x) - gw / 2, y - gh - 4, gw, gh);
+                x = (i + 0.5) / cnt; y = Math.min(r.y + r.h - gh - 1, Y(curveY(pts, x)) + 4);          // just under the curve
+                AlienKit.glyph(g, Math.floor(AlienKit.hash(i, tick + (i % 5), 7) * 64), X(x) - gw / 2, y, gw, gh);
             }
             g.stroke(); g.set_line_width(1);
         } else if (p.skin === "bloom") {                   // tendrils hanging from the curve, swaying
