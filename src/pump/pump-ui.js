@@ -203,16 +203,7 @@ function textW(s) { return mgraphics.text_measure(s)[0]; }
 function clamp(v, lo, hi) { return v < lo ? lo : (v > hi ? hi : v); }
 
 // a failed colour read keeps the last good palette (checkTheme); the first one falls back to dark
-function palette(bg) {
-    bg = bg || readColor("live_lcd_bg") || (pal ? pal.bg : [0.08, 0.085, 0.095, 1]);
-    var L = 0.2126 * bg[0] + 0.7152 * bg[1] + 0.0722 * bg[2], d = L < 0.6;
-    var acc = L < 0.25 ? [0.30, 0.86, 0.95, 1] : (L < 0.6 ? [1.0, 0.72, 0.28, 1] : [0.22, 0.30, 0.86, 1]);
-    var txt = L < 0.6 ? [0.9, 0.92, 0.94, 1] : [0.16, 0.17, 0.22, 1];
-    var m = function (a, b, t) { return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t, 1]; };
-    return { bg: bg, corner: readColor("live_surface_bg") || (pal && pal.corner) || m(bg, d ? [0, 0, 0, 1] : [0.82, 0.84, 0.9, 1], 0.35), dark: d, accent: acc, text: txt, top: m(bg, d ? [0.12, 0.15, 0.2, 1] : [1, 1, 1, 1], 0.45), bot: m(bg, d ? [0, 0, 0, 1] : [0.82, 0.84, 0.9, 1], 0.35),
-             grid: [txt[0], txt[1], txt[2], d ? 0.09 : 0.13], gridMajor: [txt[0], txt[1], txt[2], d ? 0.2 : 0.26], label: [txt[0], txt[1], txt[2], 0.58],
-             kick: d ? [1.0, 0.45, 0.33, 1] : [0.86, 0.30, 0.18, 1], bass: d ? [0.33, 0.66, 1.0, 1] : [0.12, 0.42, 0.85, 1], warn: [1.0, 0.36, 0.33, 1] };
-}
+function palette(bg) { return SpektraSkins.palette("pump", "classic", bg, pal); }   // src/shared/skin-theme.js
 
 function area(W, H) { return { x: 6, y: 20, w: W - 40, h: H - 34 }; }
 function px(r, x) { return r.x + r.w * x; }

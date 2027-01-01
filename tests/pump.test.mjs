@@ -84,7 +84,7 @@ function loadPumpUi() {
     Task: class { repeat() {} cancel() {} }, max: { getcolor: () => [0, 0, 0, 1] },
     outlet: (i, ...a) => out.push(a.flat()), notifyclients() {}, post() {},
   });
-  vm.runInContext(readFileSync(new URL('../src/shared/render-gate.js', import.meta.url), 'utf8') + '\n' + readFileSync(new URL('../src/pump/pump-ui.js', import.meta.url), 'utf8'), ctx);
+  vm.runInContext(readFileSync(new URL('../src/shared/render-gate.js', import.meta.url), 'utf8') + '\n' + readFileSync(new URL('../src/shared/skin-theme.js', import.meta.url), 'utf8') + '\n' + readFileSync(new URL('../src/pump/pump-ui.js', import.meta.url), 'utf8'), ctx);
   return { ctx, out };
 }
 

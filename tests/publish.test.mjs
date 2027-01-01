@@ -45,7 +45,7 @@ function spektra(M, id, track) {
   M.makeBuffer(pre + 'ring', RING, 3); M.makeBuffer(pre + 'meta', 64, 1);
   const SpektraStore = device(M, ['group-core.js', 'group-store.js'], track).ctx.SpektraStore;
   M.makeBuffer(pre + 'pub', SpektraStore.FRAMES, 1);
-  const d = device(M, ['group-core.js', 'group-store.js', 'render-gate.js', 'spektra.js'], track);
+  const d = device(M, ['group-core.js', 'group-store.js', 'render-gate.js', 'skin-theme.js', 'spektra.js'], track);
   d.api.ring(pre + 'ring'); d.api.meta(pre + 'meta'); d.api.sr(SR); d.api.pub(pre + 'pub'); d.api.init();
   d.ring = M.buffers.get(pre + 'ring'); d.meta = M.buffers.get(pre + 'meta'); d.idx = 0;
   return d;

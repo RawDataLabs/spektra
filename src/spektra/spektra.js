@@ -546,36 +546,7 @@ function luma(c) { return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]; }
 function mix(a, b, t) { return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t, 1]; }
 
 var DEFAULT_BG = [0.08, 0.085, 0.095, 1];
-function computePalette(bg) {
-    bg = bg || readColor("live_lcd_bg") || (pal ? pal.bg : DEFAULT_BG);
-    var L = luma(bg), p = { bg: bg };
-    if (L < 0.25) {
-        p.family = "dark";
-        p.accent = [0.30, 0.86, 0.95, 1]; p.accent2 = [0.55, 0.45, 1.0, 1];
-        p.text = [0.86, 0.9, 0.94, 1]; p.ghost = [1.0, 0.72, 0.35, 1];
-        p.bgTop = mix(bg, [0.10, 0.16, 0.22, 1], 0.55); p.bgBot = mix(bg, [0, 0, 0, 1], 0.35);
-    } else if (L < 0.6) {
-        p.family = "mid";
-        p.accent = [1.0, 0.72, 0.28, 1]; p.accent2 = [1.0, 0.42, 0.25, 1];
-        p.text = [0.95, 0.94, 0.9, 1]; p.ghost = [0.45, 0.85, 1.0, 1];
-        p.bgTop = mix(bg, [0.30, 0.28, 0.25, 1], 0.35); p.bgBot = mix(bg, [0.08, 0.08, 0.09, 1], 0.45);
-    } else {
-        p.family = "light";
-        p.accent = [0.22, 0.30, 0.86, 1]; p.accent2 = [0.62, 0.25, 0.85, 1];
-        p.text = [0.16, 0.17, 0.22, 1]; p.ghost = [0.90, 0.35, 0.20, 1];
-        p.bgTop = mix(bg, [1, 1, 1, 1], 0.55); p.bgBot = mix(bg, [0.80, 0.82, 0.88, 1], 0.35);
-    }
-    p.dark = L < 0.6;
-    p.grid = [p.text[0], p.text[1], p.text[2], p.dark ? 0.07 : 0.10];
-    p.gridMajor = [p.text[0], p.text[1], p.text[2], p.dark ? 0.15 : 0.20];
-    p.label = [p.text[0], p.text[1], p.text[2], 0.55];
-    p.peak = p.dark ? [1, 1, 1, 0.55] : [0.1, 0.1, 0.2, 0.5];
-    p.panel = p.dark ? [0, 0, 0, 0.62] : [1, 1, 1, 0.85];
-    p.warn = [1.0, 0.33, 0.30, 1];
-    p.meterRms = p.accent; p.meterPk = mix(p.accent, [1, 1, 1, 1], 0.5);
-    p.corner = readColor("live_surface_bg") || (pal && pal.corner) || p.bgBot;
-    return p;
-}
+function computePalette(bg) { return SpektraSkins.palette("analyzer", "classic", bg, pal); }   // src/shared/skin-theme.js
 
 // ------------------------------------------------------------------ geometry
 function freqToX(f, r) { return r.x + r.w * Math.log(f / F_MIN) / Math.log(F_MAX / F_MIN); }

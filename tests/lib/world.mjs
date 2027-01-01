@@ -23,9 +23,9 @@ const bundles = DIST ? {
   groups: () => read('spektra-groups.js'),
   pump: () => read('spektra-pump.js'),
 } : {
-  spektra: () => ['group-core.js', 'group-store.js', 'render-gate.js', 'spektra.js'].map(read).join('\n'),
-  groups: () => ['group-core.js', 'group-store.js', 'render-gate.js', 'group-glue.js', 'group-ui.js', 'issue-board.js', 'issue-view.js'].map(read).join('\n'),
-  pump: () => ['group-core.js', 'group-store.js', 'render-gate.js', 'group-glue.js', 'pump-ui.js'].map(read).join('\n'),
+  spektra: () => ['group-core.js', 'group-store.js', 'render-gate.js', 'skin-theme.js', 'spektra.js'].map(read).join('\n'),
+  groups: () => ['group-core.js', 'group-store.js', 'render-gate.js', 'skin-theme.js', 'group-glue.js', 'group-ui.js', 'issue-board.js', 'issue-view.js'].map(read).join('\n'),
+  pump: () => ['group-core.js', 'group-store.js', 'render-gate.js', 'skin-theme.js', 'group-glue.js', 'pump-ui.js'].map(read).join('\n'),
 };
 export const SR = 48000, BPM = 145, SPB = SR * 60 / BPM, RING = 65536, STEP = 1600, TICK = 33;
 

@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
 
-const SRC = readFileSync(new URL('../src/shared/render-gate.js', import.meta.url), 'utf8') + '\n' + readFileSync(new URL('../src/spektra/spektra.js', import.meta.url), 'utf8');
+const SRC = readFileSync(new URL('../src/shared/render-gate.js', import.meta.url), 'utf8') + '\n' + readFileSync(new URL('../src/shared/skin-theme.js', import.meta.url), 'utf8') + '\n' + readFileSync(new URL('../src/spektra/spektra.js', import.meta.url), 'utf8');
 
 function load() {
   const module = { exports: {} };

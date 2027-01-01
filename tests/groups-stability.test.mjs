@@ -41,7 +41,7 @@ function world(opt = {}) {
   function spektra(id, track, fn) {
     const pre = `${id}spektra_`, c = ctx(track);
     mk(pre + 'ring', RING, 3); mk(pre + 'meta', 64, 1);
-    for (const f of ['group-core.js', 'group-store.js', 'render-gate.js', 'spektra.js']) vm.runInContext(src(f), c);
+    for (const f of ['group-core.js', 'group-store.js', 'render-gate.js', 'skin-theme.js', 'spektra.js']) vm.runInContext(src(f), c);
     mk(pre + 'pub', c.SpektraStore.FRAMES, 1);
     c.ring(pre + 'ring'); c.meta(pre + 'meta'); c.sr(SR); c.pub(pre + 'pub'); c.init(); c.group(1);
     const d = { c, id, pub: pre + 'pub', ring: buffers.get(pre + 'ring'), meta: buffers.get(pre + 'meta'), idx: 0, fn, run: true };
@@ -57,7 +57,7 @@ function world(opt = {}) {
   spektra('202', { name: 'Bass', index: 1 }, loop(bass, 3, (b) => b >= 8));
   spektra('303', { name: 'Hats', index: 2 }, loop(hats, 4, (b) => b >= 8 && b % 2 === 1));
   const V = ctx({ name: 'Kick', index: 0 });
-  vm.runInContext([src('group-core.js'), src('group-store.js'), src('render-gate.js'), src('group-glue.js'), src('group-ui.js'), src('issue-board.js'), src('issue-view.js')].join('\n'), V);
+  vm.runInContext([src('group-core.js'), src('group-store.js'), src('render-gate.js'), src('skin-theme.js'), src('group-glue.js'), src('group-ui.js'), src('issue-board.js'), src('issue-view.js')].join('\n'), V);
   V.group(1); V.selfid('101');
   let analyses = 0;
   const analyse = V.SpektraGroup.analyse;

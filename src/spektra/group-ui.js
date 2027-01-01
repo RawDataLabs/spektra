@@ -153,23 +153,7 @@ function choose(sel) {
 function mix(a, b, t) { return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t, 1]; }
 var FALLBACK = [[1.0, 0.45, 0.33], [0.33, 0.66, 1.0], [1.0, 0.84, 0.32], [0.72, 0.52, 1.0], [0.40, 0.88, 0.63], [1.0, 0.55, 0.8], [0.5, 0.9, 0.95], [0.9, 0.9, 0.5]];
 // a failed colour read keeps the last good palette (checkTheme); the first one falls back to dark
-function computePalette(bg) {
-    bg = bg || readColor("live_lcd_bg") || (pal ? pal.bg : [0.08, 0.085, 0.095, 1]);
-    var L = 0.2126 * bg[0] + 0.7152 * bg[1] + 0.0722 * bg[2], p = { bg: bg, dark: L < 0.6 };
-    if (L < 0.25) { p.accent = [0.30, 0.86, 0.95, 1]; p.text = [0.86, 0.9, 0.94, 1]; p.bgTop = mix(bg, [0.10, 0.16, 0.22, 1], 0.55); p.bgBot = mix(bg, [0, 0, 0, 1], 0.35); }
-    else if (L < 0.6) { p.accent = [1.0, 0.72, 0.28, 1]; p.text = [0.95, 0.94, 0.9, 1]; p.bgTop = mix(bg, [0.30, 0.28, 0.25, 1], 0.35); p.bgBot = mix(bg, [0.08, 0.08, 0.09, 1], 0.45); }
-    else { p.accent = [0.22, 0.30, 0.86, 1]; p.text = [0.16, 0.17, 0.22, 1]; p.bgTop = mix(bg, [1, 1, 1, 1], 0.55); p.bgBot = mix(bg, [0.80, 0.82, 0.88, 1], 0.35); }
-    var d = p.dark;
-    p.v = { ok: d ? [0.40, 0.88, 0.55, 1] : [0.10, 0.55, 0.28, 1], warn: [1.0, 0.70, 0.25, 1], bad: [1.0, 0.36, 0.33, 1] };
-    p.panel = [p.text[0], p.text[1], p.text[2], d ? 0.045 : 0.06];
-    p.grid = [p.text[0], p.text[1], p.text[2], d ? 0.08 : 0.12];
-    p.gridMajor = [p.text[0], p.text[1], p.text[2], d ? 0.18 : 0.24];
-    p.label = [p.text[0], p.text[1], p.text[2], 0.58];
-    p.v.na = mix(p.text, bg, 0.45);                    // advice withheld: neutral, not a pass
-    p.v.part = p.v.na;                                 // some checks not judged: not an all-clear
-    p.corner = readColor("live_surface_bg") || (pal && pal.corner) || p.bgBot;
-    return p;
-}
+function computePalette(bg) { return SpektraSkins.palette("group", "classic", bg, pal); }   // src/shared/skin-theme.js
 // member colour: Live track colour if known, legible on the theme
 function colorOf(m, i) {
     var c = m && m.color && m.color.length >= 3 ? [m.color[0], m.color[1], m.color[2], 1] : FALLBACK[(((i | 0) % FALLBACK.length) + FALLBACK.length) % FALLBACK.length].concat([1]);

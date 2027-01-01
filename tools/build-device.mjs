@@ -15,7 +15,7 @@ const read = (p) => readFileSync(join(root, p), 'utf8');
 export const VERSION = '1.4.1';
 const CORE = `var SPEKTRA_VERSION = "${VERSION}";\n` + read('src/shared/group-core.js') + '\n' + read('src/shared/group-store.js') + '\n';
 const GLUE = read('src/shared/group-glue.js') + '\n';
-const GATE = read('src/shared/render-gate.js') + '\n';
+const GATE = read('src/shared/render-gate.js') + '\n' + read('src/shared/skin-theme.js') + '\n';
 export const SCRIPTS = {
   'spektra.js': CORE + GATE + read('src/spektra/spektra.js'),
   'spektra-groups.js': CORE + GATE + GLUE + read('src/spektra/group-ui.js') + '\n' + read('src/spektra/issue-board.js') + '\n' + read('src/spektra/issue-view.js'),

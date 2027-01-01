@@ -8,7 +8,8 @@ const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const read = (p) => readFileSync(join(root, p), 'utf8');
 
 mkdirSync(join(root, 'site/guide/mockup'), { recursive: true });
-const spektra = read('src/shared/render-gate.js') + '\n' + read('src/spektra/spektra.js');
+const GATE = read('src/shared/render-gate.js') + '\n' + read('src/shared/skin-theme.js') + '\n';
+const spektra = GATE + read('src/spektra/spektra.js');
 if (spektra.includes('</script')) throw new Error('spektra.js must not contain </script');
 
 const html = read('experiments/mockups/analyzer/page.html')
@@ -27,8 +28,8 @@ const groups = read('experiments/mockups/groups/page.html')
   .replace('/*__FAKE_PSY__*/', () => read('experiments/mockups/groups/fake-psy.js'))
   .replace('/*__SHIM_JS__*/', () => read('experiments/mockups/shim.js'))
   .replace('/*__SPEKTRA_JS__*/', () => spektra)
-  .replace('/*__GROUP_VIEW__*/', () => read('src/shared/render-gate.js') + '\n' + read('src/spektra/group-ui.js') + '\n' + read('src/spektra/issue-board.js') + '\n' + read('src/spektra/issue-view.js'))
-  .replace('/*__PUMP_UI__*/', () => read('src/shared/render-gate.js') + '\n' + read('src/pump/pump-ui.js'));
+  .replace('/*__GROUP_VIEW__*/', () => GATE + read('src/spektra/group-ui.js') + '\n' + read('src/spektra/issue-board.js') + '\n' + read('src/spektra/issue-view.js'))
+  .replace('/*__PUMP_UI__*/', () => GATE + read('src/pump/pump-ui.js'));
 writeFileSync(join(root, 'site/guide/mockup/groups.html'), groups);
 console.log('wrote site/guide/mockup/groups.html', groups.length, 'bytes');
 
