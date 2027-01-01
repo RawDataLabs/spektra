@@ -119,6 +119,7 @@ table.lgt tr.hot td{background:color-mix(in srgb,var(--amber) 22%,transparent)}
 .b-bi{color:var(--dim);border-color:var(--dim)} .b-m4l{color:var(--violet);border-color:var(--violet)} .b-own{color:var(--bg);background:var(--violet);border-color:var(--violet)} .b-midi{color:var(--text);border-color:var(--line)}
 @media (max-width:700px){table.lgt thead{display:none} table.lgt tr{display:block;border-bottom:2px solid var(--line);padding:4px 0} table.lgt td{display:block;border:0;padding:3px 6px} table.lgt td::before{content:attr(data-th);display:block;font-size:.68rem;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--dim)}}
 .spkl{display:block;margin-top:.35em;color:var(--dim);font-size:.93em}
+@media (max-width:700px){table.stk thead{display:none} table.stk tr{display:block;border-bottom:2px solid var(--line);padding:4px 0} table.stk td{display:block;border:0;padding:3px 6px} table.stk td::before{content:attr(data-th);display:block;font-size:.68rem;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--dim)}}
 </style>
 <style>
 /* accordions */
@@ -200,8 +201,8 @@ a.cat .badge{align-self:flex-start;margin-top:3px}
 <section id="start"><details class="acc" open data-keep><summary><h2>0. Read this first</h2><span class="acc-sum">The labels and note names used on this page.</span></summary>
 <ul>
   <li><span class="badge b-fact">Physics</span> follows from arithmetic (e.g. a 16th note lasts 15 000 ÷ BPM ms).</li>
-  <li><span class="badge b-conv">Convention</span> is what a cited producer or genre guide says. Genre borders overlap and the sources below often disagree; both sides are shown.</li>
-  <li><span class="badge b-meas">Measured</span> means a value read on a store or label page (mostly Beatport track BPMs).</li>
+  <li><span class="badge b-conv">Convention</span> is common practice in the genre, documented in the guides and tutorials cited in brackets. Genre borders overlap and the sources often disagree; both sides are shown.</li>
+  <li><span class="badge b-meas">Measured</span> means a value read from published catalogue data (track BPMs on a store).</li>
   <li><span class="badge b-gap">Original pattern</span> marks every MIDI pattern on this page: genre-typical starting points built from the conventions cited next to them, <strong>not transcribed from any track</strong>. Nothing here describes an artist's actual bassline.</li>
 </ul>
 <div class="callout warn">
@@ -221,14 +222,14 @@ a.cat .badge{align-self:flex-start;margin-top:3px}
 </details></section>
 
 <section id="genres"><details class="acc"><summary><h2>2. The genres</h2><span class="acc-sum">What defines each style, with patterns to load into the lab.</span></summary>
-<p>Each card says what the cited sources say defines the style, gives its tempo, shows the patterns for it (click a mini grid to load it into the <a href="#lab">lab</a>) and one thing to check in Spektra. The notes about "Repeats?", pitch and phase advice come from each pattern rendered as a simple synthetic kick and sine bass; real sounds give different numbers. Production-side detail (track layout, arrangement, FX) is in the main guide's <a href="index.html#genres">genre playbooks</a>; kick design and the kick/bass handover are in <a href="kick-bass.html#kick">Kick, bass and sub</a>.</p>
+<p>Each card describes the style, with its sources in brackets, gives its tempo, shows the patterns for it (click a mini grid to load it into the <a href="#lab">lab</a>) and one thing to check in Spektra. The notes about "Repeats?", pitch and phase advice come from each pattern rendered as a simple synthetic kick and sine bass; real sounds give different numbers. Production-side detail (track layout, arrangement, FX) is in the main guide's <a href="index.html#genres">genre playbooks</a>; kick design and the kick/bass handover are in <a href="kick-bass.html#kick">Kick, bass and sub</a>.</p>
 <div class="genrecards">
 
 <div class="gcard">
   <h4>Progressive psy</h4>
   <div class="bpm">≈ 132–138 BPM</div>
-  <p class="tags">tipworld: "typically 132–138", a rolling, hypnotic bassline "that needs room to breathe"; Psychedelic Island: "often in the low to mid 130s".</p>
-  <p class="tags"><b>Kick + bass:</b> the rolling K-B-B-B (kick on the first 16th of each beat, bass on the other three: WTF Plugins, Myloops). Myloops suggests dropping just one note per bar so "the missing note pulls the ear forward". The gallop (K-·-B-B) is an original variant.</p>
+  <p class="tags">Mid-tempo psy built on a rolling, hypnotic bassline with space between the notes; typically 132–138 BPM (tipworld), the low to mid 130s (Psychedelic Island).</p>
+  <p class="tags"><b>Kick + bass:</b> the rolling K-B-B-B (kick on the first 16th of each beat, bass on the other three) (WTF Plugins; Myloops). Leaving out one bass note per bar pulls the ear forward (Myloops). The gallop (K-·-B-B) is an original variant.</p>
   <canvas data-pat="prog-roll"></canvas><canvas data-pat="prog-gallop"></canvas>
   <p class="tags"><b>Spektra:</b> Group window, LEAD kick, COMPARE bass, BAND Sub: <b>envelope r</b> "take turns" <em>and</em> <b>Handover</b> "clean" (≤ 5 ms), and "Sum vs parts" at the handover not negative. One root every beat, so "Repeats?" stays quiet and Pitch reads one note on both. Headroom: <a href="kick-bass.html#headroom">where it goes</a>.</p>
 </div>
@@ -236,34 +237,34 @@ a.cat .badge{align-self:flex-start;margin-top:3px}
 <div class="gcard">
   <h4>Full-on</h4>
   <div class="bpm">≈ 138–148 BPM</div>
-  <p class="tags">Wikipedia: high energy for peak moments, "melodic, energetic, and crisp basslines", usually 140–148. tipworld: 138–144.</p>
-  <p class="tags"><b>Kick + bass:</b> K-B-B-B on every beat, notes short with zero sustain (Myloops); Myloops' "root swaps" (hold the root for 8 bars, then the 5th or minor 3rd for 2) is how the bass changes, not busier patterns.</p>
+  <p class="tags">High-energy, peak-time psy with melodic, crisp basslines; usually 140–148 BPM (Wikipedia), 138–144 (tipworld).</p>
+  <p class="tags"><b>Kick + bass:</b> K-B-B-B on every beat, notes short with zero sustain. The bass changes by root swaps (the root for 8 bars, then the 5th or minor 3rd for 2) rather than by busier patterns (Myloops).</p>
   <canvas data-pat="fullon-roll"></canvas>
   <p class="tags"><b>Spektra:</b> Pair card "Pitch": kick and bass on the same note (≤ 15 c apart). The kick's note comes from its pitch curve (Waveforms › PITCH, 0 ms = the kick's hit): "still falling" means it never settles, so lengthen the tail or tune it on the spectrum. Then "Handover phase" and the "2nd harmonic" row ("worse there, a trade-off" means choose; <a href="kick-bass.html#fix-h2">fix</a>).</p>
 </div>
 
 <div class="gcard">
   <h4>Psytech / psy-techno</h4>
-  <div class="bpm">128–138 (Beatport) · 140–155 (trance.com.br)</div>
-  <p class="tags">Beatport made Psy-Techno a sub-genre of Techno (Peak Time / Driving) in Jan 2026: techno's "hypnotic pulse" with psytrance sound design and "driving basslines"; early style "often settling between 128–138 BPM" (Beatportal). trance.com.br (Portuguese, translated): 140–155, "dry, extremely percussive" kicks, few melodic elements, texture over big drops.</p>
-  <p class="tags"><b>Kick + bass:</b> techno's four-on-the-floor kick (steps 1, 5, 9, 13: Zynthion) with a bass in the gaps: either rolling 16ths ("the bass plays the three 16ths after each kick", EASY RAVE) or the off-beat 8th Myloops describes. Both patterns are built from those descriptions.</p>
+  <div class="bpm">128–138 (store taxonomy, early style) · 140–155 (trance.com.br)</div>
+  <p class="tags">Techno's hypnotic four-on-the-floor pulse with psytrance sound design and a driving bass; dry, very percussive kicks, few melodic elements, texture rather than big drops (Beatportal; trance.com.br, Portuguese). Tempo bands: 128–138 BPM as the "early style" in a major download store's genre taxonomy (Beatportal), 140–155 (trance.com.br). More in section <a href="#psytech">4</a>.</p>
+  <p class="tags"><b>Kick + bass:</b> techno's four-on-the-floor kick on steps 1, 5, 9 and 13 (Zynthion) with the bass in the gaps: rolling 16ths, three after each kick (EASY RAVE), or an off-beat 8th (Myloops). Both patterns are built from those descriptions.</p>
   <canvas data-pat="psytech-roll"></canvas><canvas data-pat="psytech-offbeat"></canvas>
-  <p class="tags"><b>Spektra:</b> Pump in Follow on the kick (Psy roll or Fit to groove), then "Under the lead": dip and "% back a 16th later". The octave-jump pattern reads "mostly A1" with its notes listed "A1 / A2 (changes)", and phase advice is still given. With the bass written an octave above the kick, phase is checked at the shared frequency, or Spektra says the kick "has little energy at 110 Hz (−35 dB), they barely interact" (our tests).</p>
+  <p class="tags"><b>Spektra:</b> Pump in Follow on the kick (Psy roll or Fit to groove), then "Under the lead": dip and "% back a 16th later". The octave-jump pattern reads "mostly A1" with its notes listed "A1 / A2 (changes)", and phase advice is still given. With the bass written an octave above the kick, phase is checked at the shared frequency, or Spektra says the kick "has little energy at 110 Hz (−35 dB), they barely interact".</p>
 </div>
 
 <div class="gcard">
   <h4>Dark psy and forest</h4>
   <div class="bpm">forest ≈ 145–155 · dark from ≈ 150</div>
-  <p class="tags">Wikipedia: dark psy is "the heavier end", "tempos starting from around 150 bpm, but may often go faster". tipworld: dark and hi-tech "150–170". Trance Nexus: 145–155 for dark/forest.</p>
+  <p class="tags">The heavier, darker end of psytrance, from about 150 BPM and often faster (Wikipedia); 150–170 for dark and hi-tech (tipworld); 145–155 for dark and forest (Trance Nexus).</p>
   <p class="tags"><b>Kick + bass:</b> the same rolling grid, shorter notes because the 16th is shorter (100 ms at 150, 91 ms at 165); the pattern adds one dissonant colour note per bar as an option.</p>
   <canvas data-pat="dark-roll"></canvas>
-  <p class="tags"><b>Spektra:</b> OVERLAP shrinks with tempo; at 150+ BPM aim for "clean" before anything else. Short, low bass notes at this tempo may read "—" for the bass pitch (about 2–3 cycles per note); check the bass on its own spectrum. Written an octave up, the same roll read "E2 / F2 (changes)" with the pitch still given. A colour note once per bar on longer notes reads "mostly" plus the root (my F1 test: "mostly F1 −1 c") and keeps the phase advice.</p>
+  <p class="tags"><b>Spektra:</b> OVERLAP shrinks with tempo; at 150+ BPM aim for "clean" before anything else. Short, low bass notes at this tempo may read "—" for the bass pitch (about 2–3 cycles per note); check the bass on its own spectrum. Written an octave up, the same roll read "E2 / F2 (changes)" with the pitch still given. A colour note once per bar on longer notes reads "mostly" plus the root (e.g. "mostly F1") and keeps the phase advice.</p>
 </div>
 
 <div class="gcard">
   <h4>Hi-tech</h4>
-  <div class="bpm">155–170 (tipworld) · 175–200 (DJ Kaden)</div>
-  <p class="tags">tipworld: hitech "155–170 BPM, where the kick drum becomes a machine-gun"; DJ Kaden (pt): "between 175 and 200 BPM", short kick, synthetic bassline. They disagree by a whole tempo band.</p>
+  <div class="bpm">155–170 (tipworld) · 175–200 (DJ Kaden, Portuguese)</div>
+  <p class="tags">Very fast psy with a short, machine-gun kick and a synthetic bassline; 155–170 BPM (tipworld) or 175–200 (DJ Kaden, Portuguese). The sources disagree by a whole tempo band.</p>
   <p class="tags"><b>Kick + bass:</b> rolling 16ths again; at 180 BPM a 16th is 83 ms, so kick tail and bass notes must be very short (the pattern uses half-16th notes).</p>
   <canvas data-pat="hitech-roll"></canvas>
   <p class="tags"><b>Spektra:</b> at 180 BPM a 16th is 83 ms. The kick's pitch is now read from its pitch curve, but a very short kick may say "still falling". A short bass in the kick's octave can read "—", so phase advice shows grey "n/a"; check the bass on its own spectrum and keep the overlap "clean".</p>
@@ -272,7 +273,7 @@ a.cat .badge{align-self:flex-start;margin-top:3px}
 <div class="gcard">
   <h4>Free tekno (tribe) and hardtekk</h4>
   <div class="bpm">150–185 (free tekno) · 150–170 core (hardtekk)</div>
-  <p class="tags">Wikipedia: free tekno "can vary between 150 and 185 bpm", "a pounding repetitive kick drum"; spelt tekno to differ from techno. Note the naming clash: Wikipedia redirects "Hardtek" to free tekno, while Maxim Schunk's "Hardtekk" guide describes a German tekk lineage at 150–170 where the kick is "the lead voice" and there is "usually no separate bassline". Seedj says the same for hard techno (145–160).</p>
+  <p class="tags">Free-party tekno: a pounding, repetitive kick at 150–185 BPM, spelt "tekno" to set it apart from techno (Wikipedia). Naming clash: "Hardtek" redirects to free tekno (Wikipedia), while the German "hardtekk" lineage sits at 150–170 BPM with the kick as the lead voice and usually no separate bassline (Maxim Schunk). Hard techno at 145–160 is described the same way, with the kick replacing the bassline (Seedj).</p>
   <p class="tags"><b>Kick + bass:</b> kick-as-bass (tune the kick, no bass clip), an off-beat bass under a short kick, or an acid line. All three are original patterns; the sources cited here don't describe free-tekno basslines specifically.</p>
   <canvas data-pat="tekno-kick"></canvas><canvas data-pat="tekno-offbeat"></canvas><canvas data-pat="tekno-acid"></canvas>
   <p class="tags"><b>Spektra:</b> kick-as-bass is one track: Spektra on it, FFT 16384, Smooth Off, Slope 0, hover the lowest peak for its note; S/M at the floor (Channel S). With an off-beat bass, the F1/F2 jumps read "mostly F1" and phase advice is given.</p>
@@ -281,11 +282,11 @@ a.cat .badge{align-self:flex-start;margin-top:3px}
 <div class="gcard">
   <h4>Acid techno (and 303 basics)</h4>
   <div class="bpm">≈ 130–145 · London 90s ≈ 138–150</div>
-  <p class="tags">TechnoThings: "about 130 to 145 BPM, though there is no official range" (Mixgraph estimates 130–140, Techno Airlines 130–145). Classic Trance: London acid techno (Stay Up Forever, from 1993) "~138–150", raw distorted 303 riffs over 4/4 percussion.</p>
+  <p class="tags">Raw, distorted 303 riffs over 4/4 percussion. About 130–145 BPM with no fixed range (TechnoThings; Mixgraph 130–140; Techno Airlines 130–145); London acid techno of the 1990s about 138–150 (Classic Trance).</p>
   <p class="tags"><b>303 line:</b> one bar of 16ths around one root, octave jumps, rests, 3–5 accents (velocity ≥ 100 in most 303 emulations) and a few slides written as overlapping notes (Plugg Supply, Oscillate Audio). "Acidcore" / "acid tekno": there is no reliable definition in the sources, so they are only covered as the tekno acid pattern.</p>
   <canvas data-pat="acid-303"></canvas>
   <p class="tags">Build the sound stage by stage: <a href="#acid-line">section 6</a>.</p>
-  <p class="tags"><b>Spektra:</b> BAND Low (an acid line lives above 120 Hz): Clash › TIME-FREQ to see the line under the kick, the Clash card and the matrix cell (red = loud together in the same range). Pitch lists the notes, e.g. "A1 / A2 / C2 / E2 (changes)", and phase advice is withheld ("notes change"); that's expected for acid. "Repeats?" also warns in the Low band (−3.2 to −3.6 dB in our tests). Slides overlap by design, so expect overlap in "Transitions".</p>
+  <p class="tags"><b>Spektra:</b> BAND Low (an acid line lives above 120 Hz): Clash › TIME-FREQ to see the line under the kick, the Clash card and the matrix cell (red = loud together in the same range). Pitch lists the notes, e.g. "A1 / A2 / C2 / E2 (changes)", and phase advice is withheld ("notes change"); that's expected for acid. "Repeats?" also warns in the Low band (about −3.5 dB). Slides overlap by design, so expect overlap in "Transitions".</p>
 </div>
 
 </div>
@@ -342,21 +343,22 @@ a.cat .badge{align-self:flex-start;margin-top:3px}
 </ul>
 </details></section>
 
-<section id="psytech"><details class="acc"><summary><h2>4. Psytech: what defines it</h2><span class="acc-sum">Psytech as a scene label, its sound, and where its tempos sit.</span></summary>
-<p>"Psytech" (psy-techno) is a scene label more than a store category. Beatport only added <em>Psy-Techno</em> in January 2026, as a sub-genre of Techno, and most psytech-leaning releases are still tagged <em>Psy-Trance</em> or <em>Progressive Psy</em> (<a href="https://www.beatportal.com/articles/1257068-beatport-launches-new-sub-genre-psy-techno">Beatportal</a>).</p>
+<section id="psytech"><details class="acc"><summary><h2>4. Psytech: what defines it</h2><span class="acc-sum">The sound, how the name is used, and where the tempos sit.</span></summary>
+<p>"Psytech" (psy-techno) names music between progressive psy and techno. It is a scene name more than a store category: a major download store's genre taxonomy added <em>Psy-Techno</em> as a sub-genre of Techno in January 2026, and most psytech-leaning releases there are still filed as Psy-Trance or Progressive Psy (Beatportal). Store categories document how music is filed, not what defines the style.</p>
 <div class="grid2">
 <div class="card"><h4>The sound</h4><ul>
-<li>Techno's hypnotic pulse with psytrance sound design and driving basslines (Beatportal).</li>
-<li>Dry, very percussive kicks; few melodic elements; texture and development over big drops (trance.com.br).</li>
-<li>Kick and bass usually take turns: a rolling 16th bass in the gaps, or an off-beat 8th bass (patterns in section <a href="#genres">2</a>).</li>
+<li>A dry, very percussive four-on-the-floor kick (Zynthion; trance.com.br).</li>
+<li>The bass in the gaps: rolling 16ths after each kick, or an off-beat 8th (EASY RAVE; Myloops). Patterns in section <a href="#genres">2</a>.</li>
+<li>Hypnotic repetition with psytrance sound design; few melodic elements; development through texture rather than big drops (Beatportal; trance.com.br).</li>
+<li>Tempo bands: 128–138 BPM ("early style", Beatportal) and 140–155 (trance.com.br).</li>
 </ul><p><span class="badge b-conv">Convention</span></p></div>
-<div class="card"><h4>The scene</h4><ul>
-<li>Grew out of progressive psy and techno crossovers; psy labels opened techno-leaning outlets (Beatportal quotes Iboga Records saying its IbogaTech imprint is "embracing" psy-tech).</li>
-<li>"Also called psytech" (Doubleclap).</li>
-<li>On stores the same producers often release under both psy and techno tags, so genre tags alone don't pin the style down.</li>
+<div class="card"><h4>How the name is used</h4><ul>
+<li>It grew from crossovers between progressive psy and techno; psy labels opened techno-leaning imprints (Beatportal).</li>
+<li>"Psytech" and "psy-techno" are used for the same music (Doubleclap).</li>
+<li>The same release can be filed under psy or techno tags depending on the store, so tags alone don't define the style.</li>
 </ul><p><span class="badge b-conv">Convention</span></p></div>
 </div>
-<div class="callout tip"><p><strong>Where the tempos sit</strong> <span class="badge b-meas">Measured</span>: in a small sample of psy-tagged psytech releases on Beatport (labels such as Iboga, Zenon and HOMmega), most tracks sit between <strong>138 and 147 BPM</strong>. That is above Beatport's "early psy-techno" 128–138 and at the bottom of trance.com.br's 140–155, so <strong>140–143 BPM</strong> is a sensible place to start a psytech sketch. Techno-tagged "mystical techno" releases from the same circles run faster, about 147–162. Several tracks in the sample were listed at 68–85 BPM, which is half time (section <a href="#dbbpm">7</a>). A small sample from one store, not a survey.</p></div>
+<div class="callout tip"><p><strong>Where the tempos sit</strong> <span class="badge b-meas">Measured</span>: in a small sample of psy-tagged psytech releases in one download store's catalogue, most tracks sit between <strong>138 and 147 BPM</strong>. That is above the store's early band (128–138) and at the bottom of 140–155 (trance.com.br), so <strong>140–143 BPM</strong> is a reasonable starting tempo for a psytech sketch. Techno-tagged releases in the same sample run faster, about 147–162. Several listings read 68–85 BPM, which is half time (section <a href="#dbbpm">7</a>).</p></div>
 </details></section>
 
 <section id="live"><details class="acc"><summary><h2>5. Entering it in Live 12</h2><span class="acc-sum">Entering the patterns in Live 12.</span></summary>
@@ -364,7 +366,7 @@ a.cat .badge{align-self:flex-start;margin-top:3px}
   <li><strong>Two tracks</strong>, matching your Set: a MIDI track with a Drum Rack (kick sample or DS Kick on the C1 pad, MIDI 36) and a MIDI track with the bass synth. Kick and bass .mid files are separate so each lands on its own track. Drag a .mid from Finder or the download onto the track to make a clip (Live manual: <em>MIDI Clips and MIDI Files</em>).</li>
   <li><strong>Grid 1/16:</strong> the current grid setting is on the right of the Clip View header; grid snapping can be toggled with ⌘4. Draw notes with <strong>Draw Mode</strong> (press <kbd>B</kbd>) or double-click (<a href="https://www.ableton.com/en/live-manual/12/editing-midi/">Editing MIDI</a>).</li>
   <li><strong>Velocity</strong> in the <strong>Velocity Editor</strong> under the notes: accents 110–127, the rest 80–100. Make sure your synth responds to velocity (e.g. route velocity to filter envelope or volume) or accents do nothing.</li>
-  <li><strong>Length:</strong> drag note ends. Rolling psy notes: half to three-quarters of a 16th; the amp envelope should also end before the next note (Myloops: zero sustain).</li>
+  <li><strong>Length:</strong> drag note ends. Rolling psy notes: half to three-quarters of a 16th; the amp envelope should also end before the next note, with zero sustain (Myloops).</li>
   <li><strong>Slides (303-style):</strong> overlap two notes. In <strong>Drift</strong> set Voice Mode to Mono and enable <strong>Legato</strong> (a new note "will change its pitch without resetting its envelopes") and set <strong>Glide</strong>. In <strong>Operator</strong> set Voices to 1 ("overlapping voices will be played legato") and turn on Glide with Glide Time (<a href="https://www.ableton.com/en/live-manual/12/live-instrument-reference/">Instrument Reference</a>).</li>
   <li><strong>MIDI Tools</strong> (<a href="https://www.ableton.com/en/live-manual/12/midi-tools/">manual</a>): the <strong>Rhythm</strong> generator makes a note pattern for one pitch or Drum Rack pad, useful for a quick kick or off-beat bass; transformations such as <strong>Connect</strong> fill gaps between notes with new, partly random notes. Treat both as idea generators, then edit by hand.</li>
   <li><strong>Tune</strong> the kick to the bass root: see <a href="kick-bass.html#recipes">Recipes in Live 12 Suite</a> and the <a href="kick-bass.html#workflow">workflow</a>. In Spektra, read the Pair card's <strong>Pitch</strong> (both on the root), <strong>Sum vs parts</strong> (the handover figure shouldn't go negative) and <strong>Handover phase</strong> with its <strong>2nd harmonic</strong> row; a shift is right at the note, so check it by ear. Grey "n/a" gives the reason there's no advice (<a href="kick-bass.html#spektra">how to read it</a>). Fixes and devices: <a href="kick-bass.html#fixes">by problem</a> · <a href="kick-bass.html#devices">device compendium</a>.</li>
@@ -423,36 +425,37 @@ a.cat .badge{align-self:flex-start;margin-top:3px}
 </ul>
 </details></section>
 
-<section id="sources"><details class="acc"><summary><h2>8. Sources</h2><span class="acc-sum">Where the numbers come from.</span></summary>
-<div class="tablewrap"><table class="src">
-<thead><tr><th>Source</th><th>Used for</th></tr></thead>
+<section id="sources"><details class="acc"><summary><h2>8. Sources</h2><span class="acc-sum">Where the numbers and conventions come from.</span></summary>
+<p>A reference list: each entry records which fact or convention it documents. Weight comes from the claim labels in section <a href="#start">0</a>, not from the source.</p>
+<div class="tablewrap"><table class="src stk">
+<thead><tr><th>Title</th><th>Publisher</th><th>Type</th><th>Cited for</th></tr></thead>
 <tbody>
-<tr><td><a href="https://en.wikipedia.org/wiki/Psychedelic_trance">Psychedelic trance (Wikipedia)</a></td><td>Full-on 140–148, dark psy from ~150</td></tr>
-<tr><td><a href="https://en.wikipedia.org/wiki/Goa_trance">Goa trance (Wikipedia)</a></td><td>130–150 reference</td></tr>
-<tr><td><a href="https://en.wikipedia.org/wiki/Free_tekno">Free tekno (Wikipedia)</a></td><td>150–185, pounding kick, tekno vs techno</td></tr>
-<tr><td><a href="https://tipworld.co.uk/psytrance-bpm">tipworld: Psytrance BPM explained</a></td><td>Progressive 132–138, full-on 138–144, dark/hitech 150–170, hitech 155–170</td></tr>
-<tr><td><a href="https://psychedelicisland.com/en/articles/what-is-psytrance">Psychedelic Island: What is psytrance?</a></td><td>Progressive "low to mid 130s", full-on 140–148</td></tr>
-<tr><td><a href="https://trance-nexus.com/blog/what-is-psytrance">Trance Nexus: What is psytrance?</a></td><td>Dark/forest 145–155; calls the bass a "rolling triplet"</td></tr>
-<tr><td><a href="https://djkaden.com.br/blog/hi-tech-psytrance-guia/">DJ Kaden: Hi-Tech Psytrance (pt)</a></td><td>Hi-tech 175–200</td></tr>
-<tr><td><a href="https://www.beatportal.com/articles/1257068-beatport-launches-new-sub-genre-psy-techno">Beatportal: Beatport launches Psy-Techno</a></td><td>Definition, 128–138, IbogaTech quote</td></tr>
-<tr><td><a href="https://doubleclap.dance/what-is-psy-techno/">Doubleclap: What is psy-techno?</a></td><td>"Also called psytech"</td></tr>
-<tr><td><a href="https://www.trance.com.br/estilo/psytech">trance.com.br: Psytech (pt)</a></td><td>140–155, percussive kicks, texture over drops</td></tr>
-<tr><td><a href="https://www.zynthion.com/guides/how-to-make-techno">Zynthion: How to make techno</a></td><td>Kick on steps 1, 5, 9, 13; techno 125–140</td></tr>
-<tr><td><a href="https://easyrave.com/make-techno-online">EASY RAVE: Make techno online</a></td><td>Bass plays the three 16ths after each kick</td></tr>
-<tr><td><a href="https://www.seedj.com/learn/hard-techno-production-guide">Seedj: Hard techno production guide</a></td><td>145–160; kick replaces the bassline</td></tr>
-<tr><td><a href="https://maximschunk.com/news/how-to-make-hardtekk-guide">Maxim Schunk: How to make Hardtekk</a></td><td>150–170 core, kick as lead, no separate bass, pitch drop 40–80 ms</td></tr>
-<tr><td><a href="https://techno-things.com/guides/acid-techno">TechnoThings: Acid techno</a></td><td>130–145, "no official range"</td></tr>
-<tr><td><a href="https://www.classictrance.com/blog/acid-trance-vs-acid-techno">Classic Trance: Acid trance vs acid techno</a></td><td>London acid techno ~138–150, Stay Up Forever</td></tr>
-<tr><td><a href="https://plugg-supply.net/articles/how-to-program-an-acid-bassline">Plugg Supply: Program an acid bassline</a></td><td>3–5 accents, velocity ≥ 100 = accent, slides as overlaps, ~60 ms glide</td></tr>
-<tr><td><a href="https://oscillateaudio.com/guides/how-to-make-an-acid-bassline">Oscillate Audio: Acid bassline</a></td><td>Octave jumps, rests, 2–3 slides, Drift Legato</td></tr>
-<tr><td><a href="https://www.myloops.net/how-to-make-a-psytrance-rolling-bassline">Myloops: Psytrance rolling bassline</a></td><td>K-B-B-B steps, zero sustain, missing note, root swaps</td></tr>
-<tr><td><a href="https://www.myloops.net/how-to-make-psytrance-kick-and-bass-work-together">Myloops: Kick and bass lock-in</a></td><td>Off-beat eighth bass</td></tr>
-<tr><td><a href="https://wtfplugins.com/en/learn/how-to-make-psytrance-bass/">WTF Plugins: Psytrance bass</a></td><td>Kick and bass take turns</td></tr>
-<tr><td><a href="https://en.wikipedia.org/wiki/General_MIDI">General MIDI (Wikipedia)</a></td><td>Note 36 = bass drum</td></tr>
-<tr><td><a href="https://www.ableton.com/en/live-manual/12/editing-midi/">Live 12: Editing MIDI</a></td><td>Grid, Draw Mode, Velocity Editor</td></tr>
-<tr><td><a href="https://www.ableton.com/en/live-manual/12/midi-tools/">Live 12: MIDI Tools</a></td><td>Rhythm, Connect</td></tr>
-<tr><td><a href="https://www.ableton.com/en/live-manual/12/live-instrument-reference/">Live 12: Instrument Reference</a></td><td>Drift Legato/Glide, Operator Voices/Glide</td></tr>
-<tr><td>Beatport track pages (psy-tagged releases on psytech-leaning labels)</td><td>Track BPMs, labels, tags (section <a href="#psytech">4</a>)</td></tr>
+<tr><td data-th="Title"><a href="https://en.wikipedia.org/wiki/Psychedelic_trance">Psychedelic trance</a></td><td data-th="Publisher">Wikipedia</td><td data-th="Type">Article</td><td data-th="Cited for">Full-on 140–148; dark psy from about 150</td></tr>
+<tr><td data-th="Title"><a href="https://en.wikipedia.org/wiki/Goa_trance">Goa trance</a></td><td data-th="Publisher">Wikipedia</td><td data-th="Type">Article</td><td data-th="Cited for">130–150 reference</td></tr>
+<tr><td data-th="Title"><a href="https://en.wikipedia.org/wiki/Free_tekno">Free tekno</a></td><td data-th="Publisher">Wikipedia</td><td data-th="Type">Article</td><td data-th="Cited for">150–185; repetitive kick; the tekno/techno spelling; "Hardtek" redirect</td></tr>
+<tr><td data-th="Title"><a href="https://tipworld.co.uk/psytrance-bpm">Psytrance BPM explained</a></td><td data-th="Publisher">tipworld</td><td data-th="Type">Article</td><td data-th="Cited for">Progressive 132–138, full-on 138–144, dark/hi-tech 150–170, hi-tech 155–170</td></tr>
+<tr><td data-th="Title"><a href="https://psychedelicisland.com/en/articles/what-is-psytrance">What is psytrance?</a></td><td data-th="Publisher">Psychedelic Island</td><td data-th="Type">Article</td><td data-th="Cited for">Progressive in the low to mid 130s</td></tr>
+<tr><td data-th="Title"><a href="https://trance-nexus.com/blog/what-is-psytrance">What is psytrance?</a></td><td data-th="Publisher">Trance Nexus</td><td data-th="Type">Article</td><td data-th="Cited for">Dark/forest 145–155</td></tr>
+<tr><td data-th="Title"><a href="https://djkaden.com.br/blog/hi-tech-psytrance-guia/">Hi-Tech Psytrance (Portuguese)</a></td><td data-th="Publisher">DJ Kaden</td><td data-th="Type">Article</td><td data-th="Cited for">Hi-tech 175–200</td></tr>
+<tr><td data-th="Title"><a href="https://www.beatportal.com/articles/1257068-beatport-launches-new-sub-genre-psy-techno">Beatport launches new sub-genre Psy-Techno</a></td><td data-th="Publisher">Beatportal</td><td data-th="Type">Article</td><td data-th="Cited for">Store taxonomy (Psy-Techno under Techno, January 2026); early band 128–138; psy labels opening techno-leaning imprints</td></tr>
+<tr><td data-th="Title"><a href="https://doubleclap.dance/what-is-psy-techno/">What is psy-techno?</a></td><td data-th="Publisher">Doubleclap</td><td data-th="Type">Article</td><td data-th="Cited for">The two names for the style</td></tr>
+<tr><td data-th="Title"><a href="https://www.trance.com.br/estilo/psytech">Psytech (Portuguese)</a></td><td data-th="Publisher">trance.com.br</td><td data-th="Type">Article</td><td data-th="Cited for">140–155; dry, percussive kicks; texture over drops</td></tr>
+<tr><td data-th="Title"><a href="https://www.zynthion.com/guides/how-to-make-techno">How to make techno</a></td><td data-th="Publisher">Zynthion</td><td data-th="Type">Article</td><td data-th="Cited for">Kick on steps 1, 5, 9, 13; techno 125–140</td></tr>
+<tr><td data-th="Title"><a href="https://easyrave.com/make-techno-online">Make techno online</a></td><td data-th="Publisher">EASY RAVE</td><td data-th="Type">Article</td><td data-th="Cited for">Bass on the three 16ths after each kick</td></tr>
+<tr><td data-th="Title"><a href="https://www.seedj.com/learn/hard-techno-production-guide">Hard techno production guide</a></td><td data-th="Publisher">Seedj</td><td data-th="Type">Article</td><td data-th="Cited for">145–160; the kick replaces the bassline</td></tr>
+<tr><td data-th="Title"><a href="https://maximschunk.com/news/how-to-make-hardtekk-guide">How to make Hardtekk</a></td><td data-th="Publisher">Maxim Schunk</td><td data-th="Type">Article</td><td data-th="Cited for">150–170 core; kick as lead; no separate bass; pitch drop 40–80 ms</td></tr>
+<tr><td data-th="Title"><a href="https://techno-things.com/guides/acid-techno">Acid techno</a></td><td data-th="Publisher">TechnoThings</td><td data-th="Type">Article</td><td data-th="Cited for">130–145, no fixed range</td></tr>
+<tr><td data-th="Title"><a href="https://www.classictrance.com/blog/acid-trance-vs-acid-techno">Acid trance vs acid techno</a></td><td data-th="Publisher">Classic Trance</td><td data-th="Type">Article</td><td data-th="Cited for">London acid techno about 138–150</td></tr>
+<tr><td data-th="Title"><a href="https://plugg-supply.net/articles/how-to-program-an-acid-bassline">How to program an acid bassline</a></td><td data-th="Publisher">Plugg Supply</td><td data-th="Type">Article</td><td data-th="Cited for">3–5 accents; velocity ≥ 100 as accent; slides as overlaps; about 60 ms glide</td></tr>
+<tr><td data-th="Title"><a href="https://oscillateaudio.com/guides/how-to-make-an-acid-bassline">How to make an acid bassline</a></td><td data-th="Publisher">Oscillate Audio</td><td data-th="Type">Article</td><td data-th="Cited for">Octave jumps, rests, 2–3 slides, Drift Legato</td></tr>
+<tr><td data-th="Title"><a href="https://www.myloops.net/how-to-make-a-psytrance-rolling-bassline">How to make a psytrance rolling bassline</a></td><td data-th="Publisher">Myloops</td><td data-th="Type">Article</td><td data-th="Cited for">K-B-B-B steps; zero sustain; the missing note; root swaps</td></tr>
+<tr><td data-th="Title"><a href="https://www.myloops.net/how-to-make-psytrance-kick-and-bass-work-together">How to make psytrance kick and bass work together</a></td><td data-th="Publisher">Myloops</td><td data-th="Type">Article</td><td data-th="Cited for">Off-beat 8th bass</td></tr>
+<tr><td data-th="Title"><a href="https://wtfplugins.com/en/learn/how-to-make-psytrance-bass/">How to make psytrance bass</a></td><td data-th="Publisher">WTF Plugins</td><td data-th="Type">Article</td><td data-th="Cited for">Kick and bass take turns</td></tr>
+<tr><td data-th="Title"><a href="https://en.wikipedia.org/wiki/General_MIDI">General MIDI</a></td><td data-th="Publisher">Wikipedia</td><td data-th="Type">Article</td><td data-th="Cited for">Note 36 = bass drum</td></tr>
+<tr><td data-th="Title"><a href="https://www.ableton.com/en/live-manual/12/editing-midi/">Editing MIDI</a></td><td data-th="Publisher">Ableton</td><td data-th="Type">Manual</td><td data-th="Cited for">Grid, Draw Mode, Velocity Editor</td></tr>
+<tr><td data-th="Title"><a href="https://www.ableton.com/en/live-manual/12/midi-tools/">MIDI Tools</a></td><td data-th="Publisher">Ableton</td><td data-th="Type">Manual</td><td data-th="Cited for">Rhythm, Connect</td></tr>
+<tr><td data-th="Title"><a href="https://www.ableton.com/en/live-manual/12/live-instrument-reference/">Live Instrument Reference</a></td><td data-th="Publisher">Ableton</td><td data-th="Type">Manual</td><td data-th="Cited for">Drift Legato and Glide; Operator Voices and Glide</td></tr>
+<tr><td data-th="Title">Psy-Trance, Progressive Psy and Psy-Techno track listings</td><td data-th="Publisher">Beatport</td><td data-th="Type">Store page</td><td data-th="Cited for">Track BPMs and genre tags (section <a href="#psytech">4</a>)</td></tr>
 </tbody></table></div>
 </details></section>
 
@@ -475,7 +478,7 @@ a.cat .badge{align-self:flex-start;margin-top:3px}
     { id: "prog-gallop", name: "Progressive psy · gallop K-·-B-B", bpm: 136, root: 30, kick: K4, bass: (function () { var o = []; for (var b = 0; b < 4; b++) { o.push([b * 4 + 2, 0, 92, 0.75, ""]); o.push([b * 4 + 3, 0, 86, 0.75, ""]); } return o; })(),
       note: "two bass notes per beat, leaving the 16th after the kick empty so a longer kick tail has room." },
     { id: "fullon-roll", name: "Full-on · rolling K-B-B-B", bpm: 145, root: 29, kick: K4, bass: roll([100, 88, 94], 0.7),
-      note: "All twelve bass 16ths on the root, short notes (Myloops: zero sustain). Change notes every few bars (Myloops' \"root swaps\"), not inside the bar. Velocities are my construction." },
+      note: "All twelve bass 16ths on the root, short notes with zero sustain (Myloops). Change notes every few bars (Myloops' \"root swaps\"), not inside the bar. Velocities are my construction." },
     { id: "psytech-roll", name: "Psytech · rolling 16ths in the gaps", bpm: 141, root: 33, kick: [[0, 120], [4, 120], [8, 120], [12, 120]], bass: (function () { var o = roll([88, 80, 104], 0.55); o[o.length - 1][4] = "a"; o[o.length - 1][2] = 112; return o; })(),
       note: "Built from \"the bass plays the three 16ths after each kick\" (EASY RAVE) and Beatport's psy-techno description; harder kick, shorter notes, a push on the 16th before each kick and an accent into the next bar." },
     { id: "psytech-offbeat", name: "Psytech · off-beat 8th bass", bpm: 140, root: 33, kick: [[0, 120], [4, 120], [8, 120], [12, 120]], bass: [[2, 0, 100, 1.5, ""], [6, 0, 96, 1.5, ""], [10, 0, 100, 1.5, ""], [14, 12, 104, 1.5, ""]],
@@ -560,7 +563,7 @@ a.cat .badge{align-self:flex-start;margin-top:3px}
     { g: "Goa trance (reference)", r: [[130, 150, "Wikipedia"]] },
     { g: "Progressive psy", r: [[132, 138, "tipworld"]], d: "Psychedelic Island: \"low to mid 130s\"" },
     { g: "Full-on", r: [[140, 148, "Wikipedia"], [138, 144, "tipworld"]], d: "≈ 2–4 BPM apart" },
-    { g: "Psytech / psy-techno", r: [[128, 138, "Beatport (early style)"], [140, 155, "trance.com.br"]], d: "Sources barely overlap; released psy-tagged tracks cluster at 138–147" },
+    { g: "Psytech / psy-techno", r: [[128, 138, "store taxonomy (early)"], [140, 155, "trance.com.br"]], d: "Sources barely overlap; released psy-tagged tracks cluster at 138–147" },
     { g: "Forest", r: [[145, 155, "Trance Nexus (dark/forest)"]] },
     { g: "Dark psy", r: [[150, 170, "tipworld (dark + hitech)"]], d: "Wikipedia: \"from around 150 bpm, but may often go faster\"" },
     { g: "Hi-tech", r: [[155, 170, "tipworld"], [175, 200, "DJ Kaden"]], d: "No overlap: 155–170 vs 175–200" },

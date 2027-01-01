@@ -88,6 +88,7 @@ table.lgt td{transition:background .3s}
 table.lgt tr.hot td{background:color-mix(in srgb,var(--amber) 22%,transparent)}
 .b-bi{color:var(--dim);border-color:var(--dim)} .b-m4l{color:var(--violet);border-color:var(--violet)} .b-own{color:var(--bg);background:var(--violet);border-color:var(--violet)} .b-midi{color:var(--text);border-color:var(--line)}
 @media (max-width:700px){table.lgt thead{display:none} table.lgt tr{display:block;border-bottom:2px solid var(--line);padding:4px 0} table.lgt td{display:block;border:0;padding:3px 6px} table.lgt td::before{content:attr(data-th);display:block;font-size:.68rem;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--dim)}}
+@media (max-width:700px){table.stk thead{display:none} table.stk tr{display:block;border-bottom:2px solid var(--line);padding:4px 0} table.stk td{display:block;border:0;padding:3px 6px} table.stk td::before{content:attr(data-th);display:block;font-size:.68rem;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--dim)}}
 </style>
 <style>
 /* accordions */
@@ -277,7 +278,7 @@ a.cat .badge{align-self:flex-start;margin-top:3px}
 <tr><td>2048</td><td class="num">21.5 Hz</td><td class="num">46.4 ms</td><td class="num">23.4 Hz</td><td class="num">42.7 ms</td><td>≈ 47 Hz apart: no detail in the sub</td></tr>
 <tr><td>4096 (default)</td><td class="num">10.8 Hz</td><td class="num">92.9 ms</td><td class="num">11.7 Hz</td><td class="num">85.3 ms</td><td>≈ 23 Hz apart: fine above ~300 Hz</td></tr>
 <tr><td>8192</td><td class="num">5.38 Hz</td><td class="num">185.8 ms</td><td class="num">5.86 Hz</td><td class="num">170.7 ms</td><td>≈ 12 Hz apart: usable kick/bass view</td></tr>
-<tr><td>16384</td><td class="num">2.69 Hz</td><td class="num">371.5 ms</td><td class="num">2.93 Hz</td><td class="num">341.3 ms</td><td>≈ 6 Hz apart: best sub detail, slowest</td></tr>
+<tr><td>16384</td><td class="num">2.69 Hz</td><td class="num">371.5 ms</td><td class="num">2.93 Hz</td><td class="num">341.3 ms</td><td>≈ 6 Hz apart: finest sub detail, slowest</td></tr>
 </tbody></table></div>
 <p><strong>Why this matters for the low end:</strong> a semitone at 45 Hz is only about 2.7 Hz wide (F1 = 43.65 Hz, F♯1 = 46.25 Hz). Even at 16384 points and 48 kHz one bin (2.93 Hz) is wider than a semitone there. So in the sub, an FFT can tell you roughly <em>which note</em>, not how many cents. Two practical tricks:</p>
 <ul>
@@ -293,7 +294,7 @@ a.cat .badge{align-self:flex-start;margin-top:3px}
   <li>Its highest side lobe is about −31 dB and the side lobes fall off quickly, which is a good general-purpose compromise for music.</li>
   <li>It halves the amplitude on average (coherent gain 0.5). Spektra compensates with the scale factor <code>(4/N)²</code>, so a <strong>full-scale sine reads 0 dB</strong>. A full-scale 1 kHz sine peaks at 1 kHz at ~0 dBFS for all four sizes.</li>
 </ul>
-<p><strong>Overlap</strong> is how much consecutive analysis windows share. Classic analyzers use a fixed hop (e.g. 50% or 75%). Spektra has no fixed hop: on every redraw (≈ every 33 ms) it analyses the <em>newest</em> <em>N</em> samples. Effective overlap is therefore about 23% at 2048, 61% at 4096, 81% at 8192 and 90% at 16384 (48 kHz). High overlap means every bit of audio is seen several times, so a short hit is not missed between frames.</p>
+<p><strong>Overlap</strong> is how much consecutive analysis windows share. Many analyzers use a fixed hop (e.g. 50% or 75%). Spektra has no fixed hop: on every redraw (≈ every 33 ms) it analyses the <em>newest</em> <em>N</em> samples. Effective overlap is therefore about 23% at 2048, 61% at 4096, 81% at 8192 and 90% at 16384 (48 kHz). High overlap means every bit of audio is seen several times, so a short hit is not missed between frames.</p>
 <div class="callout"><p><strong>Level of noise vs tones:</strong> Spektra shows the <em>mean</em> power per bin. A sine keeps the same reading at every FFT size, but broadband noise (hats, reverb tails, a full mix) reads about <strong>3 dB lower each time you double the FFT size</strong>, because its power is shared among twice as many bins. Only compare curves taken at the same FFT size.</p></div>
 
 <h3 id="averaging">2.4 Averaging and fractional-octave smoothing</h3>
@@ -304,7 +305,7 @@ a.cat .badge{align-self:flex-start;margin-top:3px}
 <p>Music has much more energy in the low end than in the highs. Plotted raw, a good mix looks like a steep slide downward, and you can't see small humps on it. Analyzers therefore add a <strong>tilt</strong> that rotates the display around a pivot. Spektra adds <code>slope × log2(f / 1000 Hz)</code> dB, so the pivot is 1 kHz: with the default 4.5 dB/oct, 100 Hz is lowered by 14.9 dB and 10 kHz raised by 14.9 dB. It is <strong>display only</strong>; the audio is untouched.</p>
 <ul>
   <li><strong>3 dB/oct</strong> makes <a href="https://en.wikipedia.org/wiki/Pink_noise">pink noise</a> (−3 dB per octave) look flat.</li>
-  <li><strong>4.5 dB/oct</strong> is Voxengo SPAN's default; Voxengo says it is chosen because the spectrum of contemporary music closely follows that slope. A balanced mix looks roughly flat, so humps and holes stand out.</li>
+  <li><strong>4.5 dB/oct</strong> is Voxengo SPAN's default, chosen because the spectrum of contemporary music closely follows that slope (Voxengo Q&amp;A). A balanced mix looks roughly flat, so humps and holes stand out.</li>
   <li><strong>0 dB/oct</strong> shows true per-bin levels, e.g. when you want to read the absolute level of a sub sine.</li>
 </ul>
 
@@ -323,7 +324,7 @@ a.cat .badge{align-self:flex-start;margin-top:3px}
   <li><strong>Side</strong> S = (L − R) / 2: what differs between the sides: width, reverb, stereo chorus. A mono signal has S = 0.</li>
   <li><strong>Stereo (St)</strong>: the <em>average of the L and R power spectra</em>. This is not the same as Mid: content that cancels in Mid still shows in St.</li>
 </ul>
-<p><strong>Correlation</strong> = E[L·R] / √(E[L²]·E[R²]), averaged over 500 ms in Spektra. +1 means L and R are identical (mono). 0 means unrelated (e.g. independent noise per side). Negative values mean the sides are working against each other: summed to mono, that content gets quieter or disappears. Low end with negative correlation is the classic "the bass vanished on the club system" problem.</p>
+<p><strong>Correlation</strong> = E[L·R] / √(E[L²]·E[R²]), averaged over 500 ms in Spektra. +1 means L and R are identical (mono). 0 means unrelated (e.g. independent noise per side). Negative values mean the sides are working against each other: summed to mono, that content gets quieter or disappears. Low end with negative correlation is a common cause of "the bass vanished on the club system".</p>
 </details></section>
 
 <!-- ============================================================ 3 -->
@@ -662,7 +663,7 @@ node tools/build-mockup.mjs &amp;&amp; node tools/shot.mjs screenshots   # brows
 <tr><td>Ratio / knee</td><td>4:1 or higher, hard knee</td><td>4:1–∞, knee to taste</td><td>Hard knee = mechanical, predictable duck.</td></tr>
 <tr><td>Lookahead</td><td>Compressor offers 0, 1 or 10 ms</td><td>Same</td><td>Lookahead adds latency to that track (Live compensates it). Rarely needed if attack is fast.</td></tr>
 </tbody></table></div>
-<p><small>Sources for the ranges: Myloops' rolling-bassline article (2–4 dB, release ~40–70 ms, back at 0 dB before the next 16th) and Erik Ammann's sidechain guide (75–90% recovery before the next kick); both are in the <a href="#resources">resource library</a>.</small></p>
+<p><small>Sources for the ranges: 2–4 dB, release about 40–70 ms, back at 0 dB before the next 16th (Myloops, rolling bassline); 75–90 % recovered before the next kick (Erik Ammann, sidechain compression). Both are in the <a href="#resources">resource library</a>.</small></p>
 <p><strong>Ghost trigger</strong> <span class="badge b-conv">Convention</span>: put a copy of the kick pattern on its own track, set its output so it isn't heard, and key the compressors from it. Your sidechain keeps working in breakdowns when the real kick is muted (useful when you <em>want</em> the pad to keep breathing), and you can draw extra triggers.</p>
 <p><strong>Check it with Spektra:</strong> on the bass, Freeze the Infinite-averaged curve with the sidechain bypassed, then enable it: the sub region should drop by roughly the gain reduction × the fraction of time ducked, and the 0 dBFS clip LED on the kick+bass group should stop lighting. For the <em>shape</em> of the duck, resample the bass to audio and look at the waveform: Spektra 0.9 can't show time.</p>
 
@@ -732,7 +733,7 @@ node tools/build-mockup.mjs &amp;&amp; node tools/shot.mjs screenshots   # brows
 <h3 id="groups">5.7 Grouping tracks and bus processing ("glue")</h3>
 <p>Group tracks that should behave as one instrument (drums, low end, synths, atmos, FX), and process the group. Correlated sources (layers of one kick, the sub and top of one bass) belong in the same group so a compressor treats them together and their phase relationship stays fixed.</p>
 <ul>
-  <li><strong>Glue Compressor</strong> on a drum or music group: slow-ish attack (3–10 ms) to let transients through, auto or ~100–400 ms release, 1–3 dB of gain reduction <span class="badge b-conv">Convention</span>. It's modelled on a classic console bus compressor.</li>
+  <li><strong>Glue Compressor</strong> on a drum or music group: slow-ish attack (3–10 ms) to let transients through, auto or ~100–400 ms release, 1–3 dB of gain reduction <span class="badge b-conv">Convention</span>. It's modelled on a console bus compressor.</li>
   <li><strong>Drum Buss</strong> on percussion: drive, crunch, transient shaping and the "Boom" resonator (tunable low-end enhancer; tune it to the key or leave it off if the kick is already tuned).</li>
   <li>Keep the kick out of the drum-group compressor if you want it to stay the loudest, most stable thing in the mix <span class="badge b-op">Opinion</span>.</li>
 </ul>
@@ -802,7 +803,7 @@ node tools/build-mockup.mjs &amp;&amp; node tools/shot.mjs screenshots   # brows
 <div class="card">
 <h4>Tempo, kick and bass</h4>
 <ul>
-  <li><strong>BPM:</strong> progressive psy about 132–138 (tipworld); full-on usually 140–148 (Wikipedia; tipworld says 138–144). Sources and disagreements: <a href="genres.html#bpm">tempo map</a>.</li>
+  <li><strong>BPM:</strong> progressive psy about 132–138 (tipworld); full-on usually 140–148 (Wikipedia) or 138–144 (tipworld). Sources and disagreements: <a href="genres.html#bpm">tempo map</a>.</li>
   <li><strong>Kick:</strong> short and punchy (often around an 8th note long), pitch-swept body landing on a tuned tail, fundamental often 40–60 Hz, tuned to the root.</li>
   <li><strong>Bass:</strong> the <strong>rolling K-B-B-B</strong> pattern: kick on 16th 1, bass on 16ths 2–4 of every beat; short notes, zero sustain, same root as the kick tail. Variations: velocity/filter accents, occasional skipped note, pitch changes every 4–8 bars, triplet/"galloping" patterns in some progressive styles.</li>
 </ul>
@@ -932,7 +933,7 @@ node tools/build-mockup.mjs &amp;&amp; node tools/shot.mjs screenshots   # brows
 <tbody>
 <tr><td>A · Short space</td><td>Hybrid Reverb (or Reverb) → EQ Eight → Compressor (sidechain: kick)</td><td>Decay 0.6–1.5 s, 100% wet, Bass Mono on, HP 300–600 Hz, 3–5 dB duck</td><td>Percussion, claps, plucks: a sense of room without washing the groove</td></tr>
 <tr><td>B · Long space</td><td>Hybrid Reverb → EQ Eight → Compressor (sidechain: kick or ghost)</td><td>Decay 4–10 s, HP 200–400 Hz, LP 8–10 kHz, 4–7 dB duck, release 200–300 ms</td><td>Breakdown pads, samples, lead tails; automate the sends up in breakdowns</td></tr>
-<tr><td>C · Tempo delay</td><td>Echo (Ping Pong) → EQ Eight</td><td>3/16 (dotted 8th) or 1/8; feedback 20–50%; Echo's Ducking on; HP 300 Hz</td><td>Leads, acid, vocal throws; the classic psy 3/16 delay</td></tr>
+<tr><td>C · Tempo delay</td><td>Echo (Ping Pong) → EQ Eight</td><td>3/16 (dotted 8th) or 1/8; feedback 20–50%; Echo's Ducking on; HP 300 Hz</td><td>Leads, acid, vocal throws; the common psy 3/16 delay</td></tr>
 <tr><td>D · Special</td><td>Grain Delay / Spectral Time / Beat Repeat → Auto Filter → Utility</td><td>Automate wet/send only on transitions</td><td>Glitches, freezes, throws at phrase ends</td></tr>
 <tr><td>E · Rumble (techno/tekno)</td><td>Hybrid Reverb (100% wet) → Roar or Saturator → EQ Eight (≈ 30–200 Hz) → Compressor (sidechain: dry kick) → Utility (Bass Mono)</td><td>Long decay; heavy drive; deep duck</td><td>The rolling low end under a techno kick</td></tr>
 <tr><td>F · Parallel crush</td><td>Compressor or Glue Compressor (fast, high ratio) → Drum Buss</td><td>8–15 dB gain reduction, blend by send level</td><td>Drums that need density without losing transients</td></tr>
@@ -964,152 +965,143 @@ node tools/build-mockup.mjs &amp;&amp; node tools/shot.mjs screenshots   # brows
 </details></section>
 
 <!-- ============================================================ 8 -->
-<section id="resources"><details class="acc"><summary><h2>8. Resource library</h2><span class="acc-sum">Docs, courses, videos and books by topic.</span></summary>
-<p>Docs, courses, videos and books for each topic in this guide. Costs: <strong>Free</strong>, <strong>Paid</strong>, <strong>Mixed</strong> (some free, some paid), or "Suite" (included with Live 12 Suite).</p>
+<section id="resources"><details class="acc"><summary><h2>8. Resource library</h2><span class="acc-sum">Docs, manuals, articles, videos and books by topic.</span></summary>
+<p>A reference list by topic: what each resource is and what it covers. Access: <strong>Free</strong>, <strong>Paid</strong> or <strong>Included with Suite</strong> (Live 12 Suite).</p>
 
 <h3>8.1 Max/MSP and Max for Live</h3>
-<div class="tablewrap"><table class="res">
-<thead><tr><th>Resource</th><th>Type</th><th>Cost</th><th>Why it's useful</th></tr></thead>
+<div class="tablewrap"><table class="res stk">
+<thead><tr><th>Title</th><th>Publisher</th><th>Type</th><th>Access</th><th>What it covers</th></tr></thead>
 <tbody>
-<tr><td><a href="https://docs.cycling74.com/">Cycling '74 Documentation</a></td><td>Docs</td><td>Free</td><td>Official Max 9 reference for every object; start here for any object in Spektra.</td></tr>
-<tr><td><a href="https://docs.cycling74.com/userguide/">Max User Guide</a></td><td>Docs</td><td>Free</td><td>Patching basics, messages, MSP signals, scheduling: the conceptual background.</td></tr>
-<tr><td><a href="https://docs.cycling74.com/userguide/gen/_gen_overview">Gen Overview</a></td><td>Docs</td><td>Free</td><td>How gen~ and GenExpr work (the counter in Spektra is GenExpr).</td></tr>
-<tr><td><a href="https://docs.cycling74.com/userguide/javascript/">JavaScript in Max</a></td><td>Docs</td><td>Free</td><td>The JS environment v8ui/jsui scripts run in: Task, Buffer, outlets, mgraphics.</td></tr>
-<tr><td><a href="https://docs.cycling74.com/reference/v8ui">v8ui reference</a></td><td>Docs</td><td>Free</td><td>The object that runs spektra.js; attributes, embedding, drawing callbacks.</td></tr>
-<tr><td><a href="https://docs.cycling74.com/reference/plugin~">plugin~ reference</a></td><td>Docs</td><td>Free</td><td>Read the argument section: the arguments are channel numbers, not a channel count.</td></tr>
-<tr><td><a href="https://docs.cycling74.com/reference/live.thisdevice">live.thisdevice reference</a></td><td>Docs</td><td>Free</td><td>Device load/init events, the start of every robust init sequence.</td></tr>
-<tr><td><a href="https://docs.cycling74.com/reference/live.routing">live.routing reference</a></td><td>Docs</td><td>Free</td><td>Pulling audio from other tracks inside a device (relevant to multi-track analysis ideas).</td></tr>
-<tr><td><a href="https://docs.cycling74.com/legacy/max8/vignettes/live_api_overview">Live API Overview (Max 8 docs)</a></td><td>Docs</td><td>Free</td><td>How devices read and control Live's tracks, clips and parameters.</td></tr>
-<tr><td><a href="https://www.ableton.com/en/live-manual/12/max-for-live/">Live 12 manual: Max for Live</a></td><td>Docs</td><td>Free</td><td>Ableton's own explanation of installing, editing and freezing devices.</td></tr>
-<tr><td><a href="https://www.ableton.com/en/live-manual/12/max-for-live-devices/">Live 12 manual: Max for Live Devices</a></td><td>Docs</td><td>Free</td><td>LFO, Shaper, Envelope Follower, Align Delay and others you'll use for pumping and alignment.</td></tr>
-<tr><td><a href="https://www.ableton.com/en/packs/building-max-devices/">Building Max Devices (Ableton Pack)</a></td><td>Course (Pack)</td><td>Suite</td><td>43 Live Sets and 92 devices of in-Live lessons; the best structured next step after this guide.</td></tr>
-<tr><td><a href="https://github.com/Ableton/maxdevtools">Ableton maxdevtools</a></td><td>Tools</td><td>Free</td><td>Diff and validation tools for .amxd/.maxpat and patching standards.</td></tr>
-<tr><td><a href="https://github.com/Ableton/maxdevtools/blob/main/m4l-production-guidelines/m4l-production-guidelines.md">Max for Live Production Guidelines</a></td><td>Docs</td><td>Free</td><td>Ableton's checklist for shippable devices: parameters, naming, info text, UI, performance.</td></tr>
-<tr><td><a href="https://www.ableton.com/en/live/max-for-live/">Max for Live (Ableton)</a></td><td>Article</td><td>Free</td><td>Overview of what Max for Live can do, with links to device collections.</td></tr>
-<tr><td><a href="https://cycling74.com/tutorials">Cycling '74 Tutorials</a></td><td>Article/video</td><td>Free</td><td>Official tutorial series on MSP, Gen, Jitter and Max for Live topics.</td></tr>
-<tr><td><a href="https://cycling74.com/forums">Cycling '74 Forum</a></td><td>Forum</td><td>Free</td><td>Where Max developers answer specific patching questions.</td></tr>
-<tr><td><a href="https://www.youtube.com/channel/UCqSNdDNH1Iq25ucNmqaGvig">Cycling '74 on YouTube</a></td><td>Video</td><td>Free</td><td>Official video tutorials and talks.</td></tr>
-<tr><td><a href="https://www.youtube.com/watch?v=4Ib_-9TJ3T8">Philip Meyer: Microtiming Sequencer with Max for Live</a></td><td>Video</td><td>Free</td><td>Clock sources in M4L, buffer~ + gen~, plugsync~: very close to how Spektra's Groups keep time.</td></tr>
-<tr><td><a href="https://github.com/pdmeyer">Philip Meyer on GitHub</a></td><td>Code</td><td>Free</td><td>Patches accompanying his Max for Live tutorials.</td></tr>
-<tr><td><a href="https://cycling74.com/books/go">Generating Sound and Organizing Time (Wakefield &amp; Taylor)</a></td><td>Book</td><td>Paid</td><td>The Gen book from Cycling '74: per-sample thinking, the foundation for custom DSP.</td></tr>
-<tr><td><a href="https://musichackspace.org/">Music Hackspace</a></td><td>Course</td><td>Mixed</td><td>Live courses and workshops on Max, Max for Live and creative coding.</td></tr>
+<tr><td data-th="Title"><a href="https://docs.cycling74.com/">Max documentation</a></td><td data-th="Publisher">Cycling '74</td><td data-th="Type">Docs</td><td data-th="Access">Free</td><td data-th="What it covers">Reference for every Max 9 object used in Spektra.</td></tr>
+<tr><td data-th="Title"><a href="https://docs.cycling74.com/userguide/">Max User Guide</a></td><td data-th="Publisher">Cycling '74</td><td data-th="Type">Docs</td><td data-th="Access">Free</td><td data-th="What it covers">Patching, messages, MSP signals and scheduling.</td></tr>
+<tr><td data-th="Title"><a href="https://docs.cycling74.com/userguide/gen/_gen_overview">Gen Overview</a></td><td data-th="Publisher">Cycling '74</td><td data-th="Type">Docs</td><td data-th="Access">Free</td><td data-th="What it covers">gen~ and GenExpr (Spektra's counter is GenExpr).</td></tr>
+<tr><td data-th="Title"><a href="https://docs.cycling74.com/userguide/javascript/">JavaScript in Max</a></td><td data-th="Publisher">Cycling '74</td><td data-th="Type">Docs</td><td data-th="Access">Free</td><td data-th="What it covers">The environment v8ui/jsui scripts run in: Task, Buffer, outlets, mgraphics.</td></tr>
+<tr><td data-th="Title"><a href="https://docs.cycling74.com/reference/v8ui">v8ui</a></td><td data-th="Publisher">Cycling '74</td><td data-th="Type">Docs</td><td data-th="Access">Free</td><td data-th="What it covers">The object that runs spektra.js: attributes, embedding, drawing callbacks.</td></tr>
+<tr><td data-th="Title"><a href="https://docs.cycling74.com/reference/plugin~">plugin~</a></td><td data-th="Publisher">Cycling '74</td><td data-th="Type">Docs</td><td data-th="Access">Free</td><td data-th="What it covers">Its arguments are channel numbers, not a channel count.</td></tr>
+<tr><td data-th="Title"><a href="https://docs.cycling74.com/reference/live.thisdevice">live.thisdevice</a></td><td data-th="Publisher">Cycling '74</td><td data-th="Type">Docs</td><td data-th="Access">Free</td><td data-th="What it covers">Device load and init events.</td></tr>
+<tr><td data-th="Title"><a href="https://docs.cycling74.com/reference/live.routing">live.routing</a></td><td data-th="Publisher">Cycling '74</td><td data-th="Type">Docs</td><td data-th="Access">Free</td><td data-th="What it covers">Pulling audio from other tracks inside a device.</td></tr>
+<tr><td data-th="Title"><a href="https://docs.cycling74.com/legacy/max8/vignettes/live_api_overview">Live API Overview (Max 8)</a></td><td data-th="Publisher">Cycling '74</td><td data-th="Type">Docs</td><td data-th="Access">Free</td><td data-th="What it covers">How devices read and control Live's tracks, clips and parameters.</td></tr>
+<tr><td data-th="Title"><a href="https://www.ableton.com/en/live-manual/12/max-for-live/">Max for Live</a></td><td data-th="Publisher">Ableton</td><td data-th="Type">Manual</td><td data-th="Access">Free</td><td data-th="What it covers">Installing, editing and freezing devices.</td></tr>
+<tr><td data-th="Title"><a href="https://www.ableton.com/en/live-manual/12/max-for-live-devices/">Max for Live Devices</a></td><td data-th="Publisher">Ableton</td><td data-th="Type">Manual</td><td data-th="Access">Free</td><td data-th="What it covers">LFO, Shaper, Envelope Follower, Align Delay and the other bundled devices.</td></tr>
+<tr><td data-th="Title"><a href="https://www.ableton.com/en/packs/building-max-devices/">Building Max Devices</a></td><td data-th="Publisher">Ableton</td><td data-th="Type">Pack (lessons)</td><td data-th="Access">Included with Suite</td><td data-th="What it covers">43 Live Sets and 92 devices of in-Live lessons on building devices.</td></tr>
+<tr><td data-th="Title"><a href="https://github.com/Ableton/maxdevtools">maxdevtools</a></td><td data-th="Publisher">Ableton (GitHub)</td><td data-th="Type">Tools</td><td data-th="Access">Free</td><td data-th="What it covers">Diff and validation tools for .amxd and .maxpat; patching standards.</td></tr>
+<tr><td data-th="Title"><a href="https://github.com/Ableton/maxdevtools/blob/main/m4l-production-guidelines/m4l-production-guidelines.md">Max for Live Production Guidelines</a></td><td data-th="Publisher">Ableton (GitHub)</td><td data-th="Type">Docs</td><td data-th="Access">Free</td><td data-th="What it covers">Checklist for shippable devices: parameters, naming, info text, UI, performance.</td></tr>
+<tr><td data-th="Title"><a href="https://www.ableton.com/en/live/max-for-live/">Max for Live</a></td><td data-th="Publisher">Ableton</td><td data-th="Type">Article</td><td data-th="Access">Free</td><td data-th="What it covers">What Max for Live does, with links to device collections.</td></tr>
+<tr><td data-th="Title"><a href="https://cycling74.com/tutorials">Tutorials</a></td><td data-th="Publisher">Cycling '74</td><td data-th="Type">Article / video</td><td data-th="Access">Free</td><td data-th="What it covers">Tutorials on MSP, Gen, Jitter and Max for Live.</td></tr>
+<tr><td data-th="Title"><a href="https://cycling74.com/forums">Forums</a></td><td data-th="Publisher">Cycling '74</td><td data-th="Type">Forum</td><td data-th="Access">Free</td><td data-th="What it covers">Patching questions and answers.</td></tr>
+<tr><td data-th="Title"><a href="https://www.youtube.com/channel/UCqSNdDNH1Iq25ucNmqaGvig">Cycling '74 on YouTube</a></td><td data-th="Publisher">Cycling '74</td><td data-th="Type">Video</td><td data-th="Access">Free</td><td data-th="What it covers">Video tutorials and talks.</td></tr>
+<tr><td data-th="Title"><a href="https://www.youtube.com/watch?v=4Ib_-9TJ3T8">Microtiming Sequencer with Max for Live</a></td><td data-th="Publisher">Philip Meyer</td><td data-th="Type">Video</td><td data-th="Access">Free</td><td data-th="What it covers">Clock sources in Max for Live, buffer~ + gen~ and plugsync~: the building blocks of Spektra's Groups timing.</td></tr>
+<tr><td data-th="Title"><a href="https://github.com/pdmeyer">Tutorial patches</a></td><td data-th="Publisher">Philip Meyer (GitHub)</td><td data-th="Type">Code</td><td data-th="Access">Free</td><td data-th="What it covers">Patches for the tutorial above.</td></tr>
+<tr><td data-th="Title"><a href="https://cycling74.com/books/go">Generating Sound and Organizing Time (Wakefield &amp; Taylor)</a></td><td data-th="Publisher">Cycling '74</td><td data-th="Type">Book</td><td data-th="Access">Paid</td><td data-th="What it covers">Gen and per-sample DSP.</td></tr>
 </tbody></table></div>
 
 <h3>8.2 DSP, FFT and metering theory</h3>
-<div class="tablewrap"><table class="res">
-<thead><tr><th>Resource</th><th>Type</th><th>Cost</th><th>Why it's useful</th></tr></thead>
+<div class="tablewrap"><table class="res stk">
+<thead><tr><th>Title</th><th>Publisher</th><th>Type</th><th>Access</th><th>What it covers</th></tr></thead>
 <tbody>
-<tr><td><a href="https://www.youtube.com/watch?v=spUNpyF58BY">3Blue1Brown: But what is the Fourier Transform?</a></td><td>Video</td><td>Free</td><td>The most intuitive visual introduction to what an FFT measures.</td></tr>
-<tr><td><a href="https://www.dspguide.com/">The Scientist and Engineer's Guide to DSP (S. W. Smith)</a></td><td>Book (online)</td><td>Free</td><td>Readable chapters on the DFT/FFT, windows and filters, with little math.</td></tr>
-<tr><td><a href="https://ccrma.stanford.edu/~jos/mdft/">Mathematics of the DFT (J. O. Smith, CCRMA)</a></td><td>Book (online)</td><td>Free</td><td>The math behind bins, spectra and phase, written for audio.</td></tr>
-<tr><td><a href="https://ccrma.stanford.edu/~jos/sasp/">Spectral Audio Signal Processing (J. O. Smith)</a></td><td>Book (online)</td><td>Free</td><td>Windows, overlap, STFT and spectrum analysis in depth.</td></tr>
-<tr><td><a href="https://en.wikipedia.org/wiki/Window_function">Window function (Wikipedia)</a></td><td>Article</td><td>Free</td><td>Compares Hann with other windows: main-lobe width vs side-lobe level.</td></tr>
-<tr><td><a href="https://en.wikipedia.org/wiki/Hann_function">Hann function (Wikipedia)</a></td><td>Article</td><td>Free</td><td>The exact window Spektra uses.</td></tr>
-<tr><td><a href="https://en.wikipedia.org/wiki/Spectral_leakage">Spectral leakage (Wikipedia)</a></td><td>Article</td><td>Free</td><td>Why windows are needed at all.</td></tr>
-<tr><td><a href="https://en.wikipedia.org/wiki/Short-time_Fourier_transform">Short-time Fourier transform (Wikipedia)</a></td><td>Article</td><td>Free</td><td>Time/frequency trade-off and overlap, formally.</td></tr>
-<tr><td><a href="https://en.wikipedia.org/wiki/Pink_noise">Pink noise (Wikipedia)</a></td><td>Article</td><td>Free</td><td>Why −3 dB/oct is the reference for "flat" in octaves.</td></tr>
-<tr><td><a href="https://www.voxengo.com/product/span/">Voxengo SPAN</a></td><td>Tool</td><td>Free (Plus paid)</td><td>The analyzer Spektra is inspired by; useful as a second opinion on any DAW.</td></tr>
-<tr><td><a href="https://www.voxengo.com/files/userguides/VoxengoSPAN_en.pdf">Voxengo SPAN user guide (PDF)</a></td><td>Docs</td><td>Free</td><td>Explains block size, averaging, smoothing and slope settings in a pro analyzer.</td></tr>
-<tr><td><a href="https://www.voxengo.com/qna/spectrum-analysis-28/">Voxengo Q&amp;A: Spectrum analysis</a></td><td>Forum</td><td>Free</td><td>Voxengo's answer on 4.5 vs 3 dB/oct slope and pink noise.</td></tr>
-<tr><td><a href="https://www.itu.int/rec/R-REC-BS.1770">ITU-R BS.1770</a></td><td>Standard</td><td>Free</td><td>The loudness (LUFS) and true-peak measurement standard.</td></tr>
-<tr><td><a href="https://tech.ebu.ch/publications/r128">EBU R 128</a></td><td>Standard</td><td>Free</td><td>Loudness normalisation (−23 LUFS broadcast), loudness range, max true peak.</td></tr>
-<tr><td><a href="https://en.wikipedia.org/wiki/LUFS">LUFS (Wikipedia)</a></td><td>Article</td><td>Free</td><td>Short plain-language summary of loudness units.</td></tr>
-<tr><td><a href="https://docs.cycling74.com/reference/pfft~">pfft~ reference</a></td><td>Docs</td><td>Free</td><td>Max's built-in overlapped FFT framework, if you want to do spectral processing in MSP.</td></tr>
+<tr><td data-th="Title"><a href="https://www.youtube.com/watch?v=spUNpyF58BY">But what is the Fourier Transform? A visual introduction</a></td><td data-th="Publisher">3Blue1Brown</td><td data-th="Type">Video</td><td data-th="Access">Free</td><td data-th="What it covers">What a Fourier transform measures, shown visually.</td></tr>
+<tr><td data-th="Title"><a href="https://www.dspguide.com/">The Scientist and Engineer's Guide to Digital Signal Processing (S. W. Smith)</a></td><td data-th="Publisher">dspguide.com</td><td data-th="Type">Book (online)</td><td data-th="Access">Free</td><td data-th="What it covers">DFT/FFT, windows and filters, with little maths.</td></tr>
+<tr><td data-th="Title"><a href="https://ccrma.stanford.edu/~jos/mdft/">Mathematics of the DFT (J. O. Smith)</a></td><td data-th="Publisher">CCRMA, Stanford</td><td data-th="Type">Book (online)</td><td data-th="Access">Free</td><td data-th="What it covers">Bins, spectra and phase, for audio.</td></tr>
+<tr><td data-th="Title"><a href="https://ccrma.stanford.edu/~jos/sasp/">Spectral Audio Signal Processing (J. O. Smith)</a></td><td data-th="Publisher">CCRMA, Stanford</td><td data-th="Type">Book (online)</td><td data-th="Access">Free</td><td data-th="What it covers">Windows, overlap, STFT and spectrum analysis.</td></tr>
+<tr><td data-th="Title"><a href="https://en.wikipedia.org/wiki/Window_function">Window function</a></td><td data-th="Publisher">Wikipedia</td><td data-th="Type">Article</td><td data-th="Access">Free</td><td data-th="What it covers">Hann and other windows: main-lobe width vs side-lobe level.</td></tr>
+<tr><td data-th="Title"><a href="https://en.wikipedia.org/wiki/Hann_function">Hann function</a></td><td data-th="Publisher">Wikipedia</td><td data-th="Type">Article</td><td data-th="Access">Free</td><td data-th="What it covers">The window Spektra uses.</td></tr>
+<tr><td data-th="Title"><a href="https://en.wikipedia.org/wiki/Spectral_leakage">Spectral leakage</a></td><td data-th="Publisher">Wikipedia</td><td data-th="Type">Article</td><td data-th="Access">Free</td><td data-th="What it covers">Why windows are needed.</td></tr>
+<tr><td data-th="Title"><a href="https://en.wikipedia.org/wiki/Short-time_Fourier_transform">Short-time Fourier transform</a></td><td data-th="Publisher">Wikipedia</td><td data-th="Type">Article</td><td data-th="Access">Free</td><td data-th="What it covers">The time/frequency trade-off and overlap.</td></tr>
+<tr><td data-th="Title"><a href="https://en.wikipedia.org/wiki/Pink_noise">Pink noise</a></td><td data-th="Publisher">Wikipedia</td><td data-th="Type">Article</td><td data-th="Access">Free</td><td data-th="What it covers">Why −3 dB/oct is the reference for "flat" in octaves.</td></tr>
+<tr><td data-th="Title"><a href="https://www.voxengo.com/product/span/">SPAN</a></td><td data-th="Publisher">Voxengo</td><td data-th="Type">Tool</td><td data-th="Access">Free</td><td data-th="What it covers">A spectrum analyzer plug-in with the same block-size, averaging and slope concepts; a second reading in any DAW.</td></tr>
+<tr><td data-th="Title"><a href="https://www.voxengo.com/files/userguides/VoxengoSPAN_en.pdf">SPAN user guide (PDF)</a></td><td data-th="Publisher">Voxengo</td><td data-th="Type">Docs</td><td data-th="Access">Free</td><td data-th="What it covers">Block size, averaging, smoothing and slope settings.</td></tr>
+<tr><td data-th="Title"><a href="https://www.voxengo.com/qna/spectrum-analysis-28/">Spectrum analysis (Q&amp;A)</a></td><td data-th="Publisher">Voxengo</td><td data-th="Type">Article</td><td data-th="Access">Free</td><td data-th="What it covers">The 4.5 vs 3 dB/oct slope and pink noise.</td></tr>
+<tr><td data-th="Title"><a href="https://www.itu.int/rec/R-REC-BS.1770">BS.1770</a></td><td data-th="Publisher">ITU-R</td><td data-th="Type">Standard</td><td data-th="Access">Free</td><td data-th="What it covers">Loudness (LUFS) and true-peak measurement.</td></tr>
+<tr><td data-th="Title"><a href="https://tech.ebu.ch/publications/r128">R 128</a></td><td data-th="Publisher">EBU</td><td data-th="Type">Standard</td><td data-th="Access">Free</td><td data-th="What it covers">Loudness normalisation (−23 LUFS broadcast), loudness range, maximum true peak.</td></tr>
+<tr><td data-th="Title"><a href="https://en.wikipedia.org/wiki/LUFS">LUFS</a></td><td data-th="Publisher">Wikipedia</td><td data-th="Type">Article</td><td data-th="Access">Free</td><td data-th="What it covers">Loudness units in plain language.</td></tr>
+<tr><td data-th="Title"><a href="https://docs.cycling74.com/reference/pfft~">pfft~</a></td><td data-th="Publisher">Cycling '74</td><td data-th="Type">Docs</td><td data-th="Access">Free</td><td data-th="What it covers">Max's overlapped FFT framework for spectral processing.</td></tr>
 </tbody></table></div>
 
 <h3>8.3 Mixing, ducking and Live's devices</h3>
-<div class="tablewrap"><table class="res">
-<thead><tr><th>Resource</th><th>Type</th><th>Cost</th><th>Why it's useful</th></tr></thead>
+<div class="tablewrap"><table class="res stk">
+<thead><tr><th>Title</th><th>Publisher</th><th>Type</th><th>Access</th><th>What it covers</th></tr></thead>
 <tbody>
-<tr><td><a href="https://www.ableton.com/en/live-manual/12/live-audio-effect-reference/">Live 12 Audio Effect Reference</a></td><td>Docs</td><td>Free</td><td>Every parameter of Compressor, Glue, Utility, EQ Eight, Echo, Hybrid Reverb, Roar…</td></tr>
-<tr><td><a href="https://www.ableton.com/en/live-manual/12/mixing/">Live 12 manual: Mixing</a></td><td>Docs</td><td>Free</td><td>Sends/returns, group tracks, track delay, the mixer.</td></tr>
-<tr><td><a href="https://www.ableton.com/en/live-manual/12/routing-and-i-o/">Live 12 manual: Routing and I/O</a></td><td>Docs</td><td>Free</td><td>How sidechain sources, resampling and ghost tracks are routed.</td></tr>
-<tr><td><a href="https://www.ableton.com/en/live-manual/12/instrument-drum-and-effect-racks/">Live 12 manual: Racks</a></td><td>Docs</td><td>Free</td><td>Parallel chains and macros for multiband and parallel processing.</td></tr>
-<tr><td><a href="https://www.ableton.com/en/blog/sidechain-compression-part-2-common-and-uncommon-uses/">Ableton: Sidechain Compression Part 2</a></td><td>Article</td><td>Free</td><td>Ducking, gating and Envelope Follower tricks with Live's own devices.</td></tr>
-<tr><td><a href="https://erikammann.com/articles/sidechain-compression-dynamic-ducking-groove-clarity-mixing">Erik Ammann: Sidechain compression guide</a></td><td>Article</td><td>Free</td><td>Attack/release reasoning and the "75–90% recovered before the next kick" target.</td></tr>
-<tr><td><a href="https://www.cambridge-mt.com/ms3/">Mixing Secrets for the Small Studio (Mike Senior), companion site</a></td><td>Book + site</td><td>Paid book, free site</td><td>The most practical mixing book for home studios; free audio examples.</td></tr>
-<tr><td><a href="https://www.cambridge-mt.com/ms3/mtk/">'Mixing Secrets' Free Multitrack Library</a></td><td>Practice</td><td>Free</td><td>500+ multitracks to practise mixing.</td></tr>
-<tr><td><a href="https://www.youtube.com/@DanWorrall">Dan Worrall</a></td><td>Video</td><td>Free</td><td>Clear, myth-free videos on compression, EQ, phase and saturation.</td></tr>
-<tr><td><a href="https://www.fabfilter.com/learn">FabFilter Learn</a></td><td>Article/video</td><td>Free</td><td>Well-illustrated lessons on EQ, compression, limiting and more.</td></tr>
-<tr><td><a href="https://www.izotope.com/en/learn/what-is-frequency-masking.html">iZotope: What is frequency masking?</a></td><td>Article</td><td>Free</td><td>Masking explained with practical fixes.</td></tr>
-<tr><td><a href="https://www.izotope.com/en/learn.html">iZotope Learn</a></td><td>Article</td><td>Free</td><td>Large library of mixing and mastering tutorials.</td></tr>
-<tr><td><a href="https://www.soundonsound.com/">Sound On Sound</a></td><td>Magazine</td><td>Mixed</td><td>Decades of technique articles and Mix Rescue columns.</td></tr>
-<tr><td><a href="https://www.kvraudio.com/forum/">KVR Audio Forum</a></td><td>Forum</td><td>Free</td><td>Plug-in and DSP discussions, including production subforums.</td></tr>
-<tr><td><a href="https://www.reddit.com/r/ableton/">r/ableton</a></td><td>Forum</td><td>Free</td><td>Quick answers to Live workflow questions.</td></tr>
+<tr><td data-th="Title"><a href="https://www.ableton.com/en/live-manual/12/live-audio-effect-reference/">Live Audio Effect Reference</a></td><td data-th="Publisher">Ableton</td><td data-th="Type">Manual</td><td data-th="Access">Free</td><td data-th="What it covers">Parameters of Compressor, Glue, Utility, EQ Eight, Echo, Hybrid Reverb, Roar and the rest.</td></tr>
+<tr><td data-th="Title"><a href="https://www.ableton.com/en/live-manual/12/mixing/">Mixing</a></td><td data-th="Publisher">Ableton</td><td data-th="Type">Manual</td><td data-th="Access">Free</td><td data-th="What it covers">Sends and returns, group tracks, Track Delay, the mixer.</td></tr>
+<tr><td data-th="Title"><a href="https://www.ableton.com/en/live-manual/12/routing-and-i-o/">Routing and I/O</a></td><td data-th="Publisher">Ableton</td><td data-th="Type">Manual</td><td data-th="Access">Free</td><td data-th="What it covers">Sidechain sources, resampling and internal routing.</td></tr>
+<tr><td data-th="Title"><a href="https://www.ableton.com/en/live-manual/12/instrument-drum-and-effect-racks/">Instrument, Drum and Effect Racks</a></td><td data-th="Publisher">Ableton</td><td data-th="Type">Manual</td><td data-th="Access">Free</td><td data-th="What it covers">Parallel chains and macros for multiband and parallel processing.</td></tr>
+<tr><td data-th="Title"><a href="https://www.ableton.com/en/blog/sidechain-compression-part-2-common-and-uncommon-uses/">Sidechain Compression Part 2: Common and Uncommon Uses</a></td><td data-th="Publisher">Ableton</td><td data-th="Type">Article</td><td data-th="Access">Free</td><td data-th="What it covers">Ducking, gating and Envelope Follower with Live's devices.</td></tr>
+<tr><td data-th="Title"><a href="https://erikammann.com/articles/sidechain-compression-dynamic-ducking-groove-clarity-mixing">Sidechain compression: dynamic ducking, groove and clarity</a></td><td data-th="Publisher">Erik Ammann</td><td data-th="Type">Article</td><td data-th="Access">Free</td><td data-th="What it covers">Attack and release choices; the "75–90 % recovered before the next kick" target (section 5).</td></tr>
+<tr><td data-th="Title"><a href="https://www.cambridge-mt.com/ms3/">Mixing Secrets for the Small Studio (Mike Senior), companion site</a></td><td data-th="Publisher">Cambridge Music Technology</td><td data-th="Type">Book + site</td><td data-th="Access">Paid (site free)</td><td data-th="What it covers">Mixing practice for small studios, with audio examples.</td></tr>
+<tr><td data-th="Title"><a href="https://www.cambridge-mt.com/ms3/mtk/">Mixing Secrets Free Multitrack Library</a></td><td data-th="Publisher">Cambridge Music Technology</td><td data-th="Type">Practice material</td><td data-th="Access">Free</td><td data-th="What it covers">500+ multitracks for mixing practice.</td></tr>
+<tr><td data-th="Title"><a href="https://www.youtube.com/@DanWorrall">Dan Worrall (channel)</a></td><td data-th="Publisher">YouTube</td><td data-th="Type">Video</td><td data-th="Access">Free</td><td data-th="What it covers">Compression, EQ, phase and saturation.</td></tr>
+<tr><td data-th="Title"><a href="https://www.fabfilter.com/learn">Learn</a></td><td data-th="Publisher">FabFilter</td><td data-th="Type">Article / video</td><td data-th="Access">Free</td><td data-th="What it covers">EQ, compression and limiting.</td></tr>
+<tr><td data-th="Title"><a href="https://www.izotope.com/en/learn/what-is-frequency-masking.html">What is frequency masking?</a></td><td data-th="Publisher">iZotope</td><td data-th="Type">Article</td><td data-th="Access">Free</td><td data-th="What it covers">Frequency masking and ways to reduce it.</td></tr>
+<tr><td data-th="Title"><a href="https://www.izotope.com/en/learn.html">Learn</a></td><td data-th="Publisher">iZotope</td><td data-th="Type">Article</td><td data-th="Access">Free</td><td data-th="What it covers">Mixing and mastering tutorials.</td></tr>
+<tr><td data-th="Title"><a href="https://www.soundonsound.com/">Sound On Sound</a></td><td data-th="Publisher">SOS Publications</td><td data-th="Type">Magazine</td><td data-th="Access">Free and paid</td><td data-th="What it covers">Technique articles and Mix Rescue columns.</td></tr>
+<tr><td data-th="Title"><a href="https://www.kvraudio.com/forum/">KVR Audio Forum</a></td><td data-th="Publisher">KVR Audio</td><td data-th="Type">Forum</td><td data-th="Access">Free</td><td data-th="What it covers">Plug-in and DSP discussions.</td></tr>
+<tr><td data-th="Title"><a href="https://www.reddit.com/r/ableton/">r/ableton</a></td><td data-th="Publisher">Reddit</td><td data-th="Type">Forum</td><td data-th="Access">Free</td><td data-th="What it covers">Live workflow questions.</td></tr>
 </tbody></table></div>
 
 <h3>8.4 Arrangement</h3>
-<div class="tablewrap"><table class="res">
-<thead><tr><th>Resource</th><th>Type</th><th>Cost</th><th>Why it's useful</th></tr></thead>
+<div class="tablewrap"><table class="res stk">
+<thead><tr><th>Title</th><th>Publisher</th><th>Type</th><th>Access</th><th>What it covers</th></tr></thead>
 <tbody>
-<tr><td><a href="https://learningmusic.ableton.com/">Ableton Learning Music</a></td><td>Course (interactive)</td><td>Free</td><td>Beats, basslines, chords and song structure in the browser.</td></tr>
-<tr><td><a href="https://makingmusic.ableton.com/">Making Music: 74 Creative Strategies (Dennis DeSantis)</a></td><td>Book</td><td>Mixed</td><td>Ableton's book on finishing tracks, arrangement and getting unstuck.</td></tr>
-<tr><td><a href="https://www.ableton.com/en/live-manual/12/arrangement-view/">Live 12 manual: Arrangement View</a></td><td>Docs</td><td>Free</td><td>Locators, sections, editing the timeline.</td></tr>
-<tr><td><a href="https://www.ableton.com/en/live-manual/12/automation-and-editing-envelopes/">Live 12 manual: Automation</a></td><td>Docs</td><td>Free</td><td>Drawing and editing automation for sweeps, risers and pump depth.</td></tr>
-<tr><td><a href="https://www.myloops.net/arranging-a-psytrance-track-from-start-to-finish">Myloops: Arranging a psytrance track, bar by bar</a></td><td>Article</td><td>Free</td><td>Concrete bar-by-bar psy blueprint to compare with section 6.2.</td></tr>
-<tr><td><a href="https://www.attackmagazine.com/technique/">Attack Magazine: Technique</a></td><td>Article</td><td>Free</td><td>Electronic-music-specific production and arrangement articles.</td></tr>
+<tr><td data-th="Title"><a href="https://learningmusic.ableton.com/">Learning Music</a></td><td data-th="Publisher">Ableton</td><td data-th="Type">Course (interactive)</td><td data-th="Access">Free</td><td data-th="What it covers">Beats, basslines, chords and song structure in the browser.</td></tr>
+<tr><td data-th="Title"><a href="https://makingmusic.ableton.com/">Making Music: 74 Creative Strategies (Dennis DeSantis)</a></td><td data-th="Publisher">Ableton</td><td data-th="Type">Book</td><td data-th="Access">Free and paid</td><td data-th="What it covers">Finishing tracks, arrangement and getting unstuck.</td></tr>
+<tr><td data-th="Title"><a href="https://www.ableton.com/en/live-manual/12/arrangement-view/">Arrangement View</a></td><td data-th="Publisher">Ableton</td><td data-th="Type">Manual</td><td data-th="Access">Free</td><td data-th="What it covers">Locators, sections, editing the timeline.</td></tr>
+<tr><td data-th="Title"><a href="https://www.ableton.com/en/live-manual/12/automation-and-editing-envelopes/">Automation and Editing Envelopes</a></td><td data-th="Publisher">Ableton</td><td data-th="Type">Manual</td><td data-th="Access">Free</td><td data-th="What it covers">Drawing and editing automation for sweeps, risers and pump depth.</td></tr>
+<tr><td data-th="Title"><a href="https://www.myloops.net/arranging-a-psytrance-track-from-start-to-finish">Arranging a psytrance track from start to finish</a></td><td data-th="Publisher">Myloops</td><td data-th="Type">Article</td><td data-th="Access">Free</td><td data-th="What it covers">A bar-by-bar psy arrangement, to compare with section 6.2.</td></tr>
+<tr><td data-th="Title"><a href="https://www.attackmagazine.com/technique/">Technique</a></td><td data-th="Publisher">Attack Magazine</td><td data-th="Type">Article</td><td data-th="Access">Free</td><td data-th="What it covers">Production and arrangement articles for electronic music.</td></tr>
 </tbody></table></div>
 
 <h3>8.5 Psytrance</h3>
-<div class="tablewrap"><table class="res">
-<thead><tr><th>Resource</th><th>Type</th><th>Cost</th><th>Why it's useful</th></tr></thead>
+<div class="tablewrap"><table class="res stk">
+<thead><tr><th>Title</th><th>Publisher</th><th>Type</th><th>Access</th><th>What it covers</th></tr></thead>
 <tbody>
-<tr><td><a href="https://en.wikipedia.org/wiki/Psychedelic_trance">Psychedelic trance (Wikipedia)</a></td><td>Article</td><td>Free</td><td>History and subgenres (full-on, progressive, dark, forest) with tempo ranges.</td></tr>
-<tr><td><a href="https://www.myloops.net/how-to-make-a-psytrance-rolling-bassline">Myloops: Psytrance rolling bassline</a></td><td>Article</td><td>Free</td><td>K-B-B-B pattern, envelopes, light sidechain, notching the kick fundamental.</td></tr>
-<tr><td><a href="https://wtfplugins.com/en/learn/how-to-make-psytrance-bass/">WTF Plugins: How to make a psytrance bass</a></td><td>Article</td><td>Free</td><td>Second explanation of the rolling bass and kick/bass turn-taking.</td></tr>
-<tr><td><a href="https://www.myloops.net/sidechain-compression-techniques-for-trance">Myloops: Sidechain for trance</a></td><td>Article</td><td>Free</td><td>Nine ducking techniques including ducked returns and automated pump depth.</td></tr>
-<tr><td><a href="https://www.youtube.com/playlist?list=PLgu4YP1a2pHLqMt5Lc1x-6IjbTLqEYrnw">Psytrance Kick and Bass Tutorials (Ableton) playlist</a></td><td>Video</td><td>Free</td><td>Kick tuning, phase alignment, bass sampler and rolling-bass videos in Ableton.</td></tr>
-<tr><td><a href="https://www.youtube.com/@EClipChannel">E-Clip Music</a></td><td>Video</td><td>Free (course paid)</td><td>Psytrance kick/bass and arrangement lessons.</td></tr>
-<tr><td><a href="https://adaptmusicacademy.com/course/online-psytrance-music-production-course/">ADAPT Music Academy: Psytrance course</a></td><td>Course</td><td>Paid</td><td>Structured course covering full-on, progressive, dark and forest.</td></tr>
-<tr><td><a href="https://www.reddit.com/r/psytrance/">r/psytrance</a></td><td>Forum</td><td>Free</td><td>Scene news, track IDs, feedback threads.</td></tr>
+<tr><td data-th="Title"><a href="https://en.wikipedia.org/wiki/Psychedelic_trance">Psychedelic trance</a></td><td data-th="Publisher">Wikipedia</td><td data-th="Type">Article</td><td data-th="Access">Free</td><td data-th="What it covers">History and subgenres (full-on, progressive, dark, forest) with tempo ranges.</td></tr>
+<tr><td data-th="Title"><a href="https://www.myloops.net/how-to-make-a-psytrance-rolling-bassline">How to make a psytrance rolling bassline</a></td><td data-th="Publisher">Myloops</td><td data-th="Type">Article</td><td data-th="Access">Free</td><td data-th="What it covers">K-B-B-B pattern, envelopes, light sidechain, notching the kick fundamental.</td></tr>
+<tr><td data-th="Title"><a href="https://wtfplugins.com/en/learn/how-to-make-psytrance-bass/">How to make psytrance bass</a></td><td data-th="Publisher">WTF Plugins</td><td data-th="Type">Article</td><td data-th="Access">Free</td><td data-th="What it covers">The rolling bass and kick/bass turn-taking.</td></tr>
+<tr><td data-th="Title"><a href="https://www.myloops.net/sidechain-compression-techniques-for-trance">Sidechain compression techniques for trance</a></td><td data-th="Publisher">Myloops</td><td data-th="Type">Article</td><td data-th="Access">Free</td><td data-th="What it covers">Nine ducking techniques, including ducked returns and automated depth.</td></tr>
+<tr><td data-th="Title"><a href="https://www.youtube.com/playlist?list=PLgu4YP1a2pHLqMt5Lc1x-6IjbTLqEYrnw">Psytrance Kick and Bass Tutorials (Ableton) (playlist)</a></td><td data-th="Publisher">YouTube</td><td data-th="Type">Video</td><td data-th="Access">Free</td><td data-th="What it covers">Kick tuning, phase alignment, bass sampler and rolling bass in Ableton.</td></tr>
+<tr><td data-th="Title"><a href="https://www.youtube.com/@EClipChannel">E-Clip Music (channel)</a></td><td data-th="Publisher">YouTube</td><td data-th="Type">Video</td><td data-th="Access">Free</td><td data-th="What it covers">Psytrance kick, bass and arrangement lessons.</td></tr>
+<tr><td data-th="Title"><a href="https://www.reddit.com/r/psytrance/">r/psytrance</a></td><td data-th="Publisher">Reddit</td><td data-th="Type">Forum</td><td data-th="Access">Free</td><td data-th="What it covers">Scene news and feedback threads.</td></tr>
 </tbody></table></div>
 
 <h3>8.6 Dark psy, forest and hi-tech</h3>
-<div class="tablewrap"><table class="res">
-<thead><tr><th>Resource</th><th>Type</th><th>Cost</th><th>Why it's useful</th></tr></thead>
+<div class="tablewrap"><table class="res stk">
+<thead><tr><th>Title</th><th>Publisher</th><th>Type</th><th>Access</th><th>What it covers</th></tr></thead>
 <tbody>
-<tr><td><a href="https://www.youtube.com/playlist?list=PL1ubryuAxNic0Lllnw898ojDkbtQ1EBfc">Music Production Tutorials (Forest Psytrance) playlist</a></td><td>Video</td><td>Free</td><td>Forest and darkpsy sound design in Ableton (Sampler, textures, dark basses).</td></tr>
-<tr><td><a href="https://www.youtube.com/playlist?list=PLPtcm2zLlm3pvVJIKBRr3iYR-cSrbU2pg">Hitech Psytrance Tutorials (playlist)</a></td><td>Video</td><td>Free</td><td>Hi-tech arrangement, racks, kick and bass, mostly in Ableton.</td></tr>
-<tr><td><a href="https://www.youtube.com/@AlienNoiseAcademy">Alien Noise Academy</a></td><td>Video</td><td>Free</td><td>Hi-tech and darkpsy producers sharing full workflows.</td></tr>
+<tr><td data-th="Title"><a href="https://www.youtube.com/playlist?list=PL1ubryuAxNic0Lllnw898ojDkbtQ1EBfc">Music Production Tutorials (Forest Psytrance) (playlist)</a></td><td data-th="Publisher">YouTube</td><td data-th="Type">Video</td><td data-th="Access">Free</td><td data-th="What it covers">Forest and dark psy sound design in Ableton: Sampler, textures, dark basses.</td></tr>
+<tr><td data-th="Title"><a href="https://www.youtube.com/playlist?list=PLPtcm2zLlm3pvVJIKBRr3iYR-cSrbU2pg">Hitech Psytrance Tutorials (playlist)</a></td><td data-th="Publisher">YouTube</td><td data-th="Type">Video</td><td data-th="Access">Free</td><td data-th="What it covers">Hi-tech arrangement, racks, kick and bass, mostly in Ableton.</td></tr>
+<tr><td data-th="Title"><a href="https://www.youtube.com/@AlienNoiseAcademy">Alien Noise Academy (channel)</a></td><td data-th="Publisher">YouTube</td><td data-th="Type">Video</td><td data-th="Access">Free</td><td data-th="What it covers">Hi-tech and dark psy production workflows.</td></tr>
 </tbody></table></div>
 
 <h3>8.7 Tekno and techno</h3>
-<div class="tablewrap"><table class="res">
-<thead><tr><th>Resource</th><th>Type</th><th>Cost</th><th>Why it's useful</th></tr></thead>
+<div class="tablewrap"><table class="res stk">
+<thead><tr><th>Title</th><th>Publisher</th><th>Type</th><th>Access</th><th>What it covers</th></tr></thead>
 <tbody>
-<tr><td><a href="https://en.wikipedia.org/wiki/Free_tekno">Free tekno (Wikipedia)</a></td><td>Article</td><td>Free</td><td>Origins, sound and tempo (150–185 BPM) of free-party tekno.</td></tr>
-<tr><td><a href="https://en.wikipedia.org/wiki/Teknival">Teknival (Wikipedia)</a></td><td>Article</td><td>Free</td><td>The free-party festival culture tekno is made for.</td></tr>
-<tr><td><a href="https://en.wikipedia.org/wiki/Techno">Techno (Wikipedia)</a></td><td>Article</td><td>Free</td><td>Techno history and characteristics, for the tekno/techno distinction.</td></tr>
-<tr><td><a href="https://sample.agency/blogs/news/how-to-make-a-rumble-kick">Sample Agency: How to make a rumble kick</a></td><td>Article</td><td>Free</td><td>Full rumble chain: reverb, distortion, filtering, sidechain.</td></tr>
-<tr><td><a href="https://www.myloops.net/creating-techno-kick-rumbles">Myloops: Techno kick rumbles</a></td><td>Article</td><td>Free</td><td>A second rumble signal chain with mixing notes.</td></tr>
-<tr><td><a href="https://www.seedj.com/learn/how-to-produce-techno">Seedj: How to produce techno</a></td><td>Article</td><td>Free</td><td>Step-by-step techno workflow: kick, rumble, loops, arrangement by tension and release.</td></tr>
+<tr><td data-th="Title"><a href="https://en.wikipedia.org/wiki/Free_tekno">Free tekno</a></td><td data-th="Publisher">Wikipedia</td><td data-th="Type">Article</td><td data-th="Access">Free</td><td data-th="What it covers">Origins, sound and tempo (150–185 BPM) of free-party tekno.</td></tr>
+<tr><td data-th="Title"><a href="https://en.wikipedia.org/wiki/Teknival">Teknival</a></td><td data-th="Publisher">Wikipedia</td><td data-th="Type">Article</td><td data-th="Access">Free</td><td data-th="What it covers">The free-party festivals the music comes from.</td></tr>
+<tr><td data-th="Title"><a href="https://en.wikipedia.org/wiki/Techno">Techno</a></td><td data-th="Publisher">Wikipedia</td><td data-th="Type">Article</td><td data-th="Access">Free</td><td data-th="What it covers">History and characteristics, for the tekno/techno distinction.</td></tr>
+<tr><td data-th="Title"><a href="https://sample.agency/blogs/news/how-to-make-a-rumble-kick">How to make a rumble kick</a></td><td data-th="Publisher">Sample Agency</td><td data-th="Type">Article</td><td data-th="Access">Free</td><td data-th="What it covers">A rumble chain: reverb, distortion, filtering, sidechain.</td></tr>
+<tr><td data-th="Title"><a href="https://www.myloops.net/creating-techno-kick-rumbles">Creating techno kick rumbles</a></td><td data-th="Publisher">Myloops</td><td data-th="Type">Article</td><td data-th="Access">Free</td><td data-th="What it covers">A rumble signal chain with mixing notes.</td></tr>
+<tr><td data-th="Title"><a href="https://www.seedj.com/learn/how-to-produce-techno">How to produce techno</a></td><td data-th="Publisher">Seedj</td><td data-th="Type">Article</td><td data-th="Access">Free</td><td data-th="What it covers">Kick, rumble, loops, and arrangement by tension and release.</td></tr>
 </tbody></table></div>
 
 <h3>8.8 Sound design</h3>
-<div class="tablewrap"><table class="res">
-<thead><tr><th>Resource</th><th>Type</th><th>Cost</th><th>Why it's useful</th></tr></thead>
+<div class="tablewrap"><table class="res stk">
+<thead><tr><th>Title</th><th>Publisher</th><th>Type</th><th>Access</th><th>What it covers</th></tr></thead>
 <tbody>
-<tr><td><a href="https://learningsynths.ableton.com/">Ableton Learning Synths</a></td><td>Course (interactive)</td><td>Free</td><td>Oscillators, filters, envelopes and LFOs, hands-on in the browser.</td></tr>
-<tr><td><a href="https://www.soundonsound.com/series/synth-secrets-sound-sound">Synth Secrets (Sound On Sound)</a></td><td>Article series</td><td>Free</td><td>Gordon Reid's classic series on how synthesis really works, incl. drum synthesis.</td></tr>
-<tr><td><a href="https://www.syntorial.com/">Syntorial</a></td><td>Course (software)</td><td>Paid (free demo)</td><td>Ear-training for synth programming: recreate sounds by ear.</td></tr>
-<tr><td><a href="https://vital.audio/">Vital</a></td><td>Tool</td><td>Free (paid tiers)</td><td>Wavetable synth widely used for psy basses and leads.</td></tr>
-<tr><td><a href="https://xferrecords.com/products/serum-2">Serum 2 (Xfer Records)</a></td><td>Tool</td><td>Paid</td><td>The wavetable synth many psy tutorials use.</td></tr>
-<tr><td><a href="https://www.youtube.com/@SadowickProduction">SadowickProduction</a></td><td>Video</td><td>Free</td><td>Ableton-focused sound design and device tutorials.</td></tr>
-<tr><td><a href="https://www.youtube.com/@mrbillstunes">Mr. Bill</a></td><td>Video</td><td>Mixed</td><td>Detailed Ableton sound design and workflow.</td></tr>
-<tr><td><a href="https://www.youtube.com/@Ableton">Ableton on YouTube</a></td><td>Video</td><td>Free</td><td>Official device tutorials and artist sessions, including Live 12 devices.</td></tr>
-<tr><td><a href="https://www.youtube.com/@ADSR">ADSR on YouTube</a></td><td>Video</td><td>Free</td><td>Short tutorials across genres and plug-ins.</td></tr>
+<tr><td data-th="Title"><a href="https://learningsynths.ableton.com/">Learning Synths</a></td><td data-th="Publisher">Ableton</td><td data-th="Type">Course (interactive)</td><td data-th="Access">Free</td><td data-th="What it covers">Oscillators, filters, envelopes and LFOs in the browser.</td></tr>
+<tr><td data-th="Title"><a href="https://www.soundonsound.com/series/synth-secrets-sound-sound">Synth Secrets (Gordon Reid)</a></td><td data-th="Publisher">Sound On Sound</td><td data-th="Type">Article series</td><td data-th="Access">Free</td><td data-th="What it covers">How synthesis works, including drum synthesis.</td></tr>
+<tr><td data-th="Title"><a href="https://www.youtube.com/@SadowickProduction">SadowickProduction (channel)</a></td><td data-th="Publisher">YouTube</td><td data-th="Type">Video</td><td data-th="Access">Free</td><td data-th="What it covers">Sound design and device tutorials in Ableton.</td></tr>
+<tr><td data-th="Title"><a href="https://www.youtube.com/@mrbillstunes">Mr. Bill (channel)</a></td><td data-th="Publisher">YouTube</td><td data-th="Type">Video</td><td data-th="Access">Free</td><td data-th="What it covers">Sound design and workflow in Ableton.</td></tr>
+<tr><td data-th="Title"><a href="https://www.youtube.com/@Ableton">Ableton (channel)</a></td><td data-th="Publisher">YouTube</td><td data-th="Type">Video</td><td data-th="Access">Free</td><td data-th="What it covers">Device tutorials, including Live 12 devices.</td></tr>
+<tr><td data-th="Title"><a href="https://www.youtube.com/@ADSR">ADSR (channel)</a></td><td data-th="Publisher">YouTube</td><td data-th="Type">Video</td><td data-th="Access">Free</td><td data-th="What it covers">Short tutorials across genres and plug-ins.</td></tr>
 </tbody></table></div>
 
-<h3>8.9 Samples, presets, courses and practice material</h3>
-<div class="tablewrap"><table class="res">
-<thead><tr><th>Resource</th><th>Type</th><th>Cost</th><th>Why it's useful</th></tr></thead>
+<h3>8.9 Samples and practice material</h3>
+<div class="tablewrap"><table class="res stk">
+<thead><tr><th>Title</th><th>Publisher</th><th>Type</th><th>Access</th><th>What it covers</th></tr></thead>
 <tbody>
-<tr><td><a href="https://www.ableton.com/en/packs/">Ableton Packs</a></td><td>Samples/devices</td><td>Mixed</td><td>Official instruments, kits and devices; many are free or included with Suite.</td></tr>
-<tr><td><a href="https://freesound.org/">Freesound</a></td><td>Samples</td><td>Free</td><td>Field recordings and textures for forest/dark atmospheres (check each licence).</td></tr>
-<tr><td><a href="https://splice.com/">Splice</a></td><td>Samples/presets</td><td>Paid</td><td>Large subscription library including psytrance and techno packs.</td></tr>
-<tr><td><a href="https://www.loopmasters.com/">Loopmasters</a></td><td>Samples</td><td>Paid</td><td>Genre sample packs, including psy and techno labels.</td></tr>
-<tr><td><a href="https://www.producertech.com/">Producertech</a></td><td>Course</td><td>Paid</td><td>Structured production courses, several Ableton-based.</td></tr>
-<tr><td><a href="https://www.sonicacademy.com/">Sonic Academy</a></td><td>Course</td><td>Paid</td><td>Subscription library of electronic-music production courses.</td></tr>
+<tr><td data-th="Title"><a href="https://www.ableton.com/en/packs/">Packs</a></td><td data-th="Publisher">Ableton</td><td data-th="Type">Samples / devices</td><td data-th="Access">Free, paid or included with Suite</td><td data-th="What it covers">Instruments, kits and devices for Live.</td></tr>
+<tr><td data-th="Title"><a href="https://freesound.org/">Freesound</a></td><td data-th="Publisher">Music Technology Group, UPF</td><td data-th="Type">Samples</td><td data-th="Access">Free</td><td data-th="What it covers">Field recordings and textures; licence set per sound.</td></tr>
 </tbody></table></div>
 <p class="dim" id="res-count"></p>
 </details></section>
@@ -1194,7 +1186,7 @@ node tools/build-mockup.mjs &amp;&amp; node tools/shot.mjs screenshots   # brows
   // Resource count
   var n = document.querySelectorAll("table.res tbody tr").length;
   var rc = document.getElementById("res-count");
-  if (rc) rc.textContent = n + " verified resources in this library (plus the object reference links in section 4).";
+  if (rc) rc.textContent = n + " resources in this library (plus the object reference links in section 4).";
 
   // Highlight the current section in the table of contents
   var links = Array.prototype.slice.call(document.querySelectorAll("nav.toc a[href^='#']"));
