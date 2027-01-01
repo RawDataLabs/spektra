@@ -146,6 +146,38 @@ mark.tgt{background:color-mix(in srgb,var(--green) 18%,transparent);color:var(--
 .freelist{columns:2 320px;column-gap:28px;padding-left:1.1em} .freelist li{break-inside:avoid}
 @media (max-width:700px){.seq{grid-template-columns:52px repeat(16,minmax(0,1fr));gap:2px;font-size:.62rem}.seq .c{height:20px}}
 </style>
+<style>
+/* accordions */
+.acc-bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:.6em 0 0}
+.acc-bar button{font:inherit;font-size:.86rem;background:var(--panel);color:var(--text);border:1px solid var(--line);border-radius:6px;padding:4px 10px;cursor:pointer}
+.acc-bar button:hover{border-color:var(--ice)}
+details.acc{border-top:1px solid var(--line);margin-top:.4em}
+details.acc>summary{list-style:none;cursor:pointer;padding:.85em 0 .75em 1.9em;position:relative}
+details.acc>summary::-webkit-details-marker,details.cacc>summary::-webkit-details-marker{display:none}
+details.acc>summary::before,details.cacc>summary::before{content:"";position:absolute;left:.35em;top:1.35em;width:.5em;height:.5em;border-right:2px solid var(--ice);border-bottom:2px solid var(--ice);transform:rotate(-45deg);transition:transform .15s}
+details.acc[open]>summary::before,details.cacc[open]>summary::before{transform:rotate(45deg)}
+details.acc>summary>h2{margin:0;padding:0;border:0;display:inline}
+details.acc>summary:hover>h2{color:var(--ice)}
+.acc-sum{display:block;color:var(--dim);font-size:.93rem;margin-top:.2em;font-weight:400}
+details.acc[open]>summary{margin-bottom:.4em}
+details.cacc>summary{list-style:none;cursor:pointer;position:relative;padding-left:1.5em}
+details.cacc>summary::before{left:.1em;top:.5em;width:.42em;height:.42em}
+details.cacc>summary>h3,details.cacc>summary>h4{display:inline;margin:0}
+details.cacc>summary .acc-sum{font-size:.88rem}
+details.cacc[open]>summary{margin-bottom:.5em}
+details.cacc.sub{border:1px solid var(--line);border-radius:10px;background:var(--panel);padding:10px 14px;margin:.8em 0}
+details.cacc.sub>summary::before{top:.55em}
+.dev details.cacc>summary p{margin:.3em 0 0}
+.catgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px;margin:.6em 0 .4em}
+a.cat{display:flex;flex-direction:column;gap:3px;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px 12px;color:var(--text);text-decoration:none}
+a.cat:hover{border-color:var(--ice);text-decoration:none}
+a.cat .cat-t{font-weight:700;color:var(--head,var(--text))}
+a.cat .cat-s{font-size:.87rem;color:var(--dim)}
+a.cat .cat-d{font-size:.87rem}
+a.cat .cat-d::before{content:"→ ";color:var(--ice)}
+a.cat .badge{align-self:flex-start;margin-top:3px}
+@media print{.acc-bar{display:none}details.acc>summary::before,details.cacc>summary::before{display:none}}
+</style>
 </head>
 <body>
 <!-- sitebar -->
@@ -167,6 +199,7 @@ mark.tgt{background:color-mix(in srgb,var(--green) 18%,transparent);color:var(--
   <p style="margin:0 0 10px"><a href="index.html">← Spektra guide</a></p>
   <ol>
     <li><a href="#start">0. Read this first</a></li>
+    <li><a href="#catalog">Catalog of techniques</a></li>
     <li><a href="#lowend">1. The low end in numbers</a></li>
     <li><a href="#kick">2. Anatomy of a psy kick</a></li>
     <li><a href="#builder">3. Kick + bass lab</a></li>
@@ -195,10 +228,10 @@ mark.tgt{background:color-mix(in srgb,var(--green) 18%,transparent);color:var(--
   </div>
   <h1>Kick, bass and sub: psy low-end techniques</h1>
   <p class="lead">What a kick and a bass are below 150 Hz, how the psy kick is built, what phase, polarity and correlation mean, where gain headroom goes, and which Live 12 Suite devices fix each problem. Interactive pictures and sound throughout.</p>
+<div class="acc-bar"><button type="button" data-acc="open">Expand all</button><button type="button" data-acc="close">Collapse all</button><span class="dim" style="font-size:.86rem">Sections open when you follow a link to them.</span></div>
 </header>
 
-<section id="start">
-<h2>0. Read this first</h2>
+<section id="start"><details class="acc" open data-keep><summary><h2>0. Read this first</h2><span class="acc-sum">The claim labels, the devices, and listening safely.</span></summary>
 <p>Claims carry a label, so you can tell physics from habit:</p>
 <ul>
   <li><span class="badge b-fact">Physics</span> follows from maths or acoustics; the labs let you check it.</li>
@@ -210,10 +243,13 @@ mark.tgt{background:color-mix(in srgb,var(--green) 18%,transparent);color:var(--
 <div class="callout warn">
   <p><strong>Play buttons</strong> start only when you click, at about −12 dBFS peak. Laptop and phone speakers reproduce very little <a href="#sub">sub-bass</a>: a 45 Hz tail may sound almost silent while its harmonics stay audible (the <a href="https://en.wikipedia.org/wiki/Missing_fundamental">missing fundamental</a>). Use headphones or monitors, and start quiet.</p>
 </div>
-</section>
+</details></section>
 
-<section id="lowend">
-<h2>1. The low end in numbers</h2>
+<section id="catalog"><details class="acc" open data-keep><summary><h2>Catalog of techniques</h2><span class="acc-sum">Every problem and technique on one grid: the symptom, the first built-in device to reach for, and a link to the full card.</span></summary>
+<div class="catgrid"><a class="cat" href="#fix-overlap"><span class="cat-t">Overlap</span><span class="cat-s">The low end swells on the first bass note</span><span class="cat-d">DS Kick or Operator Decay</span><span class="badge b-fact">Physics</span></a><a class="cat" href="#fix-tuning"><span class="cat-t">Tuning</span><span class="cat-s">A slow wobble where tail and bass overlap</span><span class="cat-d">DS Kick Pitch (Hz) or Transpose</span><span class="badge b-fact">Physics</span></a><a class="cat" href="#fix-phase"><span class="cat-t">Handover phase</span><span class="cat-s">The sub dips on the first bass note</span><span class="cat-d">Utility Phase Ø L + Ø R</span><span class="badge b-fact">Physics</span></a><a class="cat" href="#fix-h2"><span class="cat-t">2nd harmonic</span><span class="cat-s">Fuller sub but thinner punch after a shift</span><span class="cat-d">EQ Eight cut at twice the root</span><span class="badge b-fact">Physics</span></a><a class="cat" href="#fix-layers"><span class="cat-t">Kick layers</span><span class="cat-s">The layered kick has less sub than one layer</span><span class="cat-d">Utility Phase, then Align Delay</span><span class="badge b-fact">Physics</span></a><a class="cat" href="#fix-mono"><span class="cat-t">Mono sub</span><span class="cat-s">The sub drops when you switch to mono</span><span class="cat-d">Utility Bass Mono, 120 Hz</span><span class="badge b-conv">Convention</span></a><a class="cat" href="#fix-stereo"><span class="cat-t">Width</span><span class="cat-s">A track gets much quieter in mono</span><span class="cat-d">Utility Width</span><span class="badge b-fact">Physics</span></a><a class="cat" href="#fix-attack"><span class="cat-t">Click</span><span class="cat-s">The kick disappears on small speakers</span><span class="cat-d">Drum Buss Transients</span><span class="badge b-conv">Convention</span></a><a class="cat" href="#fix-transitions"><span class="cat-t">Note transitions</span><span class="cat-s">Clicks or bumps between bass notes</span><span class="cat-d">Operator R, a shorter Release</span><span class="badge b-conv">Convention</span></a><a class="cat" href="#fix-masking"><span class="cat-t">Masking</span><span class="cat-s">A part gets lost when another plays</span><span class="cat-d">EQ Eight, a narrow cut</span><span class="badge b-conv">Convention</span></a><a class="cat" href="#fix-peak"><span class="cat-t">Master peak</span><span class="cat-s">The master peaks close to 0 dBFS</span><span class="cat-d">Utility Gain, then Limiter</span><span class="badge b-rot">Rule of thumb</span></a><a class="cat" href="#sub"><span class="cat-t">Build a sub</span><span class="cat-s">No clean fundamental under the bass</span><span class="cat-d">Operator sine in an Instrument Rack</span><span class="badge b-conv">Convention</span></a><a class="cat" href="#fx-shape"><span class="cat-t">Which ducking device</span><span class="cat-s">Kick tail in the bass, or bass under the kick</span><span class="cat-d">Kick Decay first; Compressor sidechain</span><span class="badge b-meas">Measured</span></a><a class="cat" href="#kick-recipe"><span class="cat-t">Tight and thuddy kicks</span><span class="cat-s">A kick that lands on one low note</span><span class="cat-d">Operator pitch envelope</span><span class="badge b-conv">Starting point</span></a><a class="cat" href="#groove"><span class="cat-t">Saw bass and groove</span><span class="cat-s">A bass that sits under everything and swings</span><span class="cat-d">Operator saw, Groove Pool</span><span class="badge b-conv">Convention</span></a><a class="cat" href="#tek"><span class="cat-t">Tek kicks</span><span class="cat-s">A hard techno or hardtekk kick</span><span class="cat-d">Saturator or Roar, EQ Eight</span><span class="badge b-conv">Convention</span></a><a class="cat" href="#hr-practice"><span class="cat-t">Gain-staging routine</span><span class="cat-s">Did the fix free headroom or cost it?</span><span class="cat-d">Utility Gain and the peak meters</span><span class="badge b-rot">Rule of thumb</span></a></div>
+</details></section>
+
+<section id="lowend"><details class="acc"><summary><h2>1. The low end in numbers</h2><span class="acc-sum">Frequencies and note names in the low end, and how to build a clean sub.</span></summary>
 <div class="svgbox" role="img" aria-label="Frequency map from 20 Hz to 10 kHz showing sub, low bass, punch, boxiness and click regions">
 <svg viewBox="0 0 960 250" xmlns="http://www.w3.org/2000/svg" font-family="-apple-system,Segoe UI,Helvetica,Arial,sans-serif" font-size="12">
   <!-- x = 40 + 880 * log10(f/20)/log10(500)  (20 Hz .. 10 kHz) -->
@@ -282,10 +318,9 @@ mark.tgt{background:color-mix(in srgb,var(--green) 18%,transparent);color:var(--
 </ol>
 <p><strong>Check it:</strong> <a href="#dev-spectrum">Spectrum</a> with a large <b>Block</b> size: the lowest peak sits at the root. <a href="#dev-utility">Utility</a> <b>Bass Mono Audition</b> plays only what's below the Bass Mono frequency. Listen on headphones or monitors.<span class="spkl">Or in Spektra, with FFT 16384 and Slope 0: the lowest peak sits at the root (43.65 Hz for F1), the Pair card Pitch shows the right note, and MONO BELOW 120 Hz reads S/M ≤ −20 dB.</span></p>
 </div>
-</section>
+</details></section>
 
-<section id="kick">
-<h2>2. Anatomy of a psy kick</h2>
+<section id="kick"><details class="acc"><summary><h2>2. Anatomy of a psy kick</h2><span class="acc-sum">Click, pitch sweep and tail, with three measured kicks.</span></summary>
 <p>Synth kicks are modelled on a struck drum. Gordon Reid's <a href="https://www.soundonsound.com/techniques/synthesizing-drums-bass-drum">Synth Secrets</a> explains why: a membrane is tighter while it swings hard, so "the pitch of a typical kick drum can shift by a couple of semitones from start to finish". Electronic kicks exaggerate this into a fast <strong>pitch sweep</strong> (a <a href="https://en.wikipedia.org/wiki/Chirp">chirp</a>) from hundreds of Hz down to the tuned tail. The <a href="https://www.soundonsound.com/techniques/practical-bass-drum-synthesis">classic analogue recipe</a> is a sine swept down by a fast envelope, a VCA envelope, and a short click for the beater.</p>
 <div class="tablewrap"><table>
 <thead><tr><th>Part</th><th>Time (typical)</th><th>What it does</th><th>What sources suggest <span class="badge b-conv">Convention</span></th></tr></thead>
@@ -304,10 +339,9 @@ mark.tgt{background:color-mix(in srgb,var(--green) 18%,transparent);color:var(--
 <div class="legend"><span><i class="sw" style="background:var(--amber)"></i>A · thuddy: 16Bit Masterchef (140 BPM)</span><span><i class="sw" style="background:var(--ice)"></i>B · tight: Origin and Tonic (140 BPM)</span><span><i class="sw" style="background:var(--violet)"></i>C · Way Out West Africa (138 BPM)</span><span>dashed = steady note</span></div>
 <p class="dim" style="font-size:.86rem">Level, B: −6 dB at 38 ms, −12 at 138, −20 at 186. C: −6 dB at 67 ms, −12 at 140, −20 at 170 (steady at about 43 Hz, near F).</p>
 <p><strong>The pattern:</strong> start at about 260–330 Hz, fall fast, then hold one steady low note between 43 and 49 Hz. The kick is gone by about 170–195 ms, just before the 8th note (214 ms at 140 BPM). A is the "thuddy" type (slow fall, lands on 49 Hz = G); B is "tight" (on 47–49 Hz by about 36 ms). Build either in Operator: <a href="#kick-recipe">recipe</a>.</p>
-</section>
+</details></section>
 
-<section id="builder">
-<h2>3. Kick + bass lab</h2>
+<section id="builder"><details class="acc"><summary><h2>3. Kick + bass lab</h2><span class="acc-sum">An interactive kick and rolling bass: hear and see the handover.</span></summary>
 <div class="lab" id="lab1">
   <h4>One beat of kick and rolling bass</h4>
   <div class="ctrls">
@@ -358,10 +392,9 @@ mark.tgt{background:color-mix(in srgb,var(--green) 18%,transparent);color:var(--
   <li>Slow the sweep (time constant 30 ms and up) and shorten the tail: the pitch is still moving when the tail dies. The readout tracks the pitch cycle by cycle, takes the last stretch of at least 2 cycles within ±8 c as the kick's note, and says "still falling" when there isn't one (Spektra's PITCH card uses the same rule). This lab's kick is a simple model, so real kicks reach that limit at other settings.</li>
   <li>Untick "retriggers": a free-running bass oscillator starts each note at a different phase, so the handover changes from note to note.</li>
 </ul>
-</section>
+</details></section>
 
-<section id="disagree">
-<h2>4. Where sources disagree</h2>
+<section id="disagree"><details class="acc"><summary><h2>4. Where sources disagree</h2><span class="acc-sum">Kick length, tuning, timing and phase: where producers differ.</span></summary>
 <div class="tablewrap"><table>
 <thead><tr><th>Question</th><th>Position A</th><th>Position B</th><th>What the physics says <span class="badge b-fact">Physics</span></th></tr></thead>
 <tbody>
@@ -374,10 +407,9 @@ mark.tgt{background:color-mix(in srgb,var(--green) 18%,transparent);color:var(--
 <tr><td>Tune the kick to the key?</td><td>WTF Plugins and ELXR tune the tail to the root. Maxim Schunk tunes his techno kicks (<a href="https://www.youtube.com/watch?v=X87zpebtajg">tutorial</a>).</td><td>Scorb &amp; Divination don't tune kicks to key (<a href="https://www.youtube.com/watch?v=n3tmeChr7ec&amp;t=536s">8:56</a>). Headroom doesn't tune the kick to the bass key either, and ducks the bass under it instead (Futurephonic); measured in his "16Bit Masterchef": the kick tail on about 49 Hz (G), the bass on about 55 Hz (A).</td><td>Tuning matters where kick and bass sound together. Less overlap, less to tune.</td></tr>
 <tr><td>Align kick and bass phase?</td><td>Ollie Music and Sonic Elysium align carefully (<a href="https://www.youtube.com/watch?v=HOcNk4B3UYU">Ollie Music</a>, <a href="https://www.youtube.com/watch?v=FSzP2_AO0DQ&amp;t=816s">Sonic Elysium 13:36</a>).</td><td>Headroom is relaxed about exact alignment: it doesn't always sound better, as long as one clean sub carries the low end (Futurephonic). Or avoid the question: keep the kick tail out of the bass notes (ELXR: the kick "mostly gone after about 100 ms"; Myloops: the tail "fully decayed" before the first bass note).</td><td>Phase matters only where both sound at similar levels (section <a href="#phase">5</a>). Listen to kick and bass together and decide.</td></tr>
 </tbody></table></div>
-</section>
+</details></section>
 
-<section id="phase">
-<h2>5. Phase and polarity</h2>
+<section id="phase"><details class="acc"><summary><h2>5. Phase and polarity</h2><span class="acc-sum">Phase vs polarity, a two-sine lab, and polarity and start-phase fixes in Live.</span></summary>
 <p><strong>Phase</strong> is where a wave is in its cycle, in degrees (360° = one cycle). <strong>Polarity</strong> is the sign of the whole waveform: flipping it turns every peak into a trough at the same instant. Sound On Sound's <a href="https://www.soundonsound.com/techniques/phase-demystified">Phase Demystified</a> stresses the difference: a 180° phase shift of one sine and a polarity flip look identical, but for real sounds with many frequencies only polarity is "180° at every frequency"; a time delay is a different phase at each frequency (section <a href="#delay">6</a>).</p>
 <p>When two sines of the same frequency add, the result is another sine of that frequency whose amplitude is <code>√(a² + b² + 2ab·cos Δφ)</code> <span class="badge b-fact">Physics</span> (<a href="https://en.wikipedia.org/wiki/Wave_interference">wave interference</a>). For equal amplitudes that's <code>2a·|cos(Δφ/2)|</code>: <strong>+6.0 dB</strong> at 0°, <strong>+3.0 dB</strong> at 90°, <strong>0 dB</strong> at 120°, and silence at 180°.</p>
 
@@ -454,10 +486,9 @@ mark.tgt{background:color-mix(in srgb,var(--green) 18%,transparent);color:var(--
 <canvas class="plot bafig" data-case="osc" height="220" aria-label="Before and after: oscillator start phase"></canvas>
 <div class="readout bard" id="ba_osc"></div>
 </div>
-</section>
+</details></section>
 
-<section id="delay">
-<h2>6. One delay, many phases</h2>
+<section id="delay"><details class="acc"><summary><h2>6. One delay, many phases</h2><span class="acc-sum">Why one delay is a different phase at every frequency: comb filters, shifts and crossovers.</span></summary>
 <p>A delay of τ seconds shifts a component at frequency <em>f</em> by <code>360° · f · τ</code> <span class="badge b-fact">Physics</span>. Adding a signal to a delayed copy of itself therefore boosts some frequencies and cancels others: a <a href="https://en.wikipedia.org/wiki/Comb_filter">comb filter</a>, with the first null at <code>1/(2τ)</code>. The chart shows the gain of "signal + delayed copy" across the low end, and the phase each frequency gets.</p>
 
 <div class="lab" id="lab3">
@@ -536,10 +567,9 @@ mark.tgt{background:color-mix(in srgb,var(--green) 18%,transparent);color:var(--
 <canvas class="plot bafig" data-case="xover" height="220" aria-label="Before and after: a 120 Hz crossover on the bass"></canvas>
 <div class="readout bard" id="ba_xover"></div>
 </div>
-</section>
+</details></section>
 
-<section id="correlation">
-<h2>7. Four kinds of "correlation"</h2>
+<section id="correlation"><details class="acc"><summary><h2>7. Four kinds of "correlation"</h2><span class="acc-sum">Stereo, mono-sub, envelope and waveform correlation, and which of them to fix.</span></summary>
 <p>"Correlation" names several different measurements. They share the maths, a normalised product of two signals (<a href="https://en.wikipedia.org/wiki/Pearson_correlation_coefficient">Pearson correlation</a>, <a href="https://en.wikipedia.org/wiki/Cross-correlation">cross-correlation</a>), but compare different things.</p>
 <div class="tablewrap"><table>
 <thead><tr><th>Name</th><th>Compares</th><th>+1 means</th><th>0 means</th><th>−1 means</th><th>Target for kick and bass</th><th>See it with stock tools</th><th>Or in Spektra</th></tr></thead>
@@ -678,10 +708,9 @@ mark.tgt{background:color-mix(in srgb,var(--green) 18%,transparent);color:var(--
 <div class="readout bard" id="ba_mono"></div>
 <p class="note">Wide tracks above the sub (pads, atmos, FX returns): a correlation above 0 is the target, not +1. Narrow with Utility <b>Width</b> only if it goes below 0, or make only their sub mono.</p>
 </div>
-</section>
+</details></section>
 
-<section id="headroom">
-<h2>8. Gain headroom: where it goes, and how to get it back</h2>
+<section id="headroom"><details class="acc"><summary><h2>8. Gain headroom: where it goes, and how to get it back</h2><span class="acc-sum">Where peak level goes, the arithmetic, a headroom lab and a practice routine.</span></summary>
 <p><strong>Headroom = 0 dBFS − the peak.</strong> A master peaking at −6 dBFS has 6 dB of headroom. None of the readings in section <a href="#correlation">7</a> adds any. They show where peak level is spent without buying loudness: two sounds peaking in the same millisecond, side signal in the sub, layers that cancel. The headroom comes back when you remove that waste and set the levels again.</p>
 <div class="callout"><p>Three kinds of number in this section, kept apart:</p>
 <ul>
@@ -797,15 +826,13 @@ mark.tgt{background:color-mix(in srgb,var(--green) 18%,transparent);color:var(--
 <tr><td>3</td><td>Shaper → Utility Gain on the Kick (tail curve)</td><td>overlap 40 → <mark class="tgt">≤ 5 ms</mark></td><td>? → ?</td><td>?</td></tr>
 </tbody></table></div>
 <p class="dim" style="font-size:.86rem">Row 0 is an invented example of how to fill the log, not a measurement.</p>
-</section>
+</details></section>
 
-<section id="fixes">
-<h2>9. Fixes by problem</h2>
+<section id="fixes"><details class="acc"><summary><h2>9. Fixes by problem</h2><span class="acc-sum">One card per problem: how to spot it, what to fix first, which device, side effects.</span></summary>
 <p>One card per problem. The <strong>fix that isn't a device</strong> comes first, because it usually works better. Values marked <span class="badge b-conv">Starting point</span> are for beginning; adjust by ear. Each device has its own entry in the <a href="#devices">compendium</a>.</p>
 <div class="callout warn"><p>Trust your ears: a reading that disagrees with what you hear is a question, not a verdict.</p></div>
 
-<div class="gap fix" id="fix-overlap">
-<h4>Overlap: the kick tail runs under the bass</h4>
+<div class="gap fix" id="fix-overlap"><details class="cacc"><summary><h4>Overlap: the kick tail runs under the bass</h4><span class="acc-sum">The low end swells on the first bass note → DS Kick or Operator Decay</span></summary>
 <dl>
 <dt>Spot it</dt><dd>The low end swells or smears on the first bass note. Freeze the kick: at the first bass 16th (103 ms at 145 BPM) the tail should be below 1/16 of its peak height (−24 dB).</dd>
 <dt>In Spektra</dt><dd><span class="dim">Pair card <b>Handover</b> "x ms overlap" (amber over 5 ms, red over 15 ms), header <b>OVERLAP</b>; <b>Under the lead</b> shows a small dip; <b>envelope r</b> above −0.3 for a rolling bass; <b>Transitions</b> names Kick → Bass as the worst.</span></dd>
@@ -816,10 +843,9 @@ mark.tgt{background:color-mix(in srgb,var(--green) 18%,transparent);color:var(--
 <dt>Afterwards</dt><dd>The tail is gone at the first bass note and the low end stops swelling. In Spektra: Handover <mark class="tgt">≤ 5 ms</mark> ("clean"), Sum vs parts at the handover closer to 0 dB; envelope r hardly moves, because it follows the pattern (<a href="#fx-dont">7.1</a>).</dd>
 <dt>Side effects</dt><dd>Compressor <b>Lookahead</b> adds latency, which Live compensates. A crossover on the bass turns its phase (<a href="#fx-xover">6.1</a>).</dd>
 </dl>
-</div>
+</details></div>
 
-<div class="gap fix" id="fix-tuning">
-<h4>Tuning: kick tail and bass on different notes</h4>
+<div class="gap fix" id="fix-tuning"><details class="cacc"><summary><h4>Tuning: kick tail and bass on different notes</h4><span class="acc-sum">A slow wobble where tail and bass overlap → DS Kick Pitch (Hz) or Transpose</span></summary>
 <dl>
 <dt>Spot it</dt><dd>A slow wobble where tail and bass overlap: two tones a few Hz apart beat at their difference. Render the kick with a long sustain and read it with <a href="#dev-tuner">Tuner</a>, or read the tail's peak in <a href="#dev-spectrum">Spectrum</a>.</dd>
 <dt>In Spektra</dt><dd><span class="dim">Pair card <b>Pitch</b> "… · x c apart", amber over 15 c, red over 35 c; Handover phase "n/a … tune first" (35–100 c) or "different notes" (over 100 c, octaves folded).</span></dd>
@@ -829,10 +855,9 @@ mark.tgt{background:color-mix(in srgb,var(--green) 18%,transparent);color:var(--
 <dt>Afterwards</dt><dd>No wobble where they overlap. In Spektra: Pitch <mark class="tgt">≤ 15 c apart</mark> (green), and the phase row gives advice again.</dd>
 <dt>Side effects</dt><dd>Changing the kick's pitch changes when its sweep reaches the tail, so the overlap can move too.</dd>
 </dl>
-</div>
+</details></div>
 
-<div class="gap fix" id="fix-phase">
-<h4>Handover phase: tail and bass meet out of phase</h4>
+<div class="gap fix" id="fix-phase"><details class="cacc"><summary><h4>Handover phase: tail and bass meet out of phase</h4><span class="acc-sum">The sub dips on the first bass note → Utility Phase Ø L + Ø R</span></summary>
 <dl>
 <dt>Spot it</dt><dd>The sub dips on the first bass note. Toggle Utility Ø on the bass with loudness matched; freeze both tracks and compare the waveforms where they meet (<a href="#chain">5.1</a>).</dd>
 <dt>In Spektra</dt><dd><span class="dim">Pair card <b>Handover phase</b> "x° → delay Bass y ms" / "move Bass y ms earlier" / "flip polarity of Bass" (amber over 60°, red over 120°); <b>Sum vs parts</b> at the handover negative (amber at −3 dB or less). Grey "n/a" means advice is withheld, with the reason.</span></dd>
@@ -842,10 +867,9 @@ mark.tgt{background:color-mix(in srgb,var(--green) 18%,transparent);color:var(--
 <dt>Afterwards</dt><dd>A fuller, steadier sub at the handover. In Spektra: Handover phase <mark class="tgt">≤ 60°</mark> "in phase"; Sum vs parts at the handover <mark class="tgt">≥ 0 dB</mark>.</dd>
 <dt>Side effects</dt><dd>A shift moves the whole track, mids included, against everything else. Live's manual advises against changing track delays on stage (clicks).</dd>
 </dl>
-</div>
+</details></div>
 
-<div class="gap fix" id="fix-h2">
-<h4>2nd harmonic: the move helps the fundamental and hurts the harmonic</h4>
+<div class="gap fix" id="fix-h2"><details class="cacc"><summary><h4>2nd harmonic: the move helps the fundamental and hurts the harmonic</h4><span class="acc-sum">Fuller sub but thinner punch after a shift → EQ Eight cut at twice the root</span></summary>
 <dl>
 <dt>Spot it</dt><dd>After a shift the sub is fuller but the low-mid punch is thinner. Both sounds show clear peaks at twice the root in <a href="#dev-spectrum">Spectrum</a> or <a href="#dev-eq8">EQ Eight</a>'s analyzer.</dd>
 <dt>In Spektra</dt><dd><span class="dim">Pair card <b>2nd harmonic</b> "x° now → y° after the move: worse there, a trade-off" (amber), or "helps there too" / "about the same". "… fundamental only" means there's nothing to trade.</span></dd>
@@ -855,10 +879,9 @@ mark.tgt{background:color-mix(in srgb,var(--green) 18%,transparent);color:var(--
 <dt>Afterwards</dt><dd>In Spektra: 2nd harmonic "about the same" or "helps there too".</dd>
 <dt>Side effects</dt><dd>EQ bands shift phase around their frequency <span class="badge b-fact">Physics</span> (<a href="https://en.wikipedia.org/wiki/Group_delay_and_phase_delay">group delay</a>).</dd>
 </dl>
-</div>
+</details></div>
 
-<div class="gap fix" id="fix-layers">
-<h4>Layers: polarity or timing between two layers of one sound</h4>
+<div class="gap fix" id="fix-layers"><details class="cacc"><summary><h4>Layers: polarity or timing between two layers of one sound</h4><span class="acc-sum">The layered kick has less sub than one layer → Utility Phase, then Align Delay</span></summary>
 <dl>
 <dt>Spot it</dt><dd>The layered kick has less sub than one layer alone. Freeze both and zoom the first milliseconds: the waves start in opposite directions, or one starts later.</dd>
 <dt>In Spektra</dt><dd><span class="dim">Pair card <b>Waveform</b>, header <b>WAVE r</b>, WHAT TO FIX "Layers". From |wave r| 0.5: "flip polarity" and/or "delay lead / compare x ms" (lags over 0.25 ms). From 0.2 to 0.5: "not a layer of the same sound: no polarity or delay advice". Kick vs bass normally reads "no shared waveform", and that's correct (<a href="#fx-dont">7.1</a>).</span></dd>
@@ -868,10 +891,9 @@ mark.tgt{background:color-mix(in srgb,var(--green) 18%,transparent);color:var(--
 <dt>Can't fix</dt><dd>Two layers with different sweeps: they line up at one moment and drift apart after it.</dd>
 <dt>Afterwards</dt><dd>Turn the layers down to the old loudness and read the master peak (<a href="#hr-wave">8.2</a>).</dd>
 </dl>
-</div>
+</details></div>
 
-<div class="gap fix" id="fix-mono">
-<h4>Mono sub: side signal below 120 Hz</h4>
+<div class="gap fix" id="fix-mono"><details class="cacc"><summary><h4>Mono sub: side signal below 120 Hz</h4><span class="acc-sum">The sub drops when you switch to mono → Utility Bass Mono, 120 Hz</span></summary>
 <dl>
 <dt>Spot it</dt><dd>The sub drops when you switch Utility <b>Mono</b> on. To see the side alone: a Utility with its Width control in Mid/Side mode (context menu) at <b>100S</b>, then <a href="#dev-spectrum">Spectrum</a>: anything below 120 Hz is side in the sub. Remove both after checking.</dd>
 <dt>In Spektra</dt><dd><span class="dim"><b>MONO BELOW 120 Hz</b> "x dB S/M", amber over −20 dB, red over −10 dB; Grp strip <b>MONO SUB</b>.</span></dd>
@@ -881,10 +903,9 @@ mark.tgt{background:color-mix(in srgb,var(--green) 18%,transparent);color:var(--
 <dt>Can't fix</dt><dd>A sub whose L and R are opposite: making it mono cancels it. Fix the source, or flip one channel with Utility first.</dd>
 <dt>Afterwards</dt><dd>L/R peaks drop by up to the table in <a href="#hr-math">8.1</a>. Worked example: <a href="#fx-mono">7.1</a>. Bass Mono's filter isn't documented, so check the handover if you add it to only one of the two tracks.</dd>
 </dl>
-</div>
+</details></div>
 
-<div class="gap fix" id="fix-stereo">
-<h4>Width: a track gets much quieter in mono</h4>
+<div class="gap fix" id="fix-stereo"><details class="cacc"><summary><h4>Width: a track gets much quieter in mono</h4><span class="acc-sum">A track gets much quieter in mono → Utility Width</span></summary>
 <dl>
 <dt>Spot it</dt><dd>Utility <b>Mono</b> on the track: a big level drop or a hollow sound means L and R partly cancel.</dd>
 <dt>In Spektra</dt><dd><span class="dim">The <b>stereo corr</b> bar under each Spektra's meters, in the warning colour below 0.</span></dd>
@@ -894,10 +915,9 @@ mark.tgt{background:color-mix(in srgb,var(--green) 18%,transparent);color:var(--
 <dt>Can't fix</dt><dd>A reverb return that's wide by design: lower it, or high-pass it (<a href="#dev-hybridreverb">Hybrid Reverb</a>).</dd>
 <dt>Afterwards</dt><dd>Little level change in mono. Stereo correlation <mark class="tgt">above 0</mark>; kick and bass <mark class="tgt">≥ +0.98</mark>.</dd>
 </dl>
-</div>
+</details></div>
 
-<div class="gap fix" id="fix-attack">
-<h4>Slow attack or a weak click</h4>
+<div class="gap fix" id="fix-attack"><details class="cacc"><summary><h4>Slow attack or a weak click</h4><span class="acc-sum">The kick disappears on small speakers → Drum Buss Transients</span></summary>
 <dl>
 <dt>Spot it</dt><dd>The kick disappears on small speakers or under the bass. Freeze it and look for silence before the transient.</dd>
 <dt>In Spektra</dt><dd><span class="dim">Pair card <b>Attack / click</b>: "x ms, click y dB" per track (10–90 % rise, and 2–8 kHz energy in the first 10 ms; "none" under −40 dB). No verdict colour.</span></dd>
@@ -908,10 +928,9 @@ mark.tgt{background:color-mix(in srgb,var(--green) 18%,transparent);color:var(--
 <dt>Afterwards</dt><dd>Attack shorter, click audible on small speakers.</dd>
 <dt>Side effects</dt><dd>The click is often the kick's highest peak: more click, less headroom.</dd>
 </dl>
-</div>
+</details></div>
 
-<div class="gap fix" id="fix-transitions">
-<h4>Note-to-note transitions</h4>
+<div class="gap fix" id="fix-transitions"><details class="cacc"><summary><h4>Note-to-note transitions</h4><span class="acc-sum">Clicks or bumps between bass notes → Operator R, a shorter Release</span></summary>
 <dl>
 <dt>Spot it</dt><dd>Clicks or level bumps between bass notes, or the last bass note of the beat running into the next kick. Freeze the bass and look at each note boundary.</dd>
 <dt>In Spektra</dt><dd><span class="dim">Pair card <b>Transitions</b> "n in the beat · worst A → B: x ms overlap, sum y dB, Δφ z°" (hover lists all of them): note to note within the bass, and the last bass note into the next kick.</span></dd>
@@ -922,10 +941,9 @@ mark.tgt{background:color-mix(in srgb,var(--green) 18%,transparent);color:var(--
 <dt>Afterwards</dt><dd>Clean note boundaries; in Spektra the worst transition reads "clean" and its sum isn't negative.</dd>
 <dt>Side effects</dt><dd>Very short notes can click; a 1–2 ms release usually avoids it <span class="badge b-conv">Starting point</span>.</dd>
 </dl>
-</div>
+</details></div>
 
-<div class="gap fix" id="fix-masking">
-<h4>Masking: two tracks loud in the same range at the same time</h4>
+<div class="gap fix" id="fix-masking"><details class="cacc"><summary><h4>Masking: two tracks loud in the same range at the same time</h4><span class="acc-sum">A part gets lost when another plays → EQ Eight, a narrow cut</span></summary>
 <dl>
 <dt>Spot it</dt><dd>A part gets lost only when another plays. Solo them in pairs and compare in <a href="#dev-eq8">EQ Eight</a>'s analyzer or <a href="#dev-spectrum">Spectrum</a>.</dd>
 <dt>In Spektra</dt><dd><span class="dim">Correlation matrix cell in <b>red</b> ("loud together in the same range"); the Clash card's both-at-once area and its suggestion "EQ: −x dB @ f Hz, Q 4.5" or "shorten the lead's tail by x ms".</span></dd>
@@ -936,10 +954,9 @@ mark.tgt{background:color-mix(in srgb,var(--green) 18%,transparent);color:var(--
 <dt>Afterwards</dt><dd>Both parts audible when they play together. In Spektra: the matrix cell is no longer red, and the Clash card's both-at-once area shrinks.</dd>
 <dt>Side effects</dt><dd>Narrow cuts ring slightly and shift phase near their frequency.</dd>
 </dl>
-</div>
+</details></div>
 
-<div class="gap fix" id="fix-peak">
-<h4>The master peaks too close to 0 dBFS</h4>
+<div class="gap fix" id="fix-peak"><details class="cacc"><summary><h4>The master peaks too close to 0 dBFS</h4><span class="acc-sum">The master peaks close to 0 dBFS → Utility Gain, then Limiter</span></summary>
 <dl>
 <dt>Spot it</dt><dd>Live's master meter with peak values (<a href="#hr-practice">8.4</a>).</dd>
 <dt>In Spektra</dt><dd><span class="dim">Spektra's meter strip on the master track: peak and RMS.</span></dd>
@@ -950,11 +967,10 @@ mark.tgt{background:color-mix(in srgb,var(--green) 18%,transparent);color:var(--
 <dt>Afterwards</dt><dd>Master peak around <mark class="tgt">−6 to −3 dBFS</mark> while mixing <span class="badge b-rot">Rule of thumb</span>.</dd>
 <dt>Side effects</dt><dd>Limiter <b>Lookahead</b> (1.5, 3 or 6 ms) adds latency, which Live compensates.</dd>
 </dl>
-</div>
-</section>
+</details></div>
+</details></section>
 
-<section id="devices">
-<h2>10. Device compendium: what to reach for, and when</h2>
+<section id="devices"><details class="acc"><summary><h2>10. Device compendium: what to reach for, and when</h2><span class="acc-sum">Live 12 Suite devices by job: what each is for, and what not.</span></summary>
 <p>Devices for kick, bass, psy, tekno and acid work in Live 12 Suite, grouped by job. Names and controls follow the <a href="https://www.ableton.com/en/live-manual/12/live-audio-effect-reference/">Live 12 manual</a>; each device's role in these genres is common practice <span class="badge b-conv">Convention</span>. Starting values live in the <a href="#fixes">fix cards</a>.</p>
 <p><span class="badge b-bi">Built-in</span> a native Live device. <span class="badge b-m4l">Max for Live, built-in</span> one of the Max for Live devices Live comes with (manual, ch. 34). <span class="badge b-own">Ours</span> an optional analyzer from this repository.</p>
 <div class="devfilter" role="group" aria-label="Filter devices">
@@ -973,326 +989,251 @@ mark.tgt{background:color-mix(in srgb,var(--green) 18%,transparent);color:var(--
 </div>
 <div class="devgrid">
 
-<div class="dev" id="dev-utility" data-job="dyn stereo">
-<h4>Utility <span class="badge b-bi">Built-in</span></h4>
-<p><b>For:</b> the most-used fix on this page: mono sub, polarity, width and clean gain on every kick and bass track.</p>
+<div class="dev" id="dev-utility" data-job="dyn stereo"><details class="cacc"><summary><h4>Utility <span class="badge b-bi">Built-in</span></h4><p><b>For:</b> the most-used fix on this page: mono sub, polarity, width and clean gain on every kick and bass track.</p></summary>
 <p><b>Controls:</b> <b>Bass Mono</b> + <b>Bass Mono Frequency</b> (50–500 Hz) + <b>Bass Mono Audition</b>; <b>Phase</b> per channel (polarity); <b>Width</b> (0 % mono, above 100 % wider; Mid/Side mode in its context menu); <b>Mono</b>; <b>Gain</b> (−inf to +35 dB); <b>Balance</b>; <b>DC</b>.</p>
 <p><b>Not for:</b> fixing a sub whose L and R cancel: mono-ing removes it.</p>
 <p class="fixlinks">Fixes: <a href="#fix-mono">mono sub</a> · <a href="#fix-phase">phase (flip)</a> · <a href="#fix-layers">layers</a> · <a href="#fix-stereo">stereo corr</a> · <a href="#fix-peak">master peak</a> · <a href="https://www.ableton.com/en/live-manual/12/live-audio-effect-reference/#utility">manual</a></p>
-</div>
+</details></div>
 
-<div class="dev" id="dev-compressor" data-job="dyn">
-<h4>Compressor <span class="badge b-bi">Built-in</span></h4>
-<p><b>For:</b> classic sidechain ducking of a bass or pad from the kick; general dynamics.</p>
+<div class="dev" id="dev-compressor" data-job="dyn"><details class="cacc"><summary><h4>Compressor <span class="badge b-bi">Built-in</span></h4><p><b>For:</b> classic sidechain ducking of a bass or pad from the kick; general dynamics.</p></summary>
 <p><b>Controls:</b> Threshold, Ratio, Attack, Release; <b>Lookahead</b> 0 / 1 / 10 ms; Peak, RMS or Expand modes; sidechain section with <b>Audio From</b> and a <b>sidechain EQ</b> (trigger on a band of the kick only).</p>
 <p><b>Not for:</b> ducking only the sub: it turns down the whole bass (use Multiband Dynamics). Not for a kick tail that runs under the bass: put it on the kick, keyed from the bass (<a href="#fx-shape">7.1</a>).</p>
 <p class="fixlinks">Fixes: <a href="#fix-overlap">overlap</a> · <a href="https://www.ableton.com/en/live-manual/12/live-audio-effect-reference/#compressor">manual</a></p>
-</div>
+</details></div>
 
-<div class="dev" id="dev-glue" data-job="dyn">
-<h4>Glue Compressor <span class="badge b-bi">Built-in</span></h4>
-<p><b>For:</b> gentle "glue" on a drum or low-end group; also sidechainable.</p>
+<div class="dev" id="dev-glue" data-job="dyn"><details class="cacc"><summary><h4>Glue Compressor <span class="badge b-bi">Built-in</span></h4><p><b>For:</b> gentle "glue" on a drum or low-end group; also sidechainable.</p></summary>
 <p><b>Controls:</b> Attack (ms), Release (s, <b>A</b> = auto), Ratio, Threshold, <b>Range</b>, <b>Soft</b> clip, Makeup, sidechain.</p>
 <p><b>Not for:</b> tight 16th ducking at 145 BPM and up: its release is set in seconds (Auto adapts), so check it recovers within a 16th.</p>
 <p class="fixlinks">Fixes: <a href="#fix-peak">master peak</a> · <a href="https://www.ableton.com/en/live-manual/12/live-audio-effect-reference/#glue-compressor">manual</a></p>
-</div>
+</details></div>
 
-<div class="dev" id="dev-multiband" data-job="dyn eq">
-<h4>Multiband Dynamics <span class="badge b-bi">Built-in</span></h4>
-<p><b>For:</b> ducking or controlling only one band, e.g. the bass's sub from the kick, or taming the low end of an atmos track.</p>
+<div class="dev" id="dev-multiband" data-job="dyn eq"><details class="cacc"><summary><h4>Multiband Dynamics <span class="badge b-bi">Built-in</span></h4><p><b>For:</b> ducking or controlling only one band, e.g. the bass's sub from the kick, or taming the low end of an atmos track.</p></summary>
 <p><b>Controls:</b> up to three bands with adjustable crossovers; per band an <b>Above</b> and a <b>Below</b> threshold and ratio; <b>Time</b> (attack/release); sidechain.</p>
 <p><b>Not for:</b> quick set-ups. Its crossover's phase effect isn't documented: check the handover after adding it (<a href="#fx-xover">6.1</a>).</p>
 <p class="fixlinks">Fixes: <a href="#fix-overlap">overlap</a> · <a href="#fix-masking">masking</a> · <a href="https://www.ableton.com/en/live-manual/12/live-audio-effect-reference/#multiband-dynamics">manual</a></p>
-</div>
+</details></div>
 
-<div class="dev" id="dev-gate" data-job="dyn">
-<h4>Gate <span class="badge b-bi">Built-in</span></h4>
-<p><b>For:</b> cutting a long kick sample's tail or a reverb's tail; sidechained, gating an atmos layer in time with the kick (tekno/acid chop effects).</p>
+<div class="dev" id="dev-gate" data-job="dyn"><details class="cacc"><summary><h4>Gate <span class="badge b-bi">Built-in</span></h4><p><b>For:</b> cutting a long kick sample's tail or a reverb's tail; sidechained, gating an atmos layer in time with the kick (tekno/acid chop effects).</p></summary>
 <p><b>Controls:</b> Threshold, <b>Return</b> (hysteresis), Attack, <b>Hold</b>, Release, <b>Floor</b> (how far it closes), <b>Flip</b> (passes only what's below the threshold), <b>Lookahead</b> 0 / 1 / 10 ms, sidechain.</p>
 <p><b>Not for:</b> shaping a kick you synthesise: just shorten its envelope.</p>
 <p class="fixlinks"><a href="https://www.ableton.com/en/live-manual/12/live-audio-effect-reference/#gate">manual</a></p>
-</div>
+</details></div>
 
-<div class="dev" id="dev-limiter" data-job="dyn">
-<h4>Limiter <span class="badge b-bi">Built-in</span></h4>
-<p><b>For:</b> the very last device on the master when you export or check a master; never a substitute for the fixes above.</p>
+<div class="dev" id="dev-limiter" data-job="dyn"><details class="cacc"><summary><h4>Limiter <span class="badge b-bi">Built-in</span></h4><p><b>For:</b> the very last device on the master when you export or check a master; never a substitute for the fixes above.</p></summary>
 <p><b>Controls:</b> Gain, <b>Ceiling</b>, <b>Lookahead</b> 1.5 / 3 / 6 ms, Release (auto available), modes <b>Standard</b>, <b>Soft Clip</b>, <b>True Peak</b>; L/R or linked routing.</p>
 <p><b>Not for:</b> mixing into: it hides the peak you need to read.</p>
 <p class="fixlinks">Fixes: <a href="#fix-peak">master peak</a> · <a href="https://www.ableton.com/en/live-manual/12/live-audio-effect-reference/#limiter">manual</a></p>
-</div>
+</details></div>
 
-<div class="dev" id="dev-pump" data-job="dyn mod">
-<h4>Spektra Pump <span class="badge b-own">Ours</span></h4>
-<p><b>For:</b> an optional beat-locked ducker with a drawn curve; in Band Sub or Low it ducks only below 120 or 250 Hz. It never listens to the kick.</p>
+<div class="dev" id="dev-pump" data-job="dyn mod"><details class="cacc"><summary><h4>Spektra Pump <span class="badge b-own">Ours</span></h4><p><b>For:</b> an optional beat-locked ducker with a drawn curve; in Band Sub or Low it ducks only below 120 or 250 Hz. It never listens to the kick.</p></summary>
 <p><b>Not for:</b> a K-B-B-B overlap (shape the kick instead, <a href="#fx-shape">7.1</a>). In Band Sub or Low its crossover turns the bass's low-end phase (<a href="#fx-xover">6.1</a>).</p>
 <p class="fixlinks">Readings and setup: <a href="#spektra">13</a></p>
-</div>
+</details></div>
 
-<div class="dev" id="dev-eq8" data-job="eq stereo">
-<h4>EQ Eight <span class="badge b-bi">Built-in</span></h4>
-<p><b>For:</b> high-passing everything that isn't kick or bass, notching clashes, M/S side high-pass, click lift.</p>
+<div class="dev" id="dev-eq8" data-job="eq stereo"><details class="cacc"><summary><h4>EQ Eight <span class="badge b-bi">Built-in</span></h4><p><b>For:</b> high-passing everything that isn't kick or bass, notching clashes, M/S side high-pass, click lift.</p></summary>
 <p><b>Controls:</b> eight bands; modes <b>Stereo</b>, <b>L/R</b>, <b>M/S</b>; <b>Adaptive Q</b>; <b>Audition</b> a band; <b>Oversampling</b> in the context menu; spectrum display behind the curves.</p>
 <p><b>Not for:</b> fixing timing or overlap: a cut deep enough to clear a tail also thins the note you keep.</p>
 <p class="fixlinks">Fixes: <a href="#fix-h2">2nd harmonic</a> · <a href="#fix-layers">layers</a> · <a href="#fix-mono">mono sub</a> · <a href="#fix-attack">click</a> · <a href="#fix-masking">masking</a> · <a href="https://www.ableton.com/en/live-manual/12/live-audio-effect-reference/#eq-eight">manual</a></p>
-</div>
+</details></div>
 
-<div class="dev" id="dev-channeleq" data-job="eq">
-<h4>Channel EQ <span class="badge b-bi">Built-in</span></h4>
-<p><b>For:</b> quick tone on many tracks: <b>HP 80 Hz</b> switch to clear rumble from hats, leads and atmos.</p>
+<div class="dev" id="dev-channeleq" data-job="eq"><details class="cacc"><summary><h4>Channel EQ <span class="badge b-bi">Built-in</span></h4><p><b>For:</b> quick tone on many tracks: <b>HP 80 Hz</b> switch to clear rumble from hats, leads and atmos.</p></summary>
 <p><b>Controls:</b> HP 80 Hz, <b>Low</b> shelf at 100 Hz (±15 dB), Mid, High.</p>
 <p><b>Not for:</b> precise notches: use EQ Eight.</p>
 <p class="fixlinks"><a href="https://www.ableton.com/en/live-manual/12/live-audio-effect-reference/#channel-eq">manual</a></p>
-</div>
+</details></div>
 
-<div class="dev" id="dev-autofilter" data-job="eq fx mod">
-<h4>Auto Filter <span class="badge b-bi">Built-in</span></h4>
-<p><b>For:</b> acid filter movement on a 303-style bass, filter sweeps for builds, envelope-driven filtering from a sidechain.</p>
+<div class="dev" id="dev-autofilter" data-job="eq fx mod"><details class="cacc"><summary><h4>Auto Filter <span class="badge b-bi">Built-in</span></h4><p><b>For:</b> acid filter movement on a 303-style bass, filter sweeps for builds, envelope-driven filtering from a sidechain.</p></summary>
 <p><b>Controls:</b> ten filter types (Low-pass, High-pass, Band-pass, Notch, Morph, DJ, Comb, Resampling, Notch + LP, Vowel); <b>Res</b>; <b>Drive</b> before the filter; filter circuits; <b>LFO</b>; <b>Envelope</b> follower on the input or an external sidechain.</p>
 <p><b>Starting point</b> <span class="badge b-conv">Convention</span> for acid: Low-pass, high Res, envelope amount up so accented notes open it, automate the cutoff over 8–16 bars.</p>
 <p class="fixlinks">Fixes: <a href="#fix-masking">masking</a> · see <a href="genres.html">genres</a> for acid lines · <a href="https://www.ableton.com/en/live-manual/12/live-audio-effect-reference/#auto-filter">manual</a></p>
-</div>
+</details></div>
 
-<div class="dev" id="dev-trackdelay" data-job="time">
-<h4>Track Delay <span class="badge b-bi">Mixer feature</span></h4>
-<p><b>For:</b> moving a whole track a few ms later or earlier, e.g. the bass at the handover.</p>
+<div class="dev" id="dev-trackdelay" data-job="time"><details class="cacc"><summary><h4>Track Delay <span class="badge b-bi">Mixer feature</span></h4><p><b>For:</b> moving a whole track a few ms later or earlier, e.g. the bass at the handover.</p></summary>
 <p><b>Controls:</b> one slider per track in ms or samples; delays or pre-delays. Shown via Track Options in View → Mixer Controls (or the Mixer Config menu), and in Arrangement track controls.</p>
 <p><b>Not for:</b> changing on stage (the manual warns of clicks), or big shifts that change the groove (<a href="#trackdelay">6.2</a>).</p>
 <p class="fixlinks">Fixes: <a href="#fix-phase">phase</a> · <a href="#fix-layers">layers</a> · <a href="https://www.ableton.com/en/live-manual/12/mixing/#track-delays">manual</a></p>
-</div>
+</details></div>
 
-<div class="dev" id="dev-aligndelay" data-job="time">
-<h4>Align Delay <span class="badge b-m4l">Max for Live, built-in</span></h4>
-<p><b>For:</b> a precise delay as a device: the bass by a few ms, one kick layer by a few samples, or the kick when the bass needs to come earlier (<a href="#fx-delay">6.1</a>, <a href="#fx-layers">7.1</a>).</p>
+<div class="dev" id="dev-aligndelay" data-job="time"><details class="cacc"><summary><h4>Align Delay <span class="badge b-m4l">Max for Live, built-in</span></h4><p><b>For:</b> a precise delay as a device: the bass by a few ms, one kick layer by a few samples, or the kick when the bass needs to come earlier (<a href="#fx-delay">6.1</a>, <a href="#fx-layers">7.1</a>).</p></summary>
 <p><b>Controls:</b> <b>Time</b>, <b>Samples</b> or <b>Distance</b> mode; Delay Left / Right; Link.</p>
 <p><b>Not for:</b> moving something earlier: it only delays.</p>
 <p class="fixlinks">Fixes: <a href="#fix-phase">phase</a> · <a href="#fix-layers">layers</a> · <a href="https://www.ableton.com/en/live-manual/12/max-for-live-devices/#align-delay">manual</a></p>
-</div>
+</details></div>
 
-<div class="dev" id="dev-saturator" data-job="sat">
-<h4>Saturator <span class="badge b-bi">Built-in</span></h4>
-<p><b>For:</b> harmonics so the kick and bass are heard on small speakers; grit on acid lines.</p>
+<div class="dev" id="dev-saturator" data-job="sat"><details class="cacc"><summary><h4>Saturator <span class="badge b-bi">Built-in</span></h4><p><b>For:</b> harmonics so the kick and bass are heard on small speakers; grit on acid lines.</p></summary>
 <p><b>Controls:</b> <b>Drive</b>; curve types Analog Clip, Soft Sine, Bass Shaper, Medium Curve, Hard Curve, Sinoid Fold, Digital Clip, Waveshaper; <b>Output</b>; <b>Dry/Wet</b>; <b>Color</b>.</p>
 <p><b>Not for:</b> the sub layer in front of a tuned handover: new harmonics change the 2nd-harmonic picture (<a href="#fx-h2">6.1</a>).</p>
 <p class="fixlinks">Fixes: <a href="#fix-h2">2nd harmonic</a> · <a href="https://www.ableton.com/en/live-manual/12/live-audio-effect-reference/#saturator">manual</a></p>
-</div>
+</details></div>
 
-<div class="dev" id="dev-roar" data-job="sat">
-<h4>Roar <span class="badge b-bi">Built-in</span></h4>
-<p><b>For:</b> heavier distortion and character for dark psy and tekno basses, leads and FX.</p>
+<div class="dev" id="dev-roar" data-job="sat"><details class="cacc"><summary><h4>Roar <span class="badge b-bi">Built-in</span></h4><p><b>For:</b> heavier distortion and character for dark psy and tekno basses, leads and FX.</p></summary>
 <p><b>Controls:</b> routings <b>Single</b>, <b>Serial</b>, <b>Parallel</b>, <b>Multi Band</b>, <b>Mid Side</b>, <b>Feedback</b>, <b>Delay</b> (Blend between stages except Single and Multi Band); modulation sources incl. LFOs and noise; compressor with a sidechain high-pass.</p>
 <p><b>Not for:</b> the sub of a clean psy bass: distort the upper layer and keep the sub clean <span class="badge b-conv">Convention</span>.</p>
 <p class="fixlinks"><a href="https://www.ableton.com/en/live-manual/12/live-audio-effect-reference/#roar">manual</a></p>
-</div>
+</details></div>
 
-<div class="dev" id="dev-drumbuss" data-job="sat dyn">
-<h4>Drum Buss <span class="badge b-bi">Built-in</span></h4>
-<p><b>For:</b> punch and click on the kick; a tuned low-end boost.</p>
+<div class="dev" id="dev-drumbuss" data-job="sat dyn"><details class="cacc"><summary><h4>Drum Buss <span class="badge b-bi">Built-in</span></h4><p><b>For:</b> punch and click on the kick; a tuned low-end boost.</p></summary>
 <p><b>Controls:</b> <b>Drive</b>, <b>Crunch</b> (mid-high distortion), <b>Damp</b> (low-pass), <b>Transients</b> (above 100 Hz), <b>Boom</b> with <b>Freq</b>, <b>Force To Note</b> and <b>Decay</b>, Bass Meter, Comp, Trim.</p>
 <p><b>Not for:</b> adding Boom to a kick whose tail is already long: Decay lengthens the low end and the overlap grows.</p>
 <p class="fixlinks">Fixes: <a href="#fix-attack">attack / click</a> · <a href="https://www.ableton.com/en/live-manual/12/live-audio-effect-reference/#drum-buss">manual</a></p>
-</div>
+</details></div>
 
-<div class="dev" id="dev-dskick" data-job="src">
-<h4>DS Kick <span class="badge b-m4l">Max for Live, built-in</span></h4>
-<p><b>For:</b> the fastest tuned psy kick: a modulated sine you tune in Hz.</p>
+<div class="dev" id="dev-dskick" data-job="src"><details class="cacc"><summary><h4>DS Kick <span class="badge b-m4l">Max for Live, built-in</span></h4><p><b>For:</b> the fastest tuned psy kick: a modulated sine you tune in Hz.</p></summary>
 <p><b>Controls:</b> <b>Pitch</b> (Hz), <b>Env</b> (pitch modulation), <b>Decay</b>, <b>Attack</b>, <b>Click</b> (switch), <b>Drive</b>, <b>OT</b> (harmonics).</p>
 <p><b>Not for:</b> detailed sweep shapes: use Operator.</p>
 <p class="fixlinks">Fixes: <a href="#fix-overlap">overlap</a> · <a href="#fix-tuning">tuning</a> · <a href="#fix-attack">click</a> · recipe in <a href="#recipes">11</a> · <a href="https://www.ableton.com/en/live-manual/12/max-for-live-devices/#ds-kick">manual</a></p>
-</div>
+</details></div>
 
-<div class="dev" id="dev-operator" data-job="src">
-<h4>Operator <span class="badge b-bi">Built-in</span></h4>
-<p><b>For:</b> kick with a shaped pitch envelope; clean sine/FM psy basses with retriggered phase.</p>
+<div class="dev" id="dev-operator" data-job="src"><details class="cacc"><summary><h4>Operator <span class="badge b-bi">Built-in</span></h4><p><b>For:</b> kick with a shaped pitch envelope; clean sine/FM psy basses with retriggered phase.</p></summary>
 <p><b>Controls:</b> oscillator <b>Fixed</b> mode, <b>Phase</b> and <b>R</b> (retrigger), pitch envelope with segment slopes, <b>Glide</b> (polyphonic), Voices.</p>
 <p><b>Not for:</b> 303 slides: its glide is polyphonic; Drift, Analog or Wavetable in mono are simpler.</p>
 <p class="fixlinks">Fixes: <a href="#fix-overlap">overlap</a> · <a href="#fix-tuning">tuning</a> · <a href="#fix-phase">phase</a> · <a href="#fix-transitions">transitions</a> · recipe in <a href="#recipes">11</a> · <a href="https://www.ableton.com/en/live-manual/12/live-instrument-reference/#operator">manual</a></p>
-</div>
+</details></div>
 
-<div class="dev" id="dev-drumsampler" data-job="src">
-<h4>Drum Sampler <span class="badge b-bi">Built-in</span></h4>
-<p><b>For:</b> playing and reshaping kick samples in a Drum Rack.</p>
+<div class="dev" id="dev-drumsampler" data-job="src"><details class="cacc"><summary><h4>Drum Sampler <span class="badge b-bi">Built-in</span></h4><p><b>For:</b> playing and reshaping kick samples in a Drum Rack.</p></summary>
 <p><b>Controls:</b> <b>Transpose</b>, <b>Detune</b>, amp envelope decay; playback effects incl. <b>Pitch Env</b> and <b>Punch</b>.</p>
 <p><b>Not for:</b> changing a sample's built-in sweep: Pitch Env adds a drop on top.</p>
 <p class="fixlinks">Fixes: <a href="#fix-tuning">tuning</a> · <a href="#fix-overlap">overlap</a> · <a href="https://www.ableton.com/en/live-manual/12/live-instrument-reference/#drum-sampler">manual</a></p>
-</div>
+</details></div>
 
-<div class="dev" id="dev-simpler" data-job="src">
-<h4>Simpler <span class="badge b-bi">Built-in</span></h4>
-<p><b>For:</b> one-shot kick or bass samples; trimming the start; resampled bass hits.</p>
+<div class="dev" id="dev-simpler" data-job="src"><details class="cacc"><summary><h4>Simpler <span class="badge b-bi">Built-in</span></h4><p><b>For:</b> one-shot kick or bass samples; trimming the start; resampled bass hits.</p></summary>
 <p><b>Controls:</b> <b>Classic</b> / <b>One-Shot</b> modes, <b>Transpose</b>, <b>Detune</b>, <b>Snap</b> (markers to zero crossings), <b>Fade</b>, Voices, <b>Retrig</b>.</p>
 <p><b>Not for:</b> layered multi-sample kits: use Drum Rack with Drum Sampler.</p>
 <p class="fixlinks">Fixes: <a href="#fix-tuning">tuning</a> · <a href="#fix-layers">layers</a> · <a href="https://www.ableton.com/en/live-manual/12/live-instrument-reference/#simpler">manual</a></p>
-</div>
+</details></div>
 
-<div class="dev" id="dev-drift" data-job="src">
-<h4>Drift <span class="badge b-bi">Built-in</span></h4>
-<p><b>For:</b> simple subtractive basses and acid lines with slides.</p>
+<div class="dev" id="dev-drift" data-job="src"><details class="cacc"><summary><h4>Drift <span class="badge b-bi">Built-in</span></h4><p><b>For:</b> simple subtractive basses and acid lines with slides.</p></summary>
 <p><b>Controls:</b> <b>Mono</b> voice mode (four voices for unison thickness), <b>Glide</b> for legato (overlapping) notes, oscillator retrigger <b>R</b>.</p>
 <p><b>Not for:</b> a mono-safe sub with unison thickness turned up: check it in mono.</p>
 <p class="fixlinks">Fixes: <a href="#fix-transitions">transitions</a> · <a href="#fix-mono">mono sub</a> · <a href="genres.html">303-style entry</a> · <a href="https://www.ableton.com/en/live-manual/12/live-instrument-reference/#drift">manual</a></p>
-</div>
+</details></div>
 
-<div class="dev" id="dev-analog" data-job="src">
-<h4>Analog <span class="badge b-bi">Built-in</span></h4>
-<p><b>For:</b> 303-style acid lines: <b>Legato</b> envelopes plus <b>Glide</b>.</p>
+<div class="dev" id="dev-analog" data-job="src"><details class="cacc"><summary><h4>Analog <span class="badge b-bi">Built-in</span></h4><p><b>For:</b> 303-style acid lines: <b>Legato</b> envelopes plus <b>Glide</b>.</p></summary>
 <p><b>Controls:</b> <b>Legato</b> (a new note keeps the first note's envelope), <b>Glide</b> with <b>Const</b> or <b>Prop</b> (time proportional to the interval) mode.</p>
 <p><b>Not for:</b> the clean sine sub under a psy roll: a sine in Operator is simpler to keep in phase.</p>
 <p class="fixlinks"><a href="genres.html">acid patterns</a> · <a href="https://www.ableton.com/en/live-manual/12/live-instrument-reference/#analog">manual</a></p>
-</div>
+</details></div>
 
-<div class="dev" id="dev-wavetable" data-job="src">
-<h4>Wavetable <span class="badge b-bi">Built-in</span></h4>
-<p><b>For:</b> leads, stabs and moving bass tops for full-on and psytech.</p>
+<div class="dev" id="dev-wavetable" data-job="src"><details class="cacc"><summary><h4>Wavetable <span class="badge b-bi">Built-in</span></h4><p><b>For:</b> leads, stabs and moving bass tops for full-on and psytech.</p></summary>
 <p><b>Controls:</b> <b>Poly/Mono</b> switch; <b>Glide</b> works only in Mono; Unison modes.</p>
 <p><b>Not for:</b> the sub itself if unison is on: keep the sub a separate mono layer.</p>
 <p class="fixlinks">Fixes: <a href="#fix-mono">mono sub</a> · <a href="https://www.ableton.com/en/live-manual/12/live-instrument-reference/#wavetable">manual</a></p>
-</div>
+</details></div>
 
-<div class="dev" id="dev-shaper" data-job="mod">
-<h4>Shaper <span class="badge b-m4l">Max for Live, built-in</span></h4>
-<p><b>For:</b> drawing a synced modulation shape and mapping it to any parameter, e.g. Utility Gain for volume pumping on atmospherics.</p>
+<div class="dev" id="dev-shaper" data-job="mod"><details class="cacc"><summary><h4>Shaper <span class="badge b-m4l">Max for Live, built-in</span></h4><p><b>For:</b> drawing a synced modulation shape and mapping it to any parameter, e.g. Utility Gain for volume pumping on atmospherics.</p></summary>
 <p><b>Controls:</b> breakpoint shape, <b>Rate</b>, <b>Sync</b>, <b>Depth</b>, <b>Offset</b>, <b>Phase</b>, <b>Jitter</b>, <b>Smooth</b>, <b>Map</b>.</p>
 <p><b>Not for:</b> sub-only ducking: mapped to Utility it turns down the whole track. Good for a kick-tail curve or a bass duck (<a href="#fx-shape">7.1</a>). In Remote Control mode set Max so Utility Gain reads 0.0 dB at the top of the curve.</p>
 <p class="fixlinks"><a href="https://www.ableton.com/en/live-manual/12/max-for-live-devices/#shaper">manual</a></p>
-</div>
+</details></div>
 
-<div class="dev" id="dev-lfo" data-job="mod">
-<h4>LFO <span class="badge b-m4l">Max for Live, built-in</span></h4>
-<p><b>For:</b> synced movement on filters, pan or FX sends (tekno/acid wobble, slow atmos drift).</p>
+<div class="dev" id="dev-lfo" data-job="mod"><details class="cacc"><summary><h4>LFO <span class="badge b-m4l">Max for Live, built-in</span></h4><p><b>For:</b> synced movement on filters, pan or FX sends (tekno/acid wobble, slow atmos drift).</p></summary>
 <p><b>Controls:</b> <b>Shape</b>, <b>Rate</b> (synced or Hz), <b>Depth</b>, <b>Offset</b>, <b>Phase</b>, <b>Retrigger</b>, <b>Hold</b>, <b>Map</b>.</p>
 <p><b>Not for:</b> precise ducking shapes: use Shaper.</p>
 <p class="fixlinks"><a href="https://www.ableton.com/en/live-manual/12/max-for-live-devices/#lfo">manual</a></p>
-</div>
+</details></div>
 
-<div class="dev" id="dev-envfollow" data-job="mod dyn">
-<h4>Envelope Follower <span class="badge b-m4l">Max for Live, built-in</span></h4>
-<p><b>For:</b> turning one track's level into a control signal, e.g. the kick's envelope mapped (inverted with Min/Max) to the bass's Utility Gain or a filter.</p>
+<div class="dev" id="dev-envfollow" data-job="mod dyn"><details class="cacc"><summary><h4>Envelope Follower <span class="badge b-m4l">Max for Live, built-in</span></h4><p><b>For:</b> turning one track's level into a control signal, e.g. the kick's envelope mapped (inverted with Min/Max) to the bass's Utility Gain or a filter.</p></summary>
 <p><b>Controls:</b> <b>Gain</b>, <b>Rise</b>, <b>Fall</b>, <b>Delay</b> (time or synced), sidechain input, <b>Map</b> with <b>Min</b>/<b>Max</b>.</p>
 <p><b>Not for:</b> fast, accurate ducking: Rise/Fall smoothing lags behind the hit.</p>
 <p class="fixlinks"><a href="https://www.ableton.com/en/live-manual/12/max-for-live-devices/#envelope-follower">manual</a></p>
-</div>
+</details></div>
 
-<div class="dev" id="dev-autopan" data-job="mod stereo dyn">
-<h4>Auto Pan-Tremolo <span class="badge b-bi">Built-in</span></h4>
-<p><b>For:</b> synced tremolo/gating on pads and atmos (Tremolo mode), or moving pans on highs.</p>
+<div class="dev" id="dev-autopan" data-job="mod stereo dyn"><details class="cacc"><summary><h4>Auto Pan-Tremolo <span class="badge b-bi">Built-in</span></h4><p><b>For:</b> synced tremolo/gating on pads and atmos (Tremolo mode), or moving pans on highs.</p></summary>
 <p><b>Controls:</b> <b>Tremolo</b> / <b>Panning</b> mode, <b>Shape</b>, <b>Invert</b>, <b>Sync</b>, <b>Rate</b>, <b>Phase</b>, <b>Amount</b>.</p>
 <p><b>Not for:</b> panning anything with sub: it puts side signal in the low end.</p>
 <p class="fixlinks"><a href="https://www.ableton.com/en/live-manual/12/live-audio-effect-reference/#auto-pan-tremolo">manual</a></p>
-</div>
+</details></div>
 
-<div class="dev" id="dev-echo" data-job="fx stereo">
-<h4>Echo <span class="badge b-bi">Built-in</span></h4>
-<p><b>For:</b> dub and tape-style delays on leads, stabs and FX in a return; it can duck its own repeats.</p>
+<div class="dev" id="dev-echo" data-job="fx stereo"><details class="cacc"><summary><h4>Echo <span class="badge b-bi">Built-in</span></h4><p><b>For:</b> dub and tape-style delays on leads, stabs and FX in a return; it can duck its own repeats.</p></summary>
 <p><b>Controls:</b> channel modes <b>Stereo</b>, <b>Ping Pong</b>, <b>Mid/Side</b>; synced times; filters; <b>Ducking</b> (Threshold, Release: repeats drop while the input plays); <b>Gate</b>; <b>Reverb</b> (pre, post or in the feedback loop); <b>Wobble</b>, <b>Noise</b>.</p>
 <p><b>Not for:</b> anything with sub: high-pass what you send, or the repeats widen the low end.</p>
 <p class="fixlinks">Fixes: <a href="#fix-stereo">stereo corr</a> · <a href="https://www.ableton.com/en/live-manual/12/live-audio-effect-reference/#echo">manual</a></p>
-</div>
+</details></div>
 
-<div class="dev" id="dev-delay" data-job="fx">
-<h4>Delay <span class="badge b-bi">Built-in</span></h4>
-<p><b>For:</b> a plain synced delay on a return when Echo is more than you need.</p>
+<div class="dev" id="dev-delay" data-job="fx"><details class="cacc"><summary><h4>Delay <span class="badge b-bi">Built-in</span></h4><p><b>For:</b> a plain synced delay on a return when Echo is more than you need.</p></summary>
 <p><b>Controls:</b> synced times, Feedback, <b>Ping Pong</b>, <b>Filter</b> (Freq, Width), <b>Dry/Wet</b> (100 % on a return, per the manual).</p>
 <p class="fixlinks"><a href="https://www.ableton.com/en/live-manual/12/live-audio-effect-reference/#delay">manual</a></p>
-</div>
+</details></div>
 
-<div class="dev" id="dev-hybridreverb" data-job="fx">
-<h4>Hybrid Reverb <span class="badge b-bi">Built-in</span></h4>
-<p><b>For:</b> the atmos return: large spaces for pads, vocals and FX; frozen tails for breakdowns.</p>
+<div class="dev" id="dev-hybridreverb" data-job="fx"><details class="cacc"><summary><h4>Hybrid Reverb <span class="badge b-bi">Built-in</span></h4><p><b>For:</b> the atmos return: large spaces for pads, vocals and FX; frozen tails for breakdowns.</p></summary>
 <p><b>Controls:</b> convolution and algorithmic engines with <b>Blend</b> and routing; algorithms <b>Dark Hall</b>, <b>Quartz</b>, <b>Shimmer</b>, <b>Tides</b>, <b>Prism</b>; <b>Predelay</b>, <b>Decay</b>, <b>Size</b>, <b>Freeze</b>; an <b>EQ</b> section.</p>
 <p><b>Not for:</b> kick and bass sends: keep the sub dry and mono <span class="badge b-conv">Convention</span>; use the EQ or an EQ Eight before it to high-pass.</p>
 <p class="fixlinks">Fixes: <a href="#fix-stereo">stereo corr</a> · <a href="https://www.ableton.com/en/live-manual/12/live-audio-effect-reference/#hybrid-reverb">manual</a></p>
-</div>
+</details></div>
 
-<div class="dev" id="dev-resonators" data-job="fx">
-<h4>Resonators <span class="badge b-bi">Built-in</span></h4>
-<p><b>For:</b> tuned metallic and drone textures, e.g. on noise or percussion for dark psy and forest atmospheres <span class="badge b-conv">Convention</span>.</p>
+<div class="dev" id="dev-resonators" data-job="fx"><details class="cacc"><summary><h4>Resonators <span class="badge b-bi">Built-in</span></h4><p><b>For:</b> tuned metallic and drone textures, e.g. on noise or percussion for dark psy and forest atmospheres <span class="badge b-conv">Convention</span>.</p></summary>
 <p><b>Controls:</b> five parallel resonators tuned in semitones or scale degrees, <b>Mode A</b> / <b>B</b>, <b>Decay</b>.</p>
 <p><b>Not for:</b> the low end: tune it above the bass so it doesn't add another note in the sub.</p>
 <p class="fixlinks"><a href="https://www.ableton.com/en/live-manual/12/live-audio-effect-reference/#resonators">manual</a></p>
-</div>
+</details></div>
 
-<div class="dev" id="dev-corpus" data-job="fx">
-<h4>Corpus <span class="badge b-bi">Built-in</span></h4>
-<p><b>For:</b> physically modelled resonance (Beam, Marimba, String, Membrane, Plate, Pipe, Tube) on percussion and FX; can follow MIDI pitch through its sidechain.</p>
+<div class="dev" id="dev-corpus" data-job="fx"><details class="cacc"><summary><h4>Corpus <span class="badge b-bi">Built-in</span></h4><p><b>For:</b> physically modelled resonance (Beam, Marimba, String, Membrane, Plate, Pipe, Tube) on percussion and FX; can follow MIDI pitch through its sidechain.</p></summary>
 <p><b>Controls:</b> resonator type, <b>Decay</b>, tuning, <b>MIDI Frequency</b> in the sidechain section.</p>
 <p class="fixlinks"><a href="https://www.ableton.com/en/live-manual/12/live-audio-effect-reference/#corpus">manual</a></p>
-</div>
+</details></div>
 
-<div class="dev" id="dev-beatrepeat" data-job="fx time">
-<h4>Beat Repeat <span class="badge b-bi">Built-in</span></h4>
-<p><b>For:</b> stutters and fills at the end of a phrase (e.g. 1/16 repeats in the last bar before a drop).</p>
+<div class="dev" id="dev-beatrepeat" data-job="fx time"><details class="cacc"><summary><h4>Beat Repeat <span class="badge b-bi">Built-in</span></h4><p><b>For:</b> stutters and fills at the end of a phrase (e.g. 1/16 repeats in the last bar before a drop).</p></summary>
 <p><b>Controls:</b> <b>Grid</b> (slice size, e.g. 1/16), <b>Interval</b>, <b>Offset</b>, <b>Chance</b>, <b>Gate</b>.</p>
 <p><b>Not for:</b> the kick track while you check the kick and bass.</p>
 <p class="fixlinks"><a href="https://www.ableton.com/en/live-manual/12/live-audio-effect-reference/#beat-repeat">manual</a></p>
-</div>
+</details></div>
 
-<div class="dev" id="dev-spektra" data-job="meas">
-<h4>Spektra <span class="badge b-own">Ours</span></h4>
-<p><b>For:</b> an optional analyzer: each track's spectrum, peak, RMS and stereo correlation; with Groups, the kick and bass readings in section <a href="#spektra">13</a>.</p>
+<div class="dev" id="dev-spektra" data-job="meas"><details class="cacc"><summary><h4>Spektra <span class="badge b-own">Ours</span></h4><p><b>For:</b> an optional analyzer: each track's spectrum, peak, RMS and stereo correlation; with Groups, the kick and bass readings in section <a href="#spektra">13</a>.</p></summary>
 <p class="fixlinks">Readings: <a href="#spektra">13</a> · <a href="index.html#spektra">guide</a></p>
-</div>
+</details></div>
 
-<div class="dev" id="dev-spectrum" data-job="meas">
-<h4>Spectrum <span class="badge b-bi">Built-in</span></h4>
-<p><b>For:</b> reading a track's spectrum: the kick's note, a bass's fundamental, what is left below a high-pass. With a Utility at 100S in front, the side signal alone.</p>
+<div class="dev" id="dev-spectrum" data-job="meas"><details class="cacc"><summary><h4>Spectrum <span class="badge b-bi">Built-in</span></h4><p><b>For:</b> reading a track's spectrum: the kick's note, a bass's fundamental, what is left below a high-pass. With a Utility at 100S in front, the side signal alone.</p></summary>
 <p><b>Controls:</b> <b>Block</b> (FFT size), <b>Channel</b>, <b>Avg</b>, <b>Refresh</b>, <b>Scale</b>, <b>Max</b>.</p>
 <p class="fixlinks"><a href="https://www.ableton.com/en/live-manual/12/live-audio-effect-reference/#spectrum">manual</a></p>
-</div>
+</details></div>
 
-<div class="dev" id="dev-tuner" data-job="meas">
-<h4>Tuner <span class="badge b-bi">Built-in</span></h4>
-<p><b>For:</b> confirming a kick's tail note on a long, sustained render, or a bass patch's tuning.</p>
+<div class="dev" id="dev-tuner" data-job="meas"><details class="cacc"><summary><h4>Tuner <span class="badge b-bi">Built-in</span></h4><p><b>For:</b> confirming a kick's tail note on a long, sustained render, or a bass patch's tuning.</p></summary>
 <p><b>Controls:</b> <b>Reference</b> (A4 frequency), <b>Histogram</b> and <b>Strobe</b> views.</p>
 <p><b>Not for:</b> a 100 ms kick at tempo: too short to settle. Render a long version first.</p>
 <p class="fixlinks">Fixes: <a href="#fix-tuning">tuning</a> · <a href="https://www.ableton.com/en/live-manual/12/live-audio-effect-reference/#tuner">manual</a></p>
-</div>
+</details></div>
 
 </div>
 
-</section>
+</details></section>
 
-<section id="recipes">
-<h2>11. Recipes in Live 12 Suite</h2>
+<section id="recipes"><details class="acc"><summary><h2>11. Recipes in Live 12 Suite</h2><span class="acc-sum">Kick, bass, groove and tek recipes with starting values.</span></summary>
 <div class="callout warn"><p>All values are <strong>starting points</strong> <span class="badge b-conv">Convention</span>, from the cited tutorials where noted. <strong>Octave naming:</strong> Live calls middle C "C3"; acoustics sources use A4 = 440 Hz naming, where middle C is C4. So 43.65 Hz is <strong>F1</strong> in this guide and <strong>F0</strong> in Live's piano roll (MIDI 29).</p></div>
 <div class="grid2">
-<div class="card">
-<h4>Kick A: DS Kick (fastest)</h4>
+<div class="card"><details class="cacc"><summary><h4>Kick A: DS Kick (fastest)</h4><span class="acc-sum">A tuned kick in a few knobs: Pitch in Hz, Env, Decay, Click.</span></summary>
 <ul>
   <li><strong>Pitch</strong> is set directly in Hz: type your root (e.g. 43.65 Hz for F).</li>
   <li><strong>Env</strong> sets the pitch modulation (the sweep); <strong>Decay</strong> the length; <strong>Click</strong> adds a sharper transient; <strong>Drive</strong> and <strong>OT</strong> add harmonics.</li>
   <li>Start with a short decay so the tail is low by the first bass 16th, then lengthen while watching the overlap (lab 3, or freeze and look).</li>
 </ul>
-</div>
-<div class="card">
-<h4>Kick B: Operator (most control)</h4>
+</details></div>
+<div class="card"><details class="cacc"><summary><h4>Kick B: Operator (most control)</h4><span class="acc-sum">A sine with a shaped pitch envelope, Fixed mode and retrigger.</span></summary>
 <ul>
   <li>Oscillator A sine only. Amp envelope: attack 0, short decay, sustain −inf (ELXR).</li>
   <li>Turn on the <strong>pitch envelope</strong> for oscillator A with a large positive amount; decay "about 30 to 60 ms" (ELXR). Operator's pitch envelope has adjustable segment <strong>slopes</strong>: a curved slope gives the fast-then-slow "zap".</li>
   <li><strong>Fixed</strong> mode on the oscillator keeps the kick at one frequency whatever key you hit (the manual suggests it for drum sounds).</li>
   <li>Set the oscillator's <strong>R</strong> (Retrigger) on so every hit starts at the same phase.</li>
 </ul>
-</div>
-<div class="card">
-<h4>Kick C: a sample in Drum Sampler or Simpler</h4>
+</details></div>
+<div class="card"><details class="cacc"><summary><h4>Kick C: a sample in Drum Sampler or Simpler</h4><span class="acc-sum">Shorten and tune a sample; reshape the drop with Pitch Env.</span></summary>
 <ul>
   <li>You can't change a sample's own sweep; shorten it with the amp envelope and tune it with Transpose/Detune (ELXR).</li>
   <li>Drum Sampler's <strong>Pitch Env</strong> playback effect (amount −100…100 %, decay) can add or reshape the drop.</li>
   <li>Tune by measuring (<strong>Spectrum</strong>, or <strong>Tuner</strong> on a sustained version), not by the file name.</li>
 </ul>
-</div>
-<div class="card">
-<h4>Matching bass</h4>
+</details></div>
+<div class="card"><details class="cacc"><summary><h4>Matching bass</h4><span class="acc-sum">A sine sub plus a filtered saw layer, retriggered, on the kick's root.</span></summary>
 <ul>
   <li>Operator or Drift: a sine/<a href="#sub">sub layer</a> (how to build one) plus a filtered saw layer (Myloops: "split the bass into a mono sine sub and a filtered saw/square top layer").</li>
   <li>Amp: attack 0, decay ~60–90 ms, sustain 0, release 20–40 ms (Myloops kick &amp; bass) at ~145 BPM.</li>
   <li><strong>R</strong> (Retrigger) on in Operator or Drift so every note starts at the same phase; with R off the oscillators are free-running (Live manual) and the handover changes from note to note.</li>
   <li>Same root as the kick tail, or deliberately not (section <a href="#disagree">4</a>).</li>
 </ul>
-</div>
+</details></div>
 </div>
 
 
-<h3 id="kick-recipe">Tight and thuddy kicks in Operator</h3>
+<details class="cacc sub" id="kick-recipe"><summary><h3>Tight and thuddy kicks in Operator</h3><span class="acc-sum">Two routes to the measured curves: a clean sample, or Operator with a pitch-target table, play buttons and a length calculator.</span></summary>
 <p><span class="badge b-conv">Starting point</span> Built to match the <a href="#measured">measured curves</a>. Two routes:</p>
 <div class="grid2">
 <div class="card"><h4>Route 1: a clean sample</h4>
@@ -1323,7 +1264,8 @@ mark.tgt{background:color-mix(in srgb,var(--green) 18%,transparent);color:var(--
 <p><button type="button" class="play" data-kc="tight">▶ Tight</button> <button type="button" class="play" data-kc="thud">▶ Thuddy</button> <button type="button" class="play" data-kc="tight" data-bar="1">▶ Tight, one bar</button> <button type="button" class="play" data-kc="thud" data-bar="1">▶ Thuddy, one bar</button></p>
 </div>
 
-<h3 id="groove">Bass and groove</h3>
+</details>
+<details class="cacc sub" id="groove"><summary><h3>Bass and groove</h3><span class="acc-sum">A plain saw under a thuddy kick, ducking, an octave bend and swing; one bar on the grid.</span></summary>
 <p>A simple, groovy saw bass under a thuddy kick <span class="badge b-conv">Convention</span> <span class="dim">(Headroom, Futurephonic)</span>:</p>
 <ol class="steps">
 <li><a href="#dev-operator">Operator</a>, <a href="#dev-analog">Analog</a> or <a href="#dev-wavetable">Wavetable</a>: a plain saw. A square wave tends to dominate the mix.</li>
@@ -1340,7 +1282,8 @@ mark.tgt{background:color-mix(in srgb,var(--green) 18%,transparent);color:var(--
 <p class="dim" style="font-size:.86rem;margin:.6em 0 0">One bar of 16ths. K = kick on 1, 5, 9, 13; – = empty or ducked under the kick. <b>Rolling:</b> bass on the other three 16ths of each beat. <b>Groovy</b> (an example): fewer notes, one dropped note, an octave bend (B↑) at the end of the bar. Swing suits this version better than the rolling one <span class="badge b-conv">Convention</span>.</p>
 </div>
 
-<h3 id="tek">Tek variations</h3>
+</details>
+<details class="cacc sub" id="tek"><summary><h3>Tek variations</h3><span class="acc-sum">Hard techno and hardtekk kick chains.</span></summary>
 <p><strong>Hard techno kick</strong> (Maxim Schunk's <a href="https://www.youtube.com/watch?v=X87zpebtajg">tutorial</a>), 150 BPM:</p>
 <div class="chainrow"><span class="ch">Sine 49 Hz</span><span class="arr">→</span><span class="ch">Pitch sweep 320 → 49 Hz in ~100 ms</span><span class="arr">→</span><span class="ch">+ 4 ms noise click</span><span class="arr">→</span><span class="ch">Heavy distortion</span><span class="arr">→</span><span class="ch">Low-pass ~9 kHz</span><span class="arr">→</span><span class="ch">+3 dB at 2 kHz</span></div>
 <div class="chainrow"><span class="ch par">+ clean low-passed sub underneath</span><span class="ch par">+ reverb rumble, low-passed at 150 Hz</span><span class="arr">→</span><span class="ch">Mono</span><span class="arr">→</span><span class="ch">Sidechain, release ~200 ms</span></div>
@@ -1349,7 +1292,8 @@ mark.tgt{background:color-mix(in srgb,var(--green) 18%,transparent);color:var(--
 <div class="chainrow"><span class="ch par">Sub</span><span class="arr">→</span><span class="ch">Own bus, distorted</span><span class="arr">→</span><span class="ch">High-cut</span></div>
 <p class="dim" style="font-size:.86rem">Dashed boxes are parallel layers. In Live: Saturator or Roar for the distortion, EQ Eight for the boost and cuts, Utility for mono, a Compressor for the sidechain.</p>
 
-<h4>Processing chain (starting points)</h4>
+</details>
+<details class="cacc sub" id="chain-table"><summary><h4>Processing chain (starting points)</h4><span class="acc-sum">EQ, saturation, mono and ducking per track.</span></summary>
 <div class="tablewrap"><table>
 <thead><tr><th>Track</th><th>Device</th><th>Why</th></tr></thead>
 <tbody>
@@ -1360,11 +1304,11 @@ mark.tgt{background:color-mix(in srgb,var(--green) 18%,transparent);color:var(--
 <tr><td>Bass</td><td>EQ Eight: a narrow cut at the kick's fundamental (Q about 4.5, 1.5–6 dB)</td><td>Only if they overlap and you keep both on the same note</td></tr>
 </tbody></table></div>
 
+</details>
 <div class="callout tip"><p><strong>Next:</strong> kick and bass <em>patterns</em> for progressive, full-on, psytech, dark psy, hi-tech, tekno and acid, with tempo ranges, a playable step grid and .mid files: <a href="genres.html">Psy, psytech, tekno and acid</a>.</p></div>
-</section>
+</details></section>
 
-<section id="workflow">
-<h2>12. Workflow: kick, bass, handover, check</h2>
+<section id="workflow"><details class="acc"><summary><h2>12. Workflow: kick, bass, handover, check</h2><span class="acc-sum">Kick, bass, handover and check, step by step.</span></summary>
 <p>Before you start: master peak values visible, no limiter on the master (<a href="#hr-practice">8.4</a>).</p>
 <ol class="steps">
   <li><strong>Build the kick</strong> on its own track at your tempo (<a href="#recipes">11</a>). Check its note with <a href="#dev-spectrum">Spectrum</a> (large Block size) or <a href="#dev-tuner">Tuner</a> on a long render.<span class="spkl">In Spektra: last on the track, Channel <b>St</b>, FFT <b>16384</b>, Smooth <b>Off</b>, Slope <b>0</b>, Avg <b>300 ms</b>; hover the lowest peak for the note name (Spektra's F1 = Live's F0). FFT 2048, Avg Fast: a hump around 2–5 kHz on each hit is the click; Channel <b>S</b> shows the sub at the floor if it's mono.</span></li>
@@ -1378,10 +1322,9 @@ mark.tgt{background:color-mix(in srgb,var(--green) 18%,transparent);color:var(--
   <li><strong>Layers, click and the rest:</strong> <a href="#fix-layers">layers</a>, <a href="#fix-attack">click</a>, then add highs and atmos and check <a href="#fix-masking">masking</a> and the <a href="#fix-mono">mono sub</a> on every track.<span class="spkl">In Spektra: add highs and atmos to Group A and pick <b>VIEWS</b> › <b>Mix check</b>: <b>MONO BELOW 120 Hz</b> for every track, the correlation matrix for red cells, and Clash › <b>TIME-FREQ</b> to see where the sweep and bass notes sit.</span></li>
 </ol>
 <p class="dim">What each Spektra reading measures: <a href="#spektra">section 13</a>.</p>
-</section>
+</details></section>
 
-<section id="spektra">
-<h2>13. Checking with Spektra</h2>
+<section id="spektra"><details class="acc"><summary><h2>13. Checking with Spektra</h2><span class="acc-sum">Optional: what each Spektra reading measures, and its target.</span></summary>
 <p>Spektra is an optional analyzer from this repository. Put one <b>last</b> on each track you want to compare, give them the same <b>Group</b> (A–D), press Play and open <b>⤢ Group</b>. Choose LEAD, COMPARE and the BAND (Sub &lt; 120 Hz, Low &lt; 250 Hz, Full). Each Spektra folds its audio onto Live's beat and averages about the last 5 beats, so tracks line up by musical position. It measures what reaches it: devices after it, and the mixer, aren't seen (<a href="#chain-spektra">5.1</a>).</p>
 <figure style="margin:.6em 0 1em">
 <img src="images/spektra-views-phase-dark.png" width="1180" height="690" loading="lazy" style="width:100%;height:auto;border-radius:8px" alt="The Group window for Kicks and Bass in the Sub band: the VIEWS list is open with all seven cards on and the presets Kick + bass, Mix check and Reset, and the Waveforms card shows its PHASE tab with two sines 164° apart at 44 Hz and the advice to flip the polarity of Bass">
@@ -1411,18 +1354,16 @@ mark.tgt{background:color-mix(in srgb,var(--green) 18%,transparent);color:var(--
 </figure>
 <p>Groups analyse only while Live plays. When every track in the group is stopped, the header says it's holding the last analysis, and the last picture stays on screen.</p>
 <p class="dim">Known limits: <a href="https://github.com/RawDataLabs/spektra/blob/main/docs/reference.md#known-issues-in-141">docs/reference.md</a> · history: <a href="https://github.com/RawDataLabs/spektra/blob/main/CHANGELOG.md">CHANGELOG.md</a>.</p>
-</section>
+</details></section>
 
-<section id="labindex">
-<h2>14. Index: lab control → device</h2>
+<section id="labindex"><details class="acc"><summary><h2>14. Index: lab control → device</h2><span class="acc-sum">Every lab control and the Live device that does the same.</span></summary>
 <p>One line per control in every lab. Click a control for the full row next to its lab.</p>
 <div class="tablewrap"><table class="lgt idx">
 <thead><tr><th>Lab (section)</th><th>Control</th><th>Device in Live</th><th>Optional: Spektra reading</th></tr></thead>
 <tbody><tr><td>3 Kick + bass</td><td><a href="#lg1-bpm">Tempo</a></td><td>Live tempo</td><td>header "16th x ms"</td></tr><tr><td>3</td><td><a href="#lg1-knote">Kick root note</a></td><td>DS Kick Pitch (Hz) · Operator Fixed Freq · sample Transpose/Detune</td><td>Pitch "F1 +0c" (Live F0)</td></tr><tr><td>3</td><td><a href="#lg1-f0">Sweep start</a></td><td>Operator pitch envelope · DS Kick Env (no documented units)</td><td>no direct reading</td></tr><tr><td>3</td><td><a href="#lg1-tp">Sweep speed</a></td><td>Operator pitch env Decay + slope · DS Kick</td><td>PITCH "within 20 c at X ms"</td></tr><tr><td>3</td><td><a href="#lg1-hold">Hold</a></td><td>Drum Sampler Hold (others: longer Decay)</td><td>Handover</td></tr><tr><td>3</td><td><a href="#lg1-tail">Tail to −24 dB</a></td><td>DS Kick / Operator / Simpler / Drum Sampler Decay; else Shaper→Utility, Gate (7.1 A)</td><td>Handover overlap ≤ 5 ms</td></tr><tr><td>3</td><td><a href="#lg1-click">Click</a></td><td>DS Kick Click · Drum Buss Transients · click layer</td><td>Attack / click dB</td></tr><tr><td>3</td><td><a href="#lg1-bon">Bass on 16ths 2–4</a></td><td>MIDI clip, grid 1/16</td><td>envelope r "take turns"</td></tr><tr><td>3</td><td><a href="#lg1-bnote">Bass note</a></td><td>MIDI pitch (lab F1 = Live F0)</td><td>Pitch, c apart</td></tr><tr><td>3</td><td><a href="#lg1-bdec">Bass note length</a></td><td>MIDI length + amp Decay/Release</td><td>Transitions</td></tr><tr><td>3</td><td><a href="#lg1-bph">Bass start phase</a></td><td>Operator Phase + R</td><td>Handover phase</td></tr><tr><td>3</td><td><a href="#lg1-boff">Bass offset</a></td><td>Track Delay, or Align Delay (Bass; Kick for earlier)</td><td>"Bass in at" (4.3 ms steps)</td></tr><tr><td>3</td><td><a href="#lg1-bpol">Flip bass polarity</a></td><td>Utility Ø L + Ø R</td><td>Handover phase ±180°</td></tr><tr><td>3</td><td><a href="#lg1-bret">Retrigger</a></td><td>Operator / Drift R</td><td>Repeats? if off</td></tr><tr><td>5 Two sines</td><td><a href="#lg2-pf">Frequency</a></td><td>kick root / bass note</td><td>Pitch</td></tr><tr><td>5</td><td><a href="#lg2-pb">B level</a></td><td>Utility Gain</td><td>Sum vs parts; track peaks</td></tr><tr><td>5</td><td><a href="#lg2-pp">B phase offset</a></td><td>teaching tool: Operator Phase for a sine; no all-pass in Live</td><td>Handover phase</td></tr><tr><td>5</td><td><a href="#lg2-pd">B delay</a></td><td>Align Delay</td><td>Handover phase</td></tr><tr><td>5</td><td><a href="#lg2-ppol">Flip B</a></td><td>Utility</td><td>Handover phase ±180°</td></tr><tr><td>6 Delay vs frequency</td><td><a href="#lg3-dt">Delay</a></td><td>Audio Effect Rack + Align Delay on one chain; Auto Filter Comb</td><td>wave r lag; spectrum notches</td></tr><tr><td>6</td><td><a href="#lg3-dnote">Root marker</a></td><td>none (reading aid)</td><td>Pitch</td></tr><tr><td>6</td><td><a href="#lg3-dpol">Flip copy</a></td><td>Utility in the delayed chain</td><td>wave r sign</td></tr><tr><td>7 Goniometer</td><td><a href="#lg4-gp">R phase vs L</a></td><td>teaching tool: Align Delay L≠R, Utility Ø R</td><td>stereo corr, S/M</td></tr><tr><td>7</td><td><a href="#lg4-gu">Uncorrelated part</a></td><td>teaching tool: reverb, chorus, Operator Spread → Utility Width / Bass Mono</td><td>stereo corr, S/M</td></tr><tr><td>7</td><td><a href="#lg4-gl">R level vs L</a></td><td>Utility Balance / pan</td><td>S/M (stereo corr stays +1)</td></tr><tr><td>7 Envelope vs wave</td><td><a href="#lg5-es">Scenario: pad</a></td><td>Shaper→Utility Gain, sidechain Compressor, Auto Pan-Tremolo</td><td>envelope r</td></tr><tr><td>7</td><td><a href="#lg5-eo">Shift</a></td><td>Align Delay</td><td>wave r lag</td></tr><tr><td>7</td><td><a href="#lg5-ep">Flip</a></td><td>Utility</td><td>wave r sign</td></tr><tr><td>8 Headroom</td><td><a href="#lg6-hk">Bass vs kick peak</a></td><td>Utility Gain</td><td>headroom line; master meter</td></tr><tr><td>8</td><td><a href="#lg6-ht">Kick decay</a></td><td>instrument Decay</td><td>Handover</td></tr><tr><td>8</td><td><a href="#lg6-hs">First bass start</a></td><td>MIDI position · Align Delay</td><td>"Bass in at"</td></tr><tr><td>8</td><td><a href="#lg6-hp">Bass phase</a></td><td>Operator Phase · Utility flip</td><td>Handover phase</td></tr><tr><td>8</td><td><a href="#lg6-hm">Side in the sub</a></td><td>Utility Bass Mono 120 Hz</td><td>S/M ≤ −20 dB</td></tr><tr><td>8</td><td><a href="#lg6-hpol">Flip</a></td><td>Utility</td><td>Handover phase</td></tr><tr><td>Genres lab</td><td><a href="genres.html#lgp">Pattern / tempo / root</a></td><td>.mid files · Live tempo · arrow keys + DS Kick Pitch</td><td>Pair card; Pitch</td></tr><tr><td>Genres lab</td><td><a href="genres.html#lgp-acc">Accent</a></td><td>Velocity + synth velocity routing (Drift Vel Vol, Operator Vel, Analog Env Vel)</td><td>not shown</td></tr><tr><td>Genres lab</td><td><a href="genres.html#lgp-sld">Slide</a></td><td>Overlapping notes + Drift Mono/Legato/Glide, Operator Voices 1 + Glide</td><td>Transitions; "(changes)"</td></tr><tr><td>Genres lab</td><td><a href="genres.html#lgp">Pitch, octave, velocity, length</a></td><td>Piano roll, Velocity Editor</td><td>Notes; Transitions</td></tr><tr><td>Guide 5.1</td><td><a href="index.html#lgc">Tempo calculator</a></td><td>Sync modes first; ms into Release/Hold/Predelay; Hz = 1000 ÷ ms</td><td>header "16th x ms"</td></tr></tbody></table></div>
-</section>
+</details></section>
 
-<section id="sources">
-<h2>15. Sources and tutorials</h2>
+<section id="sources"><details class="acc"><summary><h2>15. Sources and tutorials</h2><span class="acc-sum">Articles, docs, tutorials and free sounds.</span></summary>
 <p>Producer articles are cited for <span class="badge b-conv">Convention</span>; physics claims also follow from the maths shown in the labs.</p>
 <div class="tablewrap"><table class="src">
 <thead><tr><th>Source</th><th>Type</th><th>Used for</th></tr></thead>
@@ -1476,7 +1417,7 @@ mark.tgt{background:color-mix(in srgb,var(--green) 18%,transparent);color:var(--
 <li>Add the <a href="#groove">saw bass</a> with ducking and swing.</li>
 <li>Compare with 16Bit Masterchef at matched loudness.</li>
 </ol>
-</section>
+</details></section>
 
 <footer style="margin-top:3em;padding-top:1em;border-top:1px solid var(--line)" class="dim">
   <p>Interactive maths runs locally in your browser; nothing is loaded from the network. <a href="index.html">← Back to the Spektra guide</a> · <a href="#start">Top ↑</a></p>
@@ -2146,5 +2087,39 @@ mark.tgt{background:color-mix(in srgb,var(--green) 18%,transparent);color:var(--
 })();
 </script>
 
+<script>
+/* accordions: open the target of any #link (same page or from another page), expand/collapse all, print */
+(function () {
+  "use strict";
+  function openTo(el) {
+    for (var p = el; p; p = p.parentElement) if (p.tagName === "DETAILS") p.open = true;
+    var d = el.querySelector && el.querySelector(":scope > details"); if (d) d.open = true;
+  }
+  function target(hash) { try { return hash.length > 1 ? document.getElementById(decodeURIComponent(hash.slice(1))) : null; } catch (e) { return null; } }
+  function go(hash) { var el = target(hash); if (!el) return; openTo(el); el.scrollIntoView(); }
+  document.addEventListener("click", function (e) {
+    var a = e.target.closest && e.target.closest("a[href*='#']"); if (!a) return;
+    var u = new URL(a.href, location.href); if (u.pathname !== location.pathname) return;
+    var el = target(u.hash); if (el) openTo(el);
+  }, true);
+  window.addEventListener("hashchange", function () { go(location.hash); });
+  if (location.hash) { go(location.hash); window.addEventListener("load", function () { go(location.hash); }); }
+  // redraw canvases when a section opens (they can't measure themselves while closed)
+  var rt = null;
+  document.addEventListener("toggle", function (e) {
+    if (!e.target.open || !e.target.querySelector("canvas")) return;
+    clearTimeout(rt); rt = setTimeout(function () { if (window.KBDraw) window.KBDraw(); else window.dispatchEvent(new Event("resize")); }, 30);
+  }, true);
+  Array.prototype.forEach.call(document.querySelectorAll(".acc-bar button"), function (b) {
+    b.addEventListener("click", function () {
+      var open = b.getAttribute("data-acc") === "open";
+      Array.prototype.forEach.call(document.querySelectorAll("details.acc, details.cacc"), function (d) { d.open = open || d.hasAttribute("data-keep"); });
+    });
+  });
+  var saved = null;
+  window.addEventListener("beforeprint", function () { saved = []; Array.prototype.forEach.call(document.querySelectorAll("details"), function (d) { saved.push([d, d.open]); d.open = true; }); });
+  window.addEventListener("afterprint", function () { if (saved) saved.forEach(function (s) { s[0].open = s[1]; }); saved = null; });
+})();
+</script>
 </body>
 </html>

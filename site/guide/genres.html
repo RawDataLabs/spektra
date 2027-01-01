@@ -118,6 +118,38 @@ table.lgt tr.hot td{background:color-mix(in srgb,var(--amber) 22%,transparent)}
 .b-bi{color:var(--dim);border-color:var(--dim)} .b-m4l{color:var(--violet);border-color:var(--violet)} .b-own{color:var(--bg);background:var(--violet);border-color:var(--violet)} .b-midi{color:var(--text);border-color:var(--line)}
 @media (max-width:700px){table.lgt thead{display:none} table.lgt tr{display:block;border-bottom:2px solid var(--line);padding:4px 0} table.lgt td{display:block;border:0;padding:3px 6px} table.lgt td::before{content:attr(data-th);display:block;font-size:.68rem;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--dim)}}
 </style>
+<style>
+/* accordions */
+.acc-bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:.6em 0 0}
+.acc-bar button{font:inherit;font-size:.86rem;background:var(--panel);color:var(--text);border:1px solid var(--line);border-radius:6px;padding:4px 10px;cursor:pointer}
+.acc-bar button:hover{border-color:var(--ice)}
+details.acc{border-top:1px solid var(--line);margin-top:.4em}
+details.acc>summary{list-style:none;cursor:pointer;padding:.85em 0 .75em 1.9em;position:relative}
+details.acc>summary::-webkit-details-marker,details.cacc>summary::-webkit-details-marker{display:none}
+details.acc>summary::before,details.cacc>summary::before{content:"";position:absolute;left:.35em;top:1.35em;width:.5em;height:.5em;border-right:2px solid var(--ice);border-bottom:2px solid var(--ice);transform:rotate(-45deg);transition:transform .15s}
+details.acc[open]>summary::before,details.cacc[open]>summary::before{transform:rotate(45deg)}
+details.acc>summary>h2{margin:0;padding:0;border:0;display:inline}
+details.acc>summary:hover>h2{color:var(--ice)}
+.acc-sum{display:block;color:var(--dim);font-size:.93rem;margin-top:.2em;font-weight:400}
+details.acc[open]>summary{margin-bottom:.4em}
+details.cacc>summary{list-style:none;cursor:pointer;position:relative;padding-left:1.5em}
+details.cacc>summary::before{left:.1em;top:.5em;width:.42em;height:.42em}
+details.cacc>summary>h3,details.cacc>summary>h4{display:inline;margin:0}
+details.cacc>summary .acc-sum{font-size:.88rem}
+details.cacc[open]>summary{margin-bottom:.5em}
+details.cacc.sub{border:1px solid var(--line);border-radius:10px;background:var(--panel);padding:10px 14px;margin:.8em 0}
+details.cacc.sub>summary::before{top:.55em}
+.dev details.cacc>summary p{margin:.3em 0 0}
+.catgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px;margin:.6em 0 .4em}
+a.cat{display:flex;flex-direction:column;gap:3px;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px 12px;color:var(--text);text-decoration:none}
+a.cat:hover{border-color:var(--ice);text-decoration:none}
+a.cat .cat-t{font-weight:700;color:var(--head,var(--text))}
+a.cat .cat-s{font-size:.87rem;color:var(--dim)}
+a.cat .cat-d{font-size:.87rem}
+a.cat .cat-d::before{content:"→ ";color:var(--ice)}
+a.cat .badge{align-self:flex-start;margin-top:3px}
+@media print{.acc-bar{display:none}details.acc>summary::before,details.cacc>summary::before{display:none}}
+</style>
 </head>
 <body>
 <!-- sitebar -->
@@ -159,10 +191,10 @@ table.lgt tr.hot td{background:color-mix(in srgb,var(--amber) 22%,transparent)}
   </div>
   <h1>Psy, psytech, tekno and acid: tempos, and kick + bass MIDI that fits them</h1>
   <p class="lead">What defines progressive psy, full-on, psytech, dark psy, forest, hi-tech, free tekno, hardtekk and acid techno; their tempo ranges and where sources disagree; and playable, editable 16-step kick and bass patterns for each, with .mid files you can drag into Live. Ends with what is known about La Kajofol, Molec(c), Dekel, Loud and Headroom (SA).</p>
+<div class="acc-bar"><button type="button" data-acc="open">Expand all</button><button type="button" data-acc="close">Collapse all</button><span class="dim" style="font-size:.86rem">Sections open when you follow a link to them.</span></div>
 </header>
 
-<section id="start">
-<h2>0. Read this first</h2>
+<section id="start"><details class="acc" open data-keep><summary><h2>0. Read this first</h2><span class="acc-sum">The labels and note names used on this page.</span></summary>
 <ul>
   <li><span class="badge b-fact">Physics</span> follows from arithmetic (e.g. a 16th note lasts 15 000 ÷ BPM ms).</li>
   <li><span class="badge b-conv">Convention</span> is what a cited producer or genre guide says. Genre borders overlap and the sources below often disagree; both sides are shown.</li>
@@ -173,10 +205,9 @@ table.lgt tr.hot td{background:color-mix(in srgb,var(--amber) 22%,transparent)}
   <p><strong>Note names:</strong> Live calls middle C (MIDI 60) "C3"; Spektra and most acoustics sources call it C4. The kick is written on <strong>MIDI 36</strong>, which Live shows as <strong>C1</strong> (General MIDI also puts a bass drum on 36). Bass roots are written in the lowest octave Live shows as E0–D♯1 (MIDI 28–39, 41.2–77.8 Hz); your synth's octave/transpose decides what actually sounds.</p>
   <p><strong>Play buttons</strong> start sound only when clicked, at a moderate level. Laptop speakers barely reproduce sub-bass.</p>
 </div>
-</section>
+</details></section>
 
-<section id="bpm">
-<h2>1. Tempo map</h2>
+<section id="bpm"><details class="acc"><summary><h2>1. Tempo map</h2><span class="acc-sum">Tempo ranges per genre, with their sources.</span></summary>
 <p>Bars are ranges as stated by each source; two bars on one row mean two sources disagree. On the psytech row, <span style="color:var(--amber)">filled dots</span> are psy-tagged track BPMs on Beatport for Molecc, Dekel, Loud and Headroom (SA), and <span style="color:var(--red)">open circles</span> are La Kajofol's techno-tagged tracks (section <a href="#psytech">4</a>; doubtful half-time values left out). The top scale shows how long one 16th note lasts, which is the time a psy kick has before the first rolling-bass note (see <a href="kick-bass.html#builder">the kick + bass lab</a>).</p>
 <canvas class="plot" id="c_map" height="470" aria-label="Genre tempo ranges"></canvas>
 <div class="tablewrap"><table>
@@ -184,10 +215,9 @@ table.lgt tr.hot td{background:color-mix(in srgb,var(--amber) 22%,transparent)}
 <tbody id="t_map"></tbody>
 </table></div>
 <p class="dim" style="font-size:.88rem">16th note length = 60 000 ÷ BPM ÷ 4 ms <span class="badge b-fact">Physics</span>: 103.4 ms at 145, 100 ms at 150, 83.3 ms at 180.</p>
-</section>
+</details></section>
 
-<section id="genres">
-<h2>2. The genres</h2>
+<section id="genres"><details class="acc"><summary><h2>2. The genres</h2><span class="acc-sum">What defines each style, with patterns to load into the lab.</span></summary>
 <p>Each card says what the cited sources say defines the style, gives its tempo, shows the patterns for it (click a mini grid to load it into the <a href="#lab">lab</a>) and one thing to check in Spektra. The notes about "Repeats?", pitch and phase advice come from each pattern rendered as a simple synthetic kick and sine bass; real sounds give different numbers. Production-side detail (track layout, arrangement, FX) is in the main guide's <a href="index.html#genres">genre playbooks</a>; kick design and the kick/bass handover are in <a href="kick-bass.html#kick">Kick, bass and sub</a>.</p>
 <div class="genrecards">
 
@@ -255,10 +285,9 @@ table.lgt tr.hot td{background:color-mix(in srgb,var(--amber) 22%,transparent)}
 </div>
 
 </div>
-</section>
+</details></section>
 
-<section id="lab">
-<h2>3. Pattern lab and MIDI files</h2>
+<section id="lab"><details class="acc"><summary><h2>3. Pattern lab and MIDI files</h2><span class="acc-sum">Play and edit 16-step kick and bass patterns, and download .mid files.</span></summary>
 <div class="lab" id="plab">
   <h4>16-step kick + bass</h4>
   <div class="ctrls">
@@ -307,10 +336,9 @@ table.lgt tr.hot td{background:color-mix(in srgb,var(--amber) 22%,transparent)}
   <li>The kick lane is one-shot (MIDI 36, a 32nd note long). Bass note length is in 16ths: 0.5–0.8 for rolling psy, longer for off-beats.</li>
   <li>The readout shows how long the kick has before the first bass note at this tempo; compare with the kick's tail in <a href="kick-bass.html#builder">the kick + bass lab</a>.</li>
 </ul>
-</section>
+</details></section>
 
-<section id="psytech">
-<h2>4. Psytech and the five artists</h2>
+<section id="psytech"><details class="acc"><summary><h2>4. Psytech and the five artists</h2><span class="acc-sum">Psytech as a scene label, and the tempos of five artists.</span></summary>
 <p>"Psytech" is a scene label more than a store category: Beatport only added <em>Psy-Techno</em> in January 2026, under Techno, and almost every psy track by these artists is tagged <em>Psy-Trance</em> or <em>Progressive Psy</em> on Beatport. What could be confirmed for each name is below. BPMs are Beatport's numbers as I read them on 30 Dec 2026; values in the "doubtful" column are almost certainly half-time or wrong metadata (section <a href="#dbbpm">6</a>). Style descriptions are quoted from the linked pages; I haven't heard the tracks.</p>
 <div class="tablewrap"><table>
 <thead><tr><th>Name as given</th><th>Who it is (confirmed from)</th><th>Track BPMs read on Beatport</th><th>Doubtful</th><th>How sources describe the style</th></tr></thead>
@@ -323,10 +351,9 @@ table.lgt tr.hot td{background:color-mix(in srgb,var(--amber) 22%,transparent)}
 </tbody></table></div>
 <div class="callout tip"><p><strong>What the numbers suggest</strong> <span class="badge b-meas">Measured</span>: the psy-tagged tracks from Dekel, Loud, Headroom and Molecc mostly sit between 138 and 147 BPM. That is above Beatport's "early psy-techno" 128–138 and at the bottom of trance.com.br's 140–155, so <strong>140–143 BPM</strong> is a sensible place to start a psytech sketch. La Kajofol's techno-tagged tracks run faster (147–162). This is a small sample from one store, not a survey.</p></div>
 <p>Beatport's Beatportal article names Sensient, Beat Bizarre, Luis M and Miles From Mars as defining the early psy-techno sound, and quotes Iboga's Michael Banel saying IbogaTech is "embracing" psy-tech.</p>
-</section>
+</details></section>
 
-<section id="live">
-<h2>5. Entering it in Live 12</h2>
+<section id="live"><details class="acc"><summary><h2>5. Entering it in Live 12</h2><span class="acc-sum">Entering the patterns in Live 12.</span></summary>
 <ol class="steps">
   <li><strong>Two tracks</strong>, matching your Set: a MIDI track with a Drum Rack (kick sample or DS Kick on the C1 pad, MIDI 36) and a MIDI track with the bass synth. Kick and bass .mid files are separate so each lands on its own track. Drag a .mid from Finder or the download onto the track to make a clip (Live manual: <em>MIDI Clips and MIDI Files</em>).</li>
   <li><strong>Grid 1/16:</strong> the current grid setting is on the right of the Clip View header; grid snapping can be toggled with ⌘4. Draw notes with <strong>Draw Mode</strong> (press <kbd>B</kbd>) or double-click (<a href="https://www.ableton.com/en/live-manual/12/editing-midi/">Editing MIDI</a>).</li>
@@ -336,20 +363,18 @@ table.lgt tr.hot td{background:color-mix(in srgb,var(--amber) 22%,transparent)}
   <li><strong>MIDI Tools</strong> (<a href="https://www.ableton.com/en/live-manual/12/midi-tools/">manual</a>): the <strong>Rhythm</strong> generator makes a note pattern for one pitch or Drum Rack pad, useful for a quick kick or off-beat bass; transformations such as <strong>Connect</strong> fill gaps between notes with new, partly random notes. Treat both as idea generators, then edit by hand.</li>
   <li><strong>Tune</strong> the kick to the bass root: see <a href="kick-bass.html#recipes">Recipes in Live 12 Suite</a> and the <a href="kick-bass.html#workflow">workflow</a>. In Spektra, read the Pair card's <strong>Pitch</strong> (both on the root), <strong>Sum vs parts</strong> (the handover figure shouldn't go negative) and <strong>Handover phase</strong> with its <strong>2nd harmonic</strong> row; a shift is right at the note, so check it by ear. Grey "n/a" gives the reason there's no advice (<a href="kick-bass.html#spektra">how to read it</a>). Fixes and devices: <a href="kick-bass.html#fixes">by problem</a> · <a href="kick-bass.html#devices">device compendium</a>.</li>
 </ol>
-</section>
+</details></section>
 
-<section id="dbbpm">
-<h2>6. Why database BPMs lie</h2>
+<section id="dbbpm"><details class="acc"><summary><h2>6. Why database BPMs lie</h2><span class="acc-sum">Why database BPMs can be off by half or double.</span></summary>
 <ul>
   <li><strong>Half time:</strong> a 140 BPM psy track can be tagged 70 if the detector locks onto every other kick. Molecc's 68/74, Dekel's 68/70 and La Kajofol's 83 fit that pattern (×2 = 136–166).</li>
   <li><strong>Other errors:</strong> 104, 105, 107, 110, 114 or 123 on psy-tagged tracks fit neither 1× nor 2×; they could be intros, beatless edits or detector mistakes. The numbers alone can't tell which.</li>
   <li><strong>Same name, different artists:</strong> Beatport's "Loud" profile mixes the psy duo with hip-hop and pop acts; "Dekel"'s includes Nu Disco and Drum &amp; Bass. Check label and genre before trusting a number.</li>
   <li><strong>Check yourself:</strong> drop the track into Live (warp markers / tap tempo), or count kicks over 15 s and multiply by 4.</li>
 </ul>
-</section>
+</details></section>
 
-<section id="sources">
-<h2>7. Sources</h2>
+<section id="sources"><details class="acc"><summary><h2>7. Sources</h2><span class="acc-sum">Where the numbers come from.</span></summary>
 <div class="tablewrap"><table class="src">
 <thead><tr><th>Source</th><th>Used for</th></tr></thead>
 <tbody>
@@ -381,7 +406,7 @@ table.lgt tr.hot td{background:color-mix(in srgb,var(--amber) 22%,transparent)}
 <tr><td>Artist pages: <a href="https://www.sncmag.co.uk/music/la-kajofol/">SNCMAG</a>, <a href="https://headroomusic.com/">headroomusic.com</a>, <a href="https://festival101.co.za/artist/headroom-festival101-artist-profile/">Festival101</a>, <a href="https://set79.com/dj/DEKEL">set79</a>, <a href="https://www.trance.com.br/dj/dekel">trance.com.br Dekel</a>, <a href="https://www.trance.com.br/dj/molecc">trance.com.br Molecc</a>, <a href="https://mastersofpsytrance.bandcamp.com/album/masters-of-psytrance-vol-12">Masters of Psytrance</a>, <a href="https://kobitoledano.bandcamp.com/album/collision">Kobi Bandcamp</a>, <a href="https://www.youtube.com/watch?v=BaXqe52zGsw">Molecc live mix</a></td><td>Identities and style quotes (section 4)</td></tr>
 <tr><td>Beatport: <a href="https://www.beatport.com/artist/la-kajofol/772441/tracks">La Kajofol</a>, <a href="https://www.beatport.com/artist/molecc/1221785/tracks">Molecc</a>, <a href="https://www.beatport.com/artist/dekel/608654/tracks">Dekel</a>, <a href="https://www.beatport.com/artist/loud/21812/tracks">Loud</a>, <a href="https://www.beatport.com/artist/headroom-sa/241778/tracks">Headroom (SA)</a>, plus the track pages linked in section 4</td><td>Track BPMs, labels, tags</td></tr>
 </tbody></table></div>
-</section>
+</details></section>
 
 <footer style="margin-top:3em;padding-top:1em;border-top:1px solid var(--line)" class="dim">
   <p>Patterns, synth and MIDI export run locally in your browser. <a href="kick-bass.html">← Kick, bass and sub</a> · <a href="index.html">Spektra guide</a> · <a href="#start">Top ↑</a></p>
@@ -662,6 +687,40 @@ table.lgt tr.hot td{background:color-mix(in srgb,var(--amber) 22%,transparent)}
   ["pat", "tempo", "root"].forEach(function (id) { var el = document.getElementById(id); if (el) { el.addEventListener("input", function () { hot(id); }); el.addEventListener("change", function () { hot(id); }); } });
   var mode = document.getElementById("mode"); if (mode) mode.addEventListener("change", function () { hot(mode.value); });
   var seq = document.getElementById("seq"); if (seq) seq.addEventListener("click", function (e) { var t = e.target.closest(".cell"); if (!t) return; hot(t.hasAttribute("data-k") ? "kick" : mode.value); });
+})();
+</script>
+<script>
+/* accordions: open the target of any #link (same page or from another page), expand/collapse all, print */
+(function () {
+  "use strict";
+  function openTo(el) {
+    for (var p = el; p; p = p.parentElement) if (p.tagName === "DETAILS") p.open = true;
+    var d = el.querySelector && el.querySelector(":scope > details"); if (d) d.open = true;
+  }
+  function target(hash) { try { return hash.length > 1 ? document.getElementById(decodeURIComponent(hash.slice(1))) : null; } catch (e) { return null; } }
+  function go(hash) { var el = target(hash); if (!el) return; openTo(el); el.scrollIntoView(); }
+  document.addEventListener("click", function (e) {
+    var a = e.target.closest && e.target.closest("a[href*='#']"); if (!a) return;
+    var u = new URL(a.href, location.href); if (u.pathname !== location.pathname) return;
+    var el = target(u.hash); if (el) openTo(el);
+  }, true);
+  window.addEventListener("hashchange", function () { go(location.hash); });
+  if (location.hash) { go(location.hash); window.addEventListener("load", function () { go(location.hash); }); }
+  // redraw canvases when a section opens (they can't measure themselves while closed)
+  var rt = null;
+  document.addEventListener("toggle", function (e) {
+    if (!e.target.open || !e.target.querySelector("canvas")) return;
+    clearTimeout(rt); rt = setTimeout(function () { if (window.KBDraw) window.KBDraw(); else window.dispatchEvent(new Event("resize")); }, 30);
+  }, true);
+  Array.prototype.forEach.call(document.querySelectorAll(".acc-bar button"), function (b) {
+    b.addEventListener("click", function () {
+      var open = b.getAttribute("data-acc") === "open";
+      Array.prototype.forEach.call(document.querySelectorAll("details.acc, details.cacc"), function (d) { d.open = open || d.hasAttribute("data-keep"); });
+    });
+  });
+  var saved = null;
+  window.addEventListener("beforeprint", function () { saved = []; Array.prototype.forEach.call(document.querySelectorAll("details"), function (d) { saved.push([d, d.open]); d.open = true; }); });
+  window.addEventListener("afterprint", function () { if (saved) saved.forEach(function (s) { s[0].open = s[1]; }); saved = null; });
 })();
 </script>
 </body>

@@ -89,6 +89,38 @@ table.lgt tr.hot td{background:color-mix(in srgb,var(--amber) 22%,transparent)}
 .b-bi{color:var(--dim);border-color:var(--dim)} .b-m4l{color:var(--violet);border-color:var(--violet)} .b-own{color:var(--bg);background:var(--violet);border-color:var(--violet)} .b-midi{color:var(--text);border-color:var(--line)}
 @media (max-width:700px){table.lgt thead{display:none} table.lgt tr{display:block;border-bottom:2px solid var(--line);padding:4px 0} table.lgt td{display:block;border:0;padding:3px 6px} table.lgt td::before{content:attr(data-th);display:block;font-size:.68rem;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--dim)}}
 </style>
+<style>
+/* accordions */
+.acc-bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:.6em 0 0}
+.acc-bar button{font:inherit;font-size:.86rem;background:var(--panel);color:var(--text);border:1px solid var(--line);border-radius:6px;padding:4px 10px;cursor:pointer}
+.acc-bar button:hover{border-color:var(--ice)}
+details.acc{border-top:1px solid var(--line);margin-top:.4em}
+details.acc>summary{list-style:none;cursor:pointer;padding:.85em 0 .75em 1.9em;position:relative}
+details.acc>summary::-webkit-details-marker,details.cacc>summary::-webkit-details-marker{display:none}
+details.acc>summary::before,details.cacc>summary::before{content:"";position:absolute;left:.35em;top:1.35em;width:.5em;height:.5em;border-right:2px solid var(--ice);border-bottom:2px solid var(--ice);transform:rotate(-45deg);transition:transform .15s}
+details.acc[open]>summary::before,details.cacc[open]>summary::before{transform:rotate(45deg)}
+details.acc>summary>h2{margin:0;padding:0;border:0;display:inline}
+details.acc>summary:hover>h2{color:var(--ice)}
+.acc-sum{display:block;color:var(--dim);font-size:.93rem;margin-top:.2em;font-weight:400}
+details.acc[open]>summary{margin-bottom:.4em}
+details.cacc>summary{list-style:none;cursor:pointer;position:relative;padding-left:1.5em}
+details.cacc>summary::before{left:.1em;top:.5em;width:.42em;height:.42em}
+details.cacc>summary>h3,details.cacc>summary>h4{display:inline;margin:0}
+details.cacc>summary .acc-sum{font-size:.88rem}
+details.cacc[open]>summary{margin-bottom:.5em}
+details.cacc.sub{border:1px solid var(--line);border-radius:10px;background:var(--panel);padding:10px 14px;margin:.8em 0}
+details.cacc.sub>summary::before{top:.55em}
+.dev details.cacc>summary p{margin:.3em 0 0}
+.catgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px;margin:.6em 0 .4em}
+a.cat{display:flex;flex-direction:column;gap:3px;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px 12px;color:var(--text);text-decoration:none}
+a.cat:hover{border-color:var(--ice);text-decoration:none}
+a.cat .cat-t{font-weight:700;color:var(--head,var(--text))}
+a.cat .cat-s{font-size:.87rem;color:var(--dim)}
+a.cat .cat-d{font-size:.87rem}
+a.cat .cat-d::before{content:"→ ";color:var(--ice)}
+a.cat .badge{align-self:flex-start;margin-top:3px}
+@media print{.acc-bar{display:none}details.acc>summary::before,details.cacc>summary::before{display:none}}
+</style>
 </head>
 <body>
 <!-- sitebar -->
@@ -182,6 +214,7 @@ table.lgt tr.hot td{background:color-mix(in srgb,var(--amber) 22%,transparent)}
   <div class="callout tip" style="margin-top:10px"><p>Spektra is the single-track analyzer described in section 3, plus <strong>Groups</strong> (compare any tracks you choose) and the <strong>Spektra Pump</strong> device (section <a href="#roadmap">3.12</a>). Kick and bass techniques, and which Live devices fix what, are in <a href="kick-bass.html#headroom">Kick, bass and sub</a>: <a href="kick-bass.html#fixes">fixes by problem</a>, the <a href="kick-bass.html#devices">device compendium</a> and <a href="kick-bass.html#spektra">checking with Spektra</a>. Known issues are listed on the <a href="../releases/index.html#v1.4.1-issues">releases page</a>.</p></div>
   <h1>Hear it, see it, fix it: a practical guide to Spektra, Max for Live and mixing psytrance, dark psy and tekno</h1>
   <p class="lead">This page teaches you how spectrum analysis works, explains every line of what the Spektra device actually does, uses it as a way into Max for Live, and then turns that into mixing and arrangement techniques for fast, kick-driven dance music. It ends with a resource library and a practice plan.</p>
+<div class="acc-bar"><button type="button" data-acc="open">Expand all</button><button type="button" data-acc="close">Collapse all</button><span class="dim" style="font-size:.86rem">Sections open when you follow a link to them.</span></div>
 </header>
 
 <details class="mobile-toc"><summary>Contents</summary>
@@ -191,8 +224,7 @@ table.lgt tr.hot td{background:color-mix(in srgb,var(--amber) 22%,transparent)}
 </details>
 
 <!-- ============================================================ 1 -->
-<section id="how-to-use">
-<h2>1. How to use this guide</h2>
+<section id="how-to-use"><details class="acc" open data-keep><summary><h2>1. How to use this guide</h2><span class="acc-sum">What this guide covers and how its labels work.</span></summary>
 <p>Read it in order the first time; afterwards use the contents bar as a reference. Each part builds on the previous one:</p>
 <ol>
   <li><strong>Fundamentals</strong> (section 2) explain what any analyzer can and cannot show. Without them, the numbers in Spektra are easy to misread.</li>
@@ -210,11 +242,10 @@ table.lgt tr.hot td{background:color-mix(in srgb,var(--amber) 22%,transparent)}
 <div class="callout tip">
   <p><strong>Golden rule of analyzers:</strong> your ears decide, the analyzer explains. Use Spektra to find out <em>why</em> something sounds muddy, thin or narrow, and to check things your room or headphones hide (sub-bass below ~50 Hz, stereo in the low end, clipping). Don't mix to make a curve look pretty.</p>
 </div>
-</section>
+</details></section>
 
 <!-- ============================================================ 2 -->
-<section id="fundamentals">
-<h2>2. Audio analysis fundamentals</h2>
+<section id="fundamentals"><details class="acc"><summary><h2>2. Audio analysis fundamentals</h2><span class="acc-sum">Waveform vs spectrum, FFT, windows, averaging, slope, peak, RMS, LUFS, mid and side.</span></summary>
 
 <h3 id="waveform-vs-spectrum">2.1 Waveform (oscilloscope) vs spectrum</h3>
 <div class="grid2">
@@ -293,11 +324,10 @@ table.lgt tr.hot td{background:color-mix(in srgb,var(--amber) 22%,transparent)}
   <li><strong>Stereo (St)</strong>: the <em>average of the L and R power spectra</em>. This is not the same as Mid: content that cancels in Mid still shows in St.</li>
 </ul>
 <p><strong>Correlation</strong> = E[L·R] / √(E[L²]·E[R²]), averaged over 500 ms in Spektra. +1 means L and R are identical (mono). 0 means unrelated (e.g. independent noise per side). Negative values mean the sides are working against each other: summed to mono, that content gets quieter or disappears. Low end with negative correlation is the classic "the bass vanished on the club system" problem.</p>
-</section>
+</details></section>
 
 <!-- ============================================================ 3 -->
-<section id="spektra">
-<h2>3. Spektra explained <span class="badge b-v1">Single track</span></h2>
+<section id="spektra"><details class="acc"><summary><h2>3. Spektra explained <span class="badge b-v1">Single track</span></h2><span class="acc-sum">Every control, meter and view of the analyzer, how it is built, troubleshooting, Groups and Pump.</span></summary>
 <div class="callout"><p><strong>Note:</strong> this section documents the single-track analyzer: the spectrum, controls 3.3–3.8 and meters. In the big window the correlation bar is labelled <strong>stereo corr</strong>. Groups add a few parts around it:</p>
 <ul>
 <li>The ring buffer has a third channel with Live's beat phase from <code>plugphasor~</code>.</li>
@@ -555,11 +585,10 @@ node tools/build-mockup.mjs &amp;&amp; node tools/shot.mjs screenshots   # brows
 </tbody></table></div>
 <p>Still not built: dual curves on one spectrum, and LUFS <span class="badge b-plan">Not built</span>. Known issues: <a href="../releases/index.html#v1.4.1-issues">releases page</a>.</p>
 <p>The design lesson still applies: Live processes tracks on parallel threads, so audio sent between devices arrives with varying delay. Spektra therefore compares tracks by <strong>musical time</strong> and shares only small, beat-folded summaries, never raw audio.</p>
-</section>
+</details></section>
 
 <!-- ============================================================ 4 -->
-<section id="m4l">
-<h2>4. Learning Max for Live by reading Spektra</h2>
+<section id="m4l"><details class="acc"><summary><h2>4. Learning Max for Live by reading Spektra</h2><span class="acc-sum">Learning Max for Live by reading Spektra: the objects, then exercises.</span></summary>
 <p>Spektra is small (one GenExpr line, ~700 lines of JS, ~40 patch objects) but touches most of what a Max for Live audio device needs. Open <code>build/Spektra.maxpat</code> in Max, or load the device in Live and press its Edit button, and find each object below. Unlock the patch (<kbd>⌘E</kbd>) and switch between Patching and Presentation mode to see the hidden wiring vs the device face.</p>
 
 <h3 id="m4l-objects">4.1 The objects, one by one</h3>
@@ -591,13 +620,13 @@ node tools/build-mockup.mjs &amp;&amp; node tools/shot.mjs screenshots   # brows
   <li><strong>Read the tempo.</strong> Add <a href="https://docs.cycling74.com/reference/plugsync~">plugsync~</a> or <a href="https://docs.cycling74.com/reference/plugphasor~">plugphasor~</a> to a new device and print the bar/beat position while Live plays. This is the building block Spektra's Groups use to fold measurements onto the beat (they record <code>plugphasor~</code>'s beat phase).</li>
   <li><strong>Draw something.</strong> In a new <code>v8ui</code>, write a <code>paint()</code> that draws a 16-step grid and highlights steps 1, 5, 9, 13 (the kick positions of a 4/4 bar). You now know enough mgraphics to prototype your own displays.</li>
 </ol>
-</section>
+</details></section>
 
 <!-- ============================================================ 5 -->
-<section id="techniques">
-<h2>5. Mixing techniques, and how to check each with Spektra</h2>
+<section id="techniques"><details class="acc"><summary><h2>5. Mixing techniques, and how to check each with Spektra</h2><span class="acc-sum">Ducking, pumping, mono low end, bus processing, EQ carving, returns and automation.</span></summary>
 <p>Device names below are from the Live 12 Reference Manual. Settings are starting points <span class="badge b-conv">Convention</span>; adjust by ear.</p>
 
+<div id="techniques-catalog"><h3>Catalog of techniques</h3><div class="catgrid"><a class="cat" href="#tempo-calc"><span class="cat-t">Tempo calculator</span><span class="cat-s">Delay, release and LFO times from the BPM</span><span class="cat-d">Sync modes first, then ms</span><span class="badge b-conv">Convention</span></a><a class="cat" href="#sidechain"><span class="cat-t">Sidechain ducking</span><span class="cat-s">Bass or pads fight the kick</span><span class="cat-d">Compressor with sidechain</span><span class="badge b-conv">Convention</span></a><a class="cat" href="#volume-shaping"><span class="cat-t">Volume-shaping pump</span><span class="cat-s">A fixed, tempo-locked pump</span><span class="cat-d">Shaper → Utility Gain</span><span class="badge b-conv">Convention</span></a><a class="cat" href="#multiband-duck"><span class="cat-t">Multiband ducking</span><span class="cat-s">Duck only the low end</span><span class="cat-d">Multiband Dynamics</span><span class="badge b-conv">Convention</span></a><a class="cat" href="#kick-bass"><span class="cat-t">Kick and bass handover</span><span class="cat-s">Tuning and phase where they meet</span><span class="cat-d">Utility Phase, Tuner</span><span class="badge b-conv">Convention</span></a><a class="cat" href="#mono-low"><span class="cat-t">Mono low end</span><span class="cat-s">The sub changes in mono</span><span class="cat-d">Utility Bass Mono</span><span class="badge b-conv">Convention</span></a><a class="cat" href="#groups"><span class="cat-t">Bus processing</span><span class="cat-s">Tracks don't sit together</span><span class="cat-d">Glue Compressor on a group</span><span class="badge b-conv">Convention</span></a><a class="cat" href="#parallel-sat"><span class="cat-t">Parallel compression and saturation</span><span class="cat-s">Thin or quiet drums</span><span class="cat-d">Audio Effect Rack, Saturator</span><span class="badge b-conv">Convention</span></a><a class="cat" href="#eq-masking"><span class="cat-t">EQ carving</span><span class="cat-s">Two parts in the same range</span><span class="cat-d">EQ Eight</span><span class="badge b-conv">Convention</span></a><a class="cat" href="#returns"><span class="cat-t">Ducked returns</span><span class="cat-s">Reverb and delay wash out the drums</span><span class="cat-d">Echo Ducking, sidechained Compressor</span><span class="badge b-conv">Convention</span></a><a class="cat" href="#transitions"><span class="cat-t">Transitions</span><span class="cat-s">Builds and drops feel flat</span><span class="cat-d">Auto Filter, Utility, automation</span><span class="badge b-conv">Convention</span></a></div></div>
 <h3 id="tempo-calc">5.1 Tempo calculator</h3>
 <p>Almost every time constant in this section (release, delay time, duck length) should relate to the tempo. One 16th note = 60 000 ÷ BPM ÷ 4 ms.</p>
 <div class="calc" id="calc">
@@ -745,11 +774,10 @@ node tools/build-mockup.mjs &amp;&amp; node tools/shot.mjs screenshots   # brows
 </ul>
 <p>Live: draw automation in Arrangement View (each device parameter, mixer volume, sends), or map a macro in a Rack to several parameters at once. See the Live 12 manual chapters on automation and racks in the <a href="#resources">resource library</a>.</p>
 <p><strong>Check it with Spektra:</strong> Avg Fast on the master during a riser: you should see the high end climb toward the drop and the peak-hold line mark its maximum. Infinite averaging + Freeze across a whole breakdown vs drop shows how much the low end changes between sections.</p>
-</section>
+</details></section>
 
 <!-- ============================================================ 6 -->
-<section id="genres">
-<h2>6. Genre playbooks</h2>
+<section id="genres"><details class="acc"><summary><h2>6. Genre playbooks</h2><span class="acc-sum">Psytrance, dark psy and tekno: layouts, arrangements, FX buses and mix checks.</span></summary>
 <div class="callout tip"><p><strong>See also:</strong> <a href="genres.html">Psy, psytech, tekno and acid</a> covers tempo ranges with sources, psytech, the artists La Kajofol, Molec(c), Dekel, Loud and Headroom (SA), and playable kick + bass patterns with .mid files for each genre.</p></div>
 <div class="callout warn"><p>Everything in this section is <span class="badge b-conv">Convention</span>: patterns that are common in released tracks and taught in tutorials. BPM ranges for full-on, dark psy and free tekno come from the Wikipedia articles in the resource library; other numbers are typical values, not rules. Bar counts are multiples of 8 because DJs mix in 8-, 16- and 32-bar phrases.</p></div>
 
@@ -910,11 +938,10 @@ node tools/build-mockup.mjs &amp;&amp; node tools/shot.mjs screenshots   # brows
 <tr><td>F · Parallel crush</td><td>Compressor or Glue Compressor (fast, high ratio) → Drum Buss</td><td>8–15 dB gain reduction, blend by send level</td><td>Drums that need density without losing transients</td></tr>
 </tbody></table></div>
 <p><strong>Check every return with Spektra:</strong> Range −120, Slope 4.5, Channel S: no sub, width only above ~200 Hz (except the rumble, which should be mono).</p>
-</section>
+</details></section>
 
 <!-- ============================================================ 7 -->
-<section id="devices">
-<h2>7. Recommended Live 12 Suite devices by technique</h2>
+<section id="devices"><details class="acc"><summary><h2>7. Recommended Live 12 Suite devices by technique</h2><span class="acc-sum">Live 12 Suite devices for each technique.</span></summary>
 <p>Names follow the <a href="https://www.ableton.com/en/live-manual/12/live-audio-effect-reference/">Live 12 Audio Effect Reference</a> or the <a href="https://www.ableton.com/en/live-manual/12/max-for-live-devices/">Max for Live Devices</a> chapter. LFO, Shaper, Envelope Follower and Align Delay are Max for Live devices included with Suite.</p>
 <div class="tablewrap"><table>
 <thead><tr><th>Technique</th><th>Devices</th><th>Key feature for this job (per the manual)</th></tr></thead>
@@ -934,11 +961,10 @@ node tools/build-mockup.mjs &amp;&amp; node tools/shot.mjs screenshots   # brows
 <tr><td>Transitions and glitches</td><td>Auto Filter, Beat Repeat, Spectral Time, Shifter</td><td>Automatable filter sweeps; repeats/stutters; spectral freeze and delay</td></tr>
 <tr><td>Master safety</td><td>Limiter, Utility, Spektra</td><td>Limiter lookahead 1.5 / 3 / 6 ms; Spektra's clip LEDs and correlation</td></tr>
 </tbody></table></div>
-</section>
+</details></section>
 
 <!-- ============================================================ 8 -->
-<section id="resources">
-<h2>8. Resource library</h2>
+<section id="resources"><details class="acc"><summary><h2>8. Resource library</h2><span class="acc-sum">Docs, courses, videos and books by topic.</span></summary>
 <p>Docs, courses, videos and books for each topic in this guide. Costs: <strong>Free</strong>, <strong>Paid</strong>, <strong>Mixed</strong> (some free, some paid), or "Suite" (included with Live 12 Suite).</p>
 
 <h3>8.1 Max/MSP and Max for Live</h3>
@@ -1087,11 +1113,10 @@ node tools/build-mockup.mjs &amp;&amp; node tools/shot.mjs screenshots   # brows
 <tr><td><a href="https://www.sonicacademy.com/">Sonic Academy</a></td><td>Course</td><td>Paid</td><td>Subscription library of electronic-music production courses.</td></tr>
 </tbody></table></div>
 <p class="dim" id="res-count"></p>
-</section>
+</details></section>
 
 <!-- ============================================================ 9 -->
-<section id="practice">
-<h2>9. Practice plan</h2>
+<section id="practice"><details class="acc"><summary><h2>9. Practice plan</h2><span class="acc-sum">Hands-on sessions in Live, from a loop to an arrangement.</span></summary>
 <p>Ten sessions of 1–2 hours. Each one ends with something you can hear and a Spektra check. Save a new version of the Set after each session so you can compare.</p>
 <ol class="steps">
   <li><strong>Calibrate your eyes.</strong> On an empty audio track: Operator (sine) at 1 kHz → Spektra reads ~1.00 kHz / B5 +21c, ~0 dB at full scale. Then pink-ish noise: set Slope to 3 and see it flatten. Try every FFT size on the noise and note the floor dropping ~3 dB per doubling. Do the Live checklist checks: mono source → S silent, correlation +1.00; Utility phase-invert R → correlation −1.</li>
@@ -1106,11 +1131,10 @@ node tools/build-mockup.mjs &amp;&amp; node tools/shot.mjs screenshots   # brows
   <li><strong>Reference and genre switch.</strong> Import a reference track you love, match loudness by ear, Freeze its Infinite curve on the master, and compare your drop. Then re-make the loop at 155 BPM (dark psy) and 175 BPM (tekno) and notice what has to get shorter.</li>
 </ol>
 <p>Bonus Max for Live track: do the <a href="#m4l-exercises">exercises in 4.2</a> alongside sessions 1–4, then the Building Max Devices pack lessons.</p>
-</section>
+</details></section>
 
 <!-- ============================================================ glossary -->
-<section id="glossary">
-<h2>Glossary</h2>
+<section id="glossary"><details class="acc"><summary><h2>Glossary</h2><span class="acc-sum">Short definitions of the terms used.</span></summary>
 <dl class="gloss">
   <dt>Bin</dt><dd>One frequency point of an FFT, spaced sample rate ÷ N apart.</dd>
   <dt>Correlation (stereo)</dt><dd>How similar L and R are, from −1 (opposite) through 0 (unrelated) to +1 (identical/mono).</dd>
@@ -1140,7 +1164,7 @@ node tools/build-mockup.mjs &amp;&amp; node tools/shot.mjs screenshots   # brows
   <dt>True peak</dt><dd>The peak of the reconstructed analogue waveform, which can exceed the sample peak.</dd>
   <dt><code>---</code> prefix</dt><dd>Max for Live replaces it with a per-device number, making names local to one device instance.</dd>
 </dl>
-</section>
+</details></section>
 
 <footer style="margin-top:4em;padding-top:1.2em;border-top:1px solid var(--line)" class="dim">
   <p>Device names follow the Live 12 Reference Manual. Genre numbers are conventions, not rules.</p>
@@ -1198,6 +1222,40 @@ node tools/build-mockup.mjs &amp;&amp; node tools/shot.mjs screenshots   # brows
     }, { rootMargin: "0px 0px -75% 0px", threshold: 0 });
     targets.forEach(function (t) { io.observe(t); });
   }
+})();
+</script>
+<script>
+/* accordions: open the target of any #link (same page or from another page), expand/collapse all, print */
+(function () {
+  "use strict";
+  function openTo(el) {
+    for (var p = el; p; p = p.parentElement) if (p.tagName === "DETAILS") p.open = true;
+    var d = el.querySelector && el.querySelector(":scope > details"); if (d) d.open = true;
+  }
+  function target(hash) { try { return hash.length > 1 ? document.getElementById(decodeURIComponent(hash.slice(1))) : null; } catch (e) { return null; } }
+  function go(hash) { var el = target(hash); if (!el) return; openTo(el); el.scrollIntoView(); }
+  document.addEventListener("click", function (e) {
+    var a = e.target.closest && e.target.closest("a[href*='#']"); if (!a) return;
+    var u = new URL(a.href, location.href); if (u.pathname !== location.pathname) return;
+    var el = target(u.hash); if (el) openTo(el);
+  }, true);
+  window.addEventListener("hashchange", function () { go(location.hash); });
+  if (location.hash) { go(location.hash); window.addEventListener("load", function () { go(location.hash); }); }
+  // redraw canvases when a section opens (they can't measure themselves while closed)
+  var rt = null;
+  document.addEventListener("toggle", function (e) {
+    if (!e.target.open || !e.target.querySelector("canvas")) return;
+    clearTimeout(rt); rt = setTimeout(function () { if (window.KBDraw) window.KBDraw(); else window.dispatchEvent(new Event("resize")); }, 30);
+  }, true);
+  Array.prototype.forEach.call(document.querySelectorAll(".acc-bar button"), function (b) {
+    b.addEventListener("click", function () {
+      var open = b.getAttribute("data-acc") === "open";
+      Array.prototype.forEach.call(document.querySelectorAll("details.acc, details.cacc"), function (d) { d.open = open || d.hasAttribute("data-keep"); });
+    });
+  });
+  var saved = null;
+  window.addEventListener("beforeprint", function () { saved = []; Array.prototype.forEach.call(document.querySelectorAll("details"), function (d) { saved.push([d, d.open]); d.open = true; }); });
+  window.addEventListener("afterprint", function () { if (saved) saved.forEach(function (s) { s[0].open = s[1]; }); saved = null; });
 })();
 </script>
 </body>
