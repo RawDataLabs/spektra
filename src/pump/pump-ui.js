@@ -16,6 +16,7 @@
  *      offset <0..1>        (Follow: beat phase of the source's hit, gen~ Param)
  *      setband <i> | setdepth <dB>   (a preset moves the Band / Depth parameters)
  *      points x y ...       (mockup)
+ *      skin <0-5 | id>  calm <0/1>   (alien branch: src/shared/skin-theme.js; animated skins redraw ~15 fps while shown)
  * Parameter (blob): getvalueof/setvalueof store [source, x0, y0, x1, y1, ...] with the Set.
  * Mouse: drag a point; click empty space to add; shift-click deletes; click the source name to change it.
  */
@@ -203,7 +204,21 @@ function textW(s) { return mgraphics.text_measure(s)[0]; }
 function clamp(v, lo, hi) { return v < lo ? lo : (v > hi ? hi : v); }
 
 // a failed colour read keeps the last good palette (checkTheme); the first one falls back to dark
-function palette(bg) { return SpektraSkins.palette("pump", "classic", bg, pal); }   // src/shared/skin-theme.js
+function palette(bg) { return SpektraSkins.palette("pump", skinId, bg, pal); }
+// Skin (alien branch): colours + one animated treatment under the curve (SpektraSkins.pumpFx). The curve,
+// grid, handles and labels are drawn exactly as on Classic, on top. Calm stops the animation.
+var skinId = "classic", skinCalm = 0, skinT0 = Date.now(), skinCalmT = 0, SKIN_CAP = 66;
+function skinMotion() { var S = typeof SpektraSkins !== "undefined" ? SpektraSkins.get(skinId) : null; gate.setMotion(S && S.motion && !skinCalm ? SKIN_CAP : 0); }
+function skin(v) {
+    var id = typeof SpektraSkins !== "undefined" ? SpektraSkins.index(v) : "classic";
+    if (id !== skinId) { skinId = id; pal = palette(pal ? pal.bg : null); }
+    skinMotion(); gate.dirty = true;
+}
+function calm(v) {
+    var c = (+v) ? 1 : 0;
+    if (c !== skinCalm) { skinCalm = c; if (c) skinCalmT = Date.now() - skinT0; else skinT0 = Date.now() - skinCalmT; }
+    skinMotion(); gate.dirty = true;
+}   // src/shared/skin-theme.js
 
 function area(W, H) { return { x: 6, y: 20, w: W - 40, h: H - 34 }; }
 function px(r, x) { return r.x + r.w * x; }
@@ -238,6 +253,7 @@ function drawPump(now) {
     mgraphics.select_font_face(FONT_BOLD); mgraphics.set_font_size(8.5);
     var steps = st.mode ? ["hit", "+1/16", "+2/16", "+3/16"] : ["1", "2", "3", "4"];
     for (q = 0; q < 4; q++) { rgba(q || !st.mode ? pal.label : pal.kick, 0.9); text(steps[q], px(r, q / 4) + 3, r.y + r.h + 11); }
+    if (pal.decor) SpektraSkins.post(mgraphics, pal, W, H);            // skin glow / scanlines: under everything that follows
     // ghosts from the group store: the source (Follow) and this track
     var src = typeof groupSource === "function" ? groupSource() : null;
     members = src ? src.members : [];
@@ -252,6 +268,7 @@ function drawPump(now) {
     if (selfM && selfM !== srcM) ghost(r, selfM.pub, pal.bass, rot);
     // curve (gain reduction): filled from the top
     var P = st.pts;
+    if (pal.decor) { SpektraSkins.pumpFx(mgraphics, pal, r, P, (skinCalm ? skinCalmT : now - skinT0) / 1000, st.on); mgraphics.set_line_width(1); }
     mgraphics.move_to(px(r, 0), r.y);
     for (var i = 0; i < P.length; i++) mgraphics.line_to(px(r, P[i][0]), py(r, P[i][1]));
     mgraphics.line_to(px(r, 1), py(r, P[P.length - 1][1]));

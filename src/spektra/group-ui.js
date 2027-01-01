@@ -153,13 +153,23 @@ function choose(sel) {
 function mix(a, b, t) { return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t, 1]; }
 var FALLBACK = [[1.0, 0.45, 0.33], [0.33, 0.66, 1.0], [1.0, 0.84, 0.32], [0.72, 0.52, 1.0], [0.40, 0.88, 0.63], [1.0, 0.55, 0.8], [0.5, 0.9, 0.95], [0.9, 0.9, 0.5]];
 // a failed colour read keeps the last good palette (checkTheme); the first one falls back to dark
-function computePalette(bg) { return SpektraSkins.palette("group", "classic", bg, pal); }   // src/shared/skin-theme.js
+function computePalette(bg) { return SpektraSkins.palette("group", skinId, bg, pal); }
+// Skin (alien branch): colours, card frames, header mark and a post layer only; layout and readings are
+// the same on every skin. The Group window follows its Spektra's skin ("skin <0-5 | id>"). No animation.
+var skinId = "classic";
+function skin(v) {
+    var id = typeof SpektraSkins !== "undefined" ? SpektraSkins.index(v) : "classic";
+    if (id === skinId) return;
+    skinId = id; pal = computePalette(pal ? pal.bg : null); wake();
+}
+function skinFrame(x, y, w, h) { if (pal.decor) SpektraSkins.frame(mgraphics, pal, x, y, w, h, 8); }   // src/shared/skin-theme.js
 // member colour: Live track colour if known, legible on the theme
 function colorOf(m, i) {
     var c = m && m.color && m.color.length >= 3 ? [m.color[0], m.color[1], m.color[2], 1] : FALLBACK[(((i | 0) % FALLBACK.length) + FALLBACK.length) % FALLBACK.length].concat([1]);
     var l = 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
     if (pal.dark && l < 0.35) c = mix(c, [1, 1, 1, 1], 0.35);
     if (!pal.dark && l > 0.6) c = mix(c, [0, 0, 0, 1], 0.35);
+    if (pal.trackMin) c = SpektraSkins.fix(c, pal.ref, pal.dark, pal.trackMin);     // alien skins only
     return c;
 }
 
@@ -266,6 +276,7 @@ function chip(x, y, s, v, size, alignRight) {
 // reserve: width kept free at the right of the title row (tabs, buttons): the title is clipped to fit
 function panel(r, title, v, reserve) {
     rgba(pal.panel); mgraphics.rectangle_rounded(r.x, r.y, r.w, r.h, 8, 8); mgraphics.fill();
+    skinFrame(r.x, r.y, r.w, r.h);
     font(true, 10); rgba(pal.label); text(reserve ? clip(title, r.w - 18 - reserve) : title, r.x + 9, r.y + 15);
     if (v) chip(r.x + r.w - 8, r.y + 4, vlabel(v), v, 8.5, true);
     return { x: r.x + 9, y: r.y + 24, w: r.w - 18, h: r.h - 32 };
@@ -397,10 +408,12 @@ function paint() {
     if (!A || !A.members.length) guard(drawWaiting, W, H);
     else if (W >= 600 && H >= 320) guard(drawBig, W, H);
     else guard(drawCompact, W, H);
+    if (pal.decor) guard(drawSkinPost, W, H);
     guard(drawTip, W, H);
     shownSig = viewSig();
     gate.painted(now, Date.now() - now, !paintOk);
 }
+function drawSkinPost(W, H) { SpektraSkins.post(mgraphics, pal, W, H); }
 // opaque over the whole rectangle (corners too): nothing under the view can show through
 function drawBackground(W, H) {
     rgba(pal.corner); mgraphics.rectangle(0, 0, W, H); mgraphics.fill();
@@ -523,6 +536,7 @@ function drawBig(W, H) {
 // a card too small to read at this window size: its title bar only
 function drawFolded(r, id) {
     rgba(pal.panel); mgraphics.rectangle_rounded(r.x, r.y, r.w, r.h, 8, 8); mgraphics.fill();
+    skinFrame(r.x, r.y, r.w, r.h);
     font(true, 10); rgba(pal.label); var t = cardById(id).name.toUpperCase(), tw = textW(t);
     text(t, r.x + 9, r.y + 15);
     font(false, 9); rgba(pal.v.na);
@@ -569,6 +583,7 @@ function drawViews(W, H) {
 function drawHeader(W) {
     font(true, 13); rgba(pal.accent); text("SPEKTRA GROUPS", 10, 20);
     var x = 10 + textW("SPEKTRA GROUPS") + 10;
+    if (pal.decor) SpektraSkins.mark(mgraphics, pal, 10, 28, 4.5);      // the skin's name in the invented script, under the title
     font(true, 11); rgba(pal.text); text(src.group || "", x, 20); x += textW(src.group || "") + 14;
     // verdict chips
     var P = A.pair, cx = W - 10, items = [];

@@ -209,6 +209,7 @@ function drawIssues(r0) {
     var L = board.list(), c = board.counts();
     L.forEach(function (it) { var q = passWhy(it); if (q && it.status !== "open") { c[it.status]--; c[q.count] = (c[q.count] || 0) + 1; } });
     rgba(pal.panel); mgraphics.rectangle_rounded(r0.x, r0.y, r0.w, r0.h, 8, 8); mgraphics.fill();
+    if (typeof skinFrame === "function") skinFrame(r0.x, r0.y, r0.w, r0.h);
     var x = r0.x + 9, w = r0.w - 18, ty = r0.y + 16;
     var title = "ISSUES \u00b7 " + c.open + " open \u00b7 " + c.improving + " improving \u00b7 " + c.fixed + " fixed" + (c["tail quiet"] ? " \u00b7 " + c["tail quiet"] + " tail quiet" : "") + (c["no sub left"] ? " \u00b7 " + c["no sub left"] + " no sub left" : "");
     font(true, 10.5); rgba(pal.text); text(title, x, ty);

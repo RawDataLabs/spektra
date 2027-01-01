@@ -155,6 +155,8 @@ var SpektraSkins = (function () {
         // readability on the skin's background (the mean of top and bottom): verdicts >= 3:1 for dark views,
         // >= 2.6:1 for light ones (Classic's amber "warn" is ~1.9:1 on its own light background)
         var ref = mix(top, bot, 0.5), min = d ? 3.0 : 2.6;
+        // track colours (group-ui colorOf) are lifted to at least Classic's worst case on its own theme (2.3:1 light)
+        p.ref = ref; p.trackMin = d ? 3.0 : 2.4;
         if (p.v) {
             p.v.ok = contrastFix(p.v.ok, ref, d, min); p.v.warn = contrastFix(p.v.warn, ref, d, min); p.v.bad = contrastFix(p.v.bad, ref, d, min);
             if (kind === "group") { p.panel = [txt[0], txt[1], txt[2], p.panel[3]]; p.v.na = mix(txt, ref, 0.45); p.v.part = p.v.na; }
@@ -279,5 +281,5 @@ var SpektraSkins = (function () {
     function AlienKit_hash(i) { var h = Math.sin(i * 12.9898) * 43758.5453; return h - Math.floor(h); }
 
     return { ids: IDS, skins: SKINS, get: get, index: index, palette: palette, classic: CLASSIC,
-             frame: frame, post: post, mark: mark, pumpFx: pumpFx, contrast: contrast, relLum: relLum, mix: mix };
+             frame: frame, post: post, mark: mark, pumpFx: pumpFx, contrast: contrast, relLum: relLum, mix: mix, fix: contrastFix };
 })();
