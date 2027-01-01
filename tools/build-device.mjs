@@ -12,7 +12,7 @@ import vm from 'node:vm';
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const read = (p) => readFileSync(join(root, p), 'utf8');
 // Embedded scripts: the shared group code is concatenated in front of each UI script.
-export const VERSION = '1.4.1';
+export const VERSION = '1.5.0';
 const CORE = `var SPEKTRA_VERSION = "${VERSION}";\n` + read('src/shared/group-core.js') + '\n' + read('src/shared/group-store.js') + '\n';
 const GLUE = read('src/shared/group-glue.js') + '\n';
 const GATE = read('src/shared/render-gate.js') + '\n' + read('src/shared/skin-theme.js') + '\n';
@@ -25,6 +25,7 @@ export const SCRIPTS = {
   'spektra-groups.js': CORE + GATE + KIT + GLUE + read('src/spektra/group-ui.js') + '\n' + read('src/spektra/issue-board.js') + '\n' + read('src/spektra/issue-view.js'),
   'spektra-pump.js': CORE + GATE + KIT + GLUE + read('src/pump/pump-ui.js'),
 };
+export const SKIN_MENU = ['Classic', 'Dome', 'Terrain', 'Signal', 'Glyph', 'Bloom'];   // order = SpektraSkins.ids
 const GEN = read('src/spektra/counter.genexpr');
 const PUMP_GEN = read('src/pump/pump.genexpr');
 // size of each member's published summary (must match SpektraStore.FRAMES)
@@ -323,6 +324,20 @@ function spektraPatcher() {
     ['---spektra_grp', '---spektra_gbig'], { prefix: 'grp', win: '---spektra_gwin', param: { long: 'Group Pair', short: 'Pair' } }),
   1320, 330, 'Spektra Groups', '---spektra_gwin', 'SpektraGroups');
 
+  // skins (1.5.0): Skin menu (Stored Only, default Classic) to the spectrum views and the Group views; Calm toggle to the spectrum views
+  const skin = liveParam(p, 'live.menu', 1, 3, L3, { long: 'Skin', short: 'Skin', type: 2, enumv: SKIN_MENU, initial: 0,
+    rect: [1420, 460, 64, 15], prect: [472, 71, 64, 15],
+    annotation: 'Look of the display: Classic, or an animated skin (Dome, Terrain, Signal, Glyph, Bloom). The Group window and the Grp view follow it. Readings are the same in every skin.' });
+  const pSkin = p.obj('prepend skin', [1420, 490, 80, 22], 1, 1, ['']);
+  p.wire(skin, 0, pSkin, 0); p.wire(pSkin, 0, scfg, 0); p.wire(pSkin, 0, sgrp, 0); p.wire(trig, 1, skin, 0);
+  const calm = liveParam(p, 'live.text', 1, 2, ['', ''], { long: 'Calm', short: 'Calm', type: 2, enumv: ['off', 'on'], initial: 0,
+    rect: [1520, 460, 64, 15], prect: [472, 150, 64, 15],
+    annotation: 'Calm: animated skins stop moving and redraw only when the spectrum changes, like Classic. Saves CPU, most of all while the transport is stopped.',
+    extra: { mode: 1, text: 'Calm', texton: 'Calm' } });
+  const pCalm = p.obj('prepend calm', [1520, 490, 80, 22], 1, 1, ['']);
+  p.wire(calm, 0, pCalm, 0); p.wire(pCalm, 0, scfg, 0); p.wire(trig, 1, calm, 0);
+  label(p, 'Skin', [470, 55, 40, 16], [1380, 460, 40, 18]);
+
   label(p, 'FFT', [350, 22, 36, 18], [920, 330, 36, 18]);
   label(p, 'Avg', [350, 40, 36, 18], [920, 355, 36, 18]);
   label(p, 'Smooth', [350, 58, 40, 18], [920, 380, 40, 18]);
@@ -388,17 +403,27 @@ function pumpPatcher() {
     extra: { num_lines_patching: 1, num_lines_presentation: 1 } });
   fan(grp, 'group', [view], 640, 115);
   const fit = liveParam(p, 'live.text', 1, 2, ['', ''], { long: 'Fit', short: 'Fit', type: 2, enumv: ['val1', 'val2'], invisible: 2, buttonMode: 'Momentary',
-    rect: [640, 150, 152, 16], prect: [314, 140, 152, 16], annotation: 'Hold through the hit, then release so the level is about 85% back just before the next 16th.',
+    rect: [640, 150, 152, 16], prect: [314, 140, 74, 16], annotation: 'Hold through the hit, then release so the level is about 85% back just before the next 16th.',
     extra: { mode: 0, text: 'Fit to groove', texton: 'Fit to groove' } });
   const mFit = p.msg('fit', [640, 175, 30, 22]);
   p.wire(fit, 0, mFit, 0); p.wire(mFit, 0, view, 0);
   p.wire(rt, 0, band, 0); p.wire(rt, 1, depth, 0);         // presets move Band and Depth
+  // skins (1.5.0): the Pump has its own Skin menu and Calm toggle (Stored Only, default Classic / off)
+  const skin = liveParam(p, 'live.menu', 1, 3, L3, { long: 'Skin', short: 'Skin', type: 2, enumv: SKIN_MENU, initial: 0,
+    rect: [800, 150, 74, 15], prect: [392, 141, 74, 15],
+    annotation: 'Look of the display: Classic, or an animated skin (Dome, Terrain, Signal, Glyph, Bloom). The curve, its points and the readings are the same in every skin.' });
+  fan(skin, 'skin', [view], 800, 175);
+  const calm = liveParam(p, 'live.text', 1, 2, ['', ''], { long: 'Calm', short: 'Calm', type: 2, enumv: ['off', 'on'], initial: 0,
+    rect: [900, 150, 38, 16], prect: [428, 66, 38, 16],
+    annotation: 'Calm: an animated skin stops moving and the display redraws only when something changes.',
+    extra: { mode: 1, text: 'Calm', texton: 'Calm' } });
+  fan(calm, 'calm', [view], 900, 175);
 
   const td = p.obj('live.thisdevice', [800, 30, 95, 22], 1, 3, ['bang', 'int', 'int']);
   const trig = p.obj('t b b', [800, 60, 40, 22], 1, 2, B(2));
   const mName = p.msg('trackname', [850, 90, 70, 22]);
   p.wire(td, 0, trig, 0); p.wire(trig, 1, mName, 0); p.wire(mName, 0, view, 0);
-  [on, mode, band, depth, mixd, grp].forEach((id) => p.wire(trig, 0, id, 0));
+  [on, mode, band, depth, mixd, grp, skin, calm].forEach((id) => p.wire(trig, 0, id, 0));
 
   label(p, 'Preset', [312, 23, 40, 16], [360, 90, 40, 18]);
   label(p, 'Band', [312, 44, 40, 16], [480, 90, 40, 18]);

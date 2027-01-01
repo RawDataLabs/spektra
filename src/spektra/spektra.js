@@ -104,12 +104,14 @@ function skinDrawable() { var S = skinInfo(); return !!(S.analyzer && typeof Ali
 function applyMotion() { if (gate) gate.setMotion(skinInfo().motion && !cfg.calm && skinDrawable() ? (cfg.big ? SKIN_CAP_BIG : SKIN_CAP_STRIP) : 0); }
 function skin(v) {
     var id = typeof SpektraSkins !== "undefined" ? SpektraSkins.index(v) : "classic";
-    if (id !== cfg.skin) { cfg.skin = id; skinInst = null; pal = computePalette(pal ? pal.bg : null); }
+    if (id === cfg.skin) return;                          // unchanged (e.g. the Skin menu at load): nothing to redraw
+    cfg.skin = id; skinInst = null; pal = computePalette(pal ? pal.bg : null);
     applyMotion(); redraw();
 }
 function calm(v) {
     var c = (+v) ? 1 : 0;
-    if (c !== cfg.calm) { cfg.calm = c; if (c) skinCalmT = Date.now() - skinT0; else skinT0 = Date.now() - skinCalmT; }
+    if (c === cfg.calm) return;
+    cfg.calm = c; if (c) skinCalmT = Date.now() - skinT0; else skinT0 = Date.now() - skinCalmT;
     applyMotion(); redraw();
 }
 function skinTime(now) { return (cfg.calm ? skinCalmT : now - skinT0) / 1000; }

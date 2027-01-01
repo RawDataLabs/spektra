@@ -85,6 +85,11 @@
     <button data-v="light">Light · Indigo</button>
   </div>
   <div class="seg"><button id="openBig">Open big view</button></div>
+  <div class="seg" id="skins" title="Skin (alien branch): Classic is Spektra 1.4.1">
+    <button data-s="classic" class="on">Classic</button><button data-s="dome">Dome</button><button data-s="terrain">Terrain</button><button data-s="signal">Signal</button><button data-s="glyph">Glyph</button><button data-s="bloom">Bloom</button>
+  </div>
+  <div class="seg"><button id="calm" title="Calm: no animation, redraw only when something changes">Calm</button></div>
+
 </header>
 
 <div class="chain">
@@ -146,6 +151,12 @@
  * window, sent by a loadbang in the window's subpatcher): a never-opened window never draws. With
  * no role message after ROLE_WAIT_MS it draws (fails towards drawing, never towards frozen).
  *
+ * Motion (alien branch): an animated skin calls setMotion(ms) with its frame cap (33 ms = ~30 fps in a
+ * window, 66 ms = ~15 fps in the strip). While motion is on, the view requests one redraw per cap interval
+ * whether or not anything changed, and never more often, input and data included, but still only while
+ * active, open and painted by Max (the probe rule above applies unchanged). setMotion(0) (Classic, or
+ * Calm) goes back to change-only redraws, exactly as without motion.
+ *
  * Stats ("stats" message, or alt-click a view): one console line per view with paints/s,
  * redraw requests/s and paint times since the last stats line (or load).
  */
@@ -153,7 +164,7 @@ var PROBE_AFTER_MS = 1500, PROBE_MS = 500, ROLE_WAIT_MS = 1000;
 function RenderGate(role) {
     var now = Date.now();
     this.role = role; this.active = 1; this.dirty = true; this.hiddenAt = 0; this.born = now; this.roleKnown = false;
-    this.lastReq = 0; this.pendingSince = 0; this.lastPaint = 0;
+    this.lastReq = 0; this.pendingSince = 0; this.lastPaint = 0; this.motionMs = 0;
     this.st = { t0: now, req: 0, paints: 0, ms: 0, slow: 0, errors: 0, unasked: 0 };
 }
 RenderGate.prototype.request = function (now) {
@@ -166,9 +177,18 @@ RenderGate.prototype.request = function (now) {
 RenderGate.prototype.tick = function (now, shown, changed) {
     if (!this.active || shown === false) return false;
     if (!this.roleKnown && now - this.born < ROLE_WAIT_MS) return false;
-    if (!(this.dirty || changed)) return false;
+    if (this.motionMs > 0) {                             // animated skin: one frame per cap interval (4 ms Task jitter allowed)
+        if (now - this.lastReq < this.motionMs - 4) return false;
+    } else if (!(this.dirty || changed)) return false;
     if (this.pendingSince && now - this.pendingSince > PROBE_AFTER_MS && now - this.lastReq < PROBE_MS) return false;
     this.request(now);
+    return true;
+};
+// Animated skins: frame cap in ms (0 = off: Classic, or Calm). Returns true when it changed.
+RenderGate.prototype.setMotion = function (ms) {
+    ms = ms > 0 ? Math.max(16, +ms) : 0;
+    if (ms === this.motionMs) return false;
+    this.motionMs = ms; this.dirty = true;
     return true;
 };
 // Max is drawing this view (paint called recently): the view may do its per-frame work.
@@ -195,7 +215,7 @@ RenderGate.prototype.report = function (now, label, extra) {
     var line = label + ": " + (s.paints / sec).toFixed(1) + " paints/s, " + (s.req / sec).toFixed(1) + " redraw requests/s, paint avg " +
         (s.paints ? (s.ms / s.paints).toFixed(1) : "0.0") + " ms, slowest " + s.slow.toFixed(0) + " ms, " + s.unasked + " paints without a request" +
         (s.errors ? ", " + s.errors + " paint errors" : "") + (extra ? ", " + extra : "") +
-        " over " + sec.toFixed(0) + " s (" + (this.active ? (this.painting(now) ? "shown" : "not painted by Max") : "hidden") + ")";
+        (this.motionMs ? ", motion cap " + this.motionMs + " ms" : "") + " over " + sec.toFixed(0) + " s (" + (this.active ? (this.painting(now) ? "shown" : "not painted by Max") : "hidden") + ")";
     this.st = { t0: now, req: 0, paints: 0, ms: 0, slow: 0, errors: 0, unasked: 0 };
     try { post(line + "\n"); } catch (e) { }
     return line;
@@ -235,6 +255,1445 @@ WindowFit.prototype.shown = function (shown, now) {
 };
 
 /*
+ * Spektra skins (alien branch): one registry for the analyzer, the Group window and Spektra Pump.
+ *
+ *   SpektraSkins.ids                      ["classic", "dome", "terrain", "signal", "glyph", "bloom"]
+ *   SpektraSkins.get(id)                  { id, label, alien, motion, analyzer (AlienSkins factory id or null), cost }
+ *   SpektraSkins.index(v)                 skin id from an index (0-5, the menu order) or an id; unknown -> "classic"
+ *   SpektraSkins.palette(kind, id, bg, prev)   kind "analyzer" | "group" | "pump"; prev = the last good palette
+ *   SpektraSkins.frame(g, p, x, y, w, h, r)    card frame decoration (after the card's fill), no-op on Classic
+ *   SpektraSkins.post(g, p, W, H, t)           post layer over a whole view (scanlines, glow), no-op on Classic
+ *   SpektraSkins.mark(g, p, x, y, s)           header mark: the skin's name in the invented script (needs AlienKit)
+ *   SpektraSkins.pumpFx(g, p, r, pts, t, on)   Pump's animated curve treatment, drawn UNDER the exact curve
+ *
+ * Classic is the palettes that lived in spektra.js (computePalette), group-ui.js (computePalette) and
+ * pump-ui.js (palette) until 1.4.1, moved here unchanged: same arithmetic, same keys, so Classic renders
+ * pixel-identical. The other skins start from Classic and replace background, accent and text colours
+ * (palette keys stay the same, so no drawing code changes); verdict and track colours are only adjusted
+ * where a skin's background would make them too faint (see contrastFix).
+ * Needs readColor (render-gate.js). AlienKit (src/alien/kit.js) is optional: without it the script marks are skipped.
+ */
+var SpektraSkins = (function () {
+    function mix(a, b, t) { return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t, 1]; }
+    function luma(c) { return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]; }
+
+    // ------------------------------------------------------------ Classic (moved unchanged)
+    // spektra.js computePalette (analyzer strip + Big View); `prev` is the script's last palette (was `pal`)
+    var DEFAULT_BG = [0.08, 0.085, 0.095, 1];
+    function classicAnalyzer(bg, prev) {
+        bg = bg || readColor("live_lcd_bg") || (prev ? prev.bg : DEFAULT_BG);
+        var L = luma(bg), p = { bg: bg };
+        if (L < 0.25) {
+            p.family = "dark";
+            p.accent = [0.30, 0.86, 0.95, 1]; p.accent2 = [0.55, 0.45, 1.0, 1];
+            p.text = [0.86, 0.9, 0.94, 1]; p.ghost = [1.0, 0.72, 0.35, 1];
+            p.bgTop = mix(bg, [0.10, 0.16, 0.22, 1], 0.55); p.bgBot = mix(bg, [0, 0, 0, 1], 0.35);
+        } else if (L < 0.6) {
+            p.family = "mid";
+            p.accent = [1.0, 0.72, 0.28, 1]; p.accent2 = [1.0, 0.42, 0.25, 1];
+            p.text = [0.95, 0.94, 0.9, 1]; p.ghost = [0.45, 0.85, 1.0, 1];
+            p.bgTop = mix(bg, [0.30, 0.28, 0.25, 1], 0.35); p.bgBot = mix(bg, [0.08, 0.08, 0.09, 1], 0.45);
+        } else {
+            p.family = "light";
+            p.accent = [0.22, 0.30, 0.86, 1]; p.accent2 = [0.62, 0.25, 0.85, 1];
+            p.text = [0.16, 0.17, 0.22, 1]; p.ghost = [0.90, 0.35, 0.20, 1];
+            p.bgTop = mix(bg, [1, 1, 1, 1], 0.55); p.bgBot = mix(bg, [0.80, 0.82, 0.88, 1], 0.35);
+        }
+        p.dark = L < 0.6;
+        p.grid = [p.text[0], p.text[1], p.text[2], p.dark ? 0.07 : 0.10];
+        p.gridMajor = [p.text[0], p.text[1], p.text[2], p.dark ? 0.15 : 0.20];
+        p.label = [p.text[0], p.text[1], p.text[2], 0.55];
+        p.peak = p.dark ? [1, 1, 1, 0.55] : [0.1, 0.1, 0.2, 0.5];
+        p.panel = p.dark ? [0, 0, 0, 0.62] : [1, 1, 1, 0.85];
+        p.warn = [1.0, 0.33, 0.30, 1];
+        p.meterRms = p.accent; p.meterPk = mix(p.accent, [1, 1, 1, 1], 0.5);
+        p.corner = readColor("live_surface_bg") || (prev && prev.corner) || p.bgBot;
+        return p;
+    }
+    // group-ui.js computePalette (Group window + Grp strip)
+    function classicGroup(bg, prev) {
+        bg = bg || readColor("live_lcd_bg") || (prev ? prev.bg : [0.08, 0.085, 0.095, 1]);
+        var L = 0.2126 * bg[0] + 0.7152 * bg[1] + 0.0722 * bg[2], p = { bg: bg, dark: L < 0.6 };
+        if (L < 0.25) { p.accent = [0.30, 0.86, 0.95, 1]; p.text = [0.86, 0.9, 0.94, 1]; p.bgTop = mix(bg, [0.10, 0.16, 0.22, 1], 0.55); p.bgBot = mix(bg, [0, 0, 0, 1], 0.35); }
+        else if (L < 0.6) { p.accent = [1.0, 0.72, 0.28, 1]; p.text = [0.95, 0.94, 0.9, 1]; p.bgTop = mix(bg, [0.30, 0.28, 0.25, 1], 0.35); p.bgBot = mix(bg, [0.08, 0.08, 0.09, 1], 0.45); }
+        else { p.accent = [0.22, 0.30, 0.86, 1]; p.text = [0.16, 0.17, 0.22, 1]; p.bgTop = mix(bg, [1, 1, 1, 1], 0.55); p.bgBot = mix(bg, [0.80, 0.82, 0.88, 1], 0.35); }
+        var d = p.dark;
+        p.v = { ok: d ? [0.40, 0.88, 0.55, 1] : [0.10, 0.55, 0.28, 1], warn: [1.0, 0.70, 0.25, 1], bad: [1.0, 0.36, 0.33, 1] };
+        p.panel = [p.text[0], p.text[1], p.text[2], d ? 0.045 : 0.06];
+        p.grid = [p.text[0], p.text[1], p.text[2], d ? 0.08 : 0.12];
+        p.gridMajor = [p.text[0], p.text[1], p.text[2], d ? 0.18 : 0.24];
+        p.label = [p.text[0], p.text[1], p.text[2], 0.58];
+        p.v.na = mix(p.text, bg, 0.45);                    // advice withheld: neutral, not a pass
+        p.v.part = p.v.na;                                 // some checks not judged: not an all-clear
+        p.corner = readColor("live_surface_bg") || (prev && prev.corner) || p.bgBot;
+        return p;
+    }
+    // pump-ui.js palette
+    function classicPump(bg, prev) {
+        bg = bg || readColor("live_lcd_bg") || (prev ? prev.bg : [0.08, 0.085, 0.095, 1]);
+        var L = 0.2126 * bg[0] + 0.7152 * bg[1] + 0.0722 * bg[2], d = L < 0.6;
+        var acc = L < 0.25 ? [0.30, 0.86, 0.95, 1] : (L < 0.6 ? [1.0, 0.72, 0.28, 1] : [0.22, 0.30, 0.86, 1]);
+        var txt = L < 0.6 ? [0.9, 0.92, 0.94, 1] : [0.16, 0.17, 0.22, 1];
+        var m = function (a, b, t) { return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t, 1]; };
+        return { bg: bg, corner: readColor("live_surface_bg") || (prev && prev.corner) || m(bg, d ? [0, 0, 0, 1] : [0.82, 0.84, 0.9, 1], 0.35), dark: d, accent: acc, text: txt, top: m(bg, d ? [0.12, 0.15, 0.2, 1] : [1, 1, 1, 1], 0.45), bot: m(bg, d ? [0, 0, 0, 1] : [0.82, 0.84, 0.9, 1], 0.35),
+                 grid: [txt[0], txt[1], txt[2], d ? 0.09 : 0.13], gridMajor: [txt[0], txt[1], txt[2], d ? 0.2 : 0.26], label: [txt[0], txt[1], txt[2], 0.58],
+                 kick: d ? [1.0, 0.45, 0.33, 1] : [0.86, 0.30, 0.18, 1], bass: d ? [0.33, 0.66, 1.0, 1] : [0.12, 0.42, 0.85, 1], warn: [1.0, 0.36, 0.33, 1] };
+    }
+    var CLASSIC = { analyzer: classicAnalyzer, group: classicGroup, pump: classicPump };
+
+    // ------------------------------------------------------------ alien skins
+    // Each skin: the colours of its analyzer display (src/alien/skins/*.js) for a dark and a light Live theme
+    // (mid uses dark, like the analyzer skins). top/bot = view background, accent, text, alien (script marks),
+    // edge (frames), and decoration: frame style, scanlines, glow.
+    var SKINS = [
+        { id: "classic", label: "Classic", alien: "", motion: false, analyzer: null, cost: "as Spektra 1.4.1" },
+        { id: "dome", label: "Dome", alien: "xenotech dome", motion: true, analyzer: "radar", cost: "big \u2248 45 paths, 200-pt polar contour, 6 sweep wedges, 5 gradients",
+          dark: { top: [0.01, 0.06, 0.06], bot: [0.0, 0.01, 0.015], accent: [0.35, 1.0, 0.80], text: [0.78, 1.0, 0.92], alien: [0.45, 1.0, 0.75], ghost: [1.0, 0.55, 0.30] },
+          light: { top: [0.90, 0.94, 0.98], bot: [0.78, 0.85, 0.93], accent: [0.10, 0.30, 0.75], text: [0.08, 0.14, 0.30], alien: [0.10, 0.30, 0.70], ghost: [0.85, 0.40, 0.05] },
+          frame: "brackets", glow: 0.10, scan: 0 },
+        { id: "terrain", label: "Terrain", alien: "xeno terrain", motion: true, analyzer: "terrain", cost: "big \u2248 75 paths, 28 ridges \u00d7 96 pts (\u2248 5.4k segments)",
+          dark: { top: [0.06, 0.01, 0.12], bot: [0.02, 0.0, 0.05], accent: [1.0, 0.55, 0.70], text: [0.95, 0.88, 0.98], alien: [1.0, 0.65, 0.80], ghost: [0.40, 1.0, 0.85] },
+          light: { top: [0.98, 0.93, 0.80], bot: [0.94, 0.86, 0.72], accent: [0.55, 0.10, 0.30], text: [0.20, 0.10, 0.10], alien: [0.55, 0.15, 0.35], ghost: [0.0, 0.45, 0.50] },
+          frame: "horizon", glow: 0.08, scan: 0 },
+        { id: "signal", label: "Signal", alien: "deep space signal", motion: true, analyzer: "crt", cost: "big \u2248 40 paths, 6 trails + 3 glow (240 pts), scanlines in 1 fill",
+          // the tube is always dark (as the analyzer skin): the light family gets the same tube
+          dark: { top: [0.01, 0.045, 0.02], bot: [0.0, 0.01, 0.0], accent: [0.45, 1.0, 0.55], text: [0.78, 1.0, 0.82], alien: [0.45, 1.0, 0.55], ghost: [1.0, 0.70, 0.25] },
+          light: null, frame: "bezel", glow: 0.06, scan: 0.16 },
+        { id: "glyph", label: "Glyph", alien: "xenoglyph", motion: true, analyzer: "glyphs", cost: "big \u2248 25 paths, ~3k glyph segments in 7 strokes",
+          dark: { top: [0.04, 0.03, 0.07], bot: [0.0, 0.0, 0.01], accent: [0.75, 1.0, 0.35], text: [0.86, 0.88, 0.96], alien: [0.75, 1.0, 0.35], ghost: [1.0, 0.62, 0.25] },
+          light: { top: [0.93, 0.88, 0.78], bot: [0.80, 0.72, 0.60], accent: [0.45, 0.10, 0.40], text: [0.15, 0.10, 0.08], alien: [0.45, 0.10, 0.40], ghost: [0.85, 0.30, 0.05] },
+          frame: "chamfer", glow: 0.0, scan: 0 },
+        { id: "bloom", label: "Bloom", alien: "abyssal bloom", motion: true, analyzer: "bloom", cost: "big \u2248 30 paths, 84 tendrils in 6 bezier strokes, 4 gradients",
+          dark: { top: [0.0, 0.06, 0.10], bot: [0.0, 0.0, 0.02], accent: [0.30, 1.0, 0.88], text: [0.80, 0.96, 0.96], alien: [0.45, 1.0, 0.85], ghost: [1.0, 0.76, 0.32] },
+          light: { top: [0.88, 0.97, 0.96], bot: [0.70, 0.86, 0.86], accent: [0.0, 0.45, 0.45], text: [0.10, 0.14, 0.22], alien: [0.0, 0.45, 0.45], ghost: [0.85, 0.35, 0.10] },
+          frame: "round", glow: 0.14, scan: 0 }
+    ];
+    var BY = {}, IDS = [];
+    for (var i = 0; i < SKINS.length; i++) { BY[SKINS[i].id] = SKINS[i]; IDS.push(SKINS[i].id); }
+    function get(id) { return BY[id] || BY.classic; }
+    function index(v) {
+        if (typeof v === "number" || /^\d+$/.test(String(v))) { var k = +v | 0; return IDS[k] || "classic"; }
+        return BY[String(v)] ? String(v) : "classic";
+    }
+
+    // WCAG relative luminance / contrast (colours 0-1); used to keep verdicts and track colours readable
+    function lin(c) { return c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4); }
+    function relLum(c) { return 0.2126 * lin(c[0]) + 0.7152 * lin(c[1]) + 0.0722 * lin(c[2]); }
+    function contrast(a, b) { var x = relLum(a), y = relLum(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); }
+    // move c towards white (dark view) or black (light view) until it reaches `min` against bg (or 8 steps)
+    function contrastFix(c, bg, dark, min) {
+        var out = [c[0], c[1], c[2], c[3] === undefined ? 1 : c[3]];
+        for (var k = 0; k < 8 && contrast(out, bg) < min; k++) { var m2 = mix(out, dark ? [1, 1, 1, 1] : [0, 0, 0, 1], 0.18); out = [m2[0], m2[1], m2[2], out[3]]; }
+        return out;
+    }
+    function scheme(S, p) { return p.dark || !S.light ? S.dark : S.light; }
+    function rgba4(c, a) { return [c[0], c[1], c[2], a === undefined ? 1 : a]; }
+    // Replace background / accent / text of a Classic palette with the skin's; keep every key.
+    function tint(kind, S, p, bg) {
+        var forceDark = !S.light;                          // Signal: the tube stays dark in every Live theme
+        if (forceDark && !p.dark) {                        // rebuild Classic as if on a dark Live theme, same keys
+            var dbg = mix(bg, [0.05, 0.06, 0.06, 1], 0.9);
+            p = CLASSIC[kind](dbg, null); p.bg = bg;
+        }
+        var C = scheme(S, p), d = p.dark, k = 0.86;
+        var top = mix(p.bgTop || p.top || bg, rgba4(C.top), k), bot = mix(p.bgBot || p.bot || bg, rgba4(C.bot), k);
+        var txt = rgba4(C.text), acc = rgba4(C.accent);
+        p.skin = S.id; p.decor = { frame: S.frame, glow: S.glow, scan: S.scan, alien: rgba4(C.alien), edge: acc, name: S.alien };
+        p.accent = acc; p.text = txt;
+        if (kind === "pump") { p.top = top; p.bot = bot; } else { p.bgTop = top; p.bgBot = bot; }
+        if (p.grid) p.grid = [txt[0], txt[1], txt[2], p.grid[3]];
+        if (p.gridMajor) p.gridMajor = [txt[0], txt[1], txt[2], p.gridMajor[3]];
+        if (p.label) p.label = [txt[0], txt[1], txt[2], p.label[3]];
+        if (p.ghost) p.ghost = rgba4(C.ghost);
+        if (kind === "analyzer") { p.accent2 = mix(acc, rgba4(C.ghost), 0.5); p.meterRms = acc; p.meterPk = mix(acc, [1, 1, 1, 1], 0.5); }
+        // the surface around the view: a little of the skin too, so the rounded corners match
+        p.corner = mix(p.corner, bot, 0.5);
+        // readability on the skin's background (the mean of top and bottom): verdicts >= 3:1 for dark views,
+        // >= 2.6:1 for light ones (Classic's amber "warn" is ~1.9:1 on its own light background)
+        var ref = mix(top, bot, 0.5), min = d ? 3.0 : 2.6;
+        // track colours (group-ui colorOf) are lifted to at least Classic's worst case on its own theme (2.3:1 light)
+        p.ref = ref; p.trackMin = d ? 3.0 : 2.4;
+        if (p.v) {
+            p.v.ok = contrastFix(p.v.ok, ref, d, min); p.v.warn = contrastFix(p.v.warn, ref, d, min); p.v.bad = contrastFix(p.v.bad, ref, d, min);
+            if (kind === "group") { p.panel = [txt[0], txt[1], txt[2], p.panel[3]]; p.v.na = mix(txt, ref, 0.45); p.v.part = p.v.na; }
+        }
+        if (p.warn) p.warn = contrastFix(p.warn, ref, d, min);
+        if (p.kick) { p.kick = contrastFix(p.kick, ref, d, min); p.bass = contrastFix(p.bass, ref, d, min); }
+        return p;
+    }
+    function palette(kind, id, bg, prev) {
+        var p = CLASSIC[kind](bg, prev), S = get(id);
+        if (S.id === "classic") return p;
+        return tint(kind, S, p, p.bg);
+    }
+
+    // ------------------------------------------------------------ decoration (no-ops on Classic)
+    function rgba(g, c, a) { g.set_source_rgba(c[0], c[1], c[2], a === undefined ? (c[3] === undefined ? 1 : c[3]) : a); }
+    // Card frame, drawn after the card's own fill: same rectangle, no layout change.
+    function frame(g, p, x, y, w, h, rad) {
+        var D = p && p.decor; if (!D) return;
+        var e = D.edge, c = Math.min(10, w / 6, h / 4), k;
+        g.set_line_width(1);
+        if (D.frame === "brackets") {                      // Dome: corner brackets
+            rgba(g, e, p.dark ? 0.55 : 0.6);
+            var L2 = Math.min(14, w / 5, h / 3);
+            g.move_to(x + 0.5, y + L2); g.line_to(x + 0.5, y + 0.5); g.line_to(x + L2, y + 0.5);
+            g.move_to(x + w - L2, y + 0.5); g.line_to(x + w - 0.5, y + 0.5); g.line_to(x + w - 0.5, y + L2);
+            g.move_to(x + 0.5, y + h - L2); g.line_to(x + 0.5, y + h - 0.5); g.line_to(x + L2, y + h - 0.5);
+            g.move_to(x + w - L2, y + h - 0.5); g.line_to(x + w - 0.5, y + h - 0.5); g.line_to(x + w - 0.5, y + h - L2);
+            g.stroke();
+        } else if (D.frame === "horizon") {                // Terrain: a glowing horizon line along the bottom edge
+            for (k = 0; k < 3; k++) { rgba(g, e, [0.06, 0.14, 0.5][k]); g.set_line_width([5, 2.5, 1][k]); g.move_to(x + rad, y + h - 0.5); g.line_to(x + w - rad, y + h - 0.5); g.stroke(); }
+            g.set_line_width(1);
+        } else if (D.frame === "bezel") {                  // Signal: a CRT bezel line
+            rgba(g, e, 0.28); g.rectangle_rounded(x + 0.5, y + 0.5, w - 1, h - 1, rad, rad); g.stroke();
+        } else if (D.frame === "chamfer") {                // Glyph: cut corners + a glyph in the top-right cut
+            rgba(g, e, p.dark ? 0.45 : 0.55);
+            g.move_to(x + c, y + 0.5); g.line_to(x + w - c, y + 0.5); g.line_to(x + w - 0.5, y + c); g.line_to(x + w - 0.5, y + h - c);
+            g.line_to(x + w - c, y + h - 0.5); g.line_to(x + c, y + h - 0.5); g.line_to(x + 0.5, y + h - c); g.line_to(x + 0.5, y + c); g.close_path(); g.stroke();
+        } else if (D.frame === "round") {                  // Bloom: soft glowing rim
+            for (k = 0; k < 2; k++) { rgba(g, e, [0.07, 0.3][k]); g.set_line_width([3, 1][k]); g.rectangle_rounded(x + 0.5, y + 0.5, w - 1, h - 1, rad, rad); g.stroke(); }
+            g.set_line_width(1);
+        }
+    }
+    // Post layer over the whole view: glow and scanlines, low alpha, nothing that hides text.
+    function post(g, p, W, H) {
+        var D = p && p.decor; if (!D) return;
+        if (D.glow > 0) {                                  // a glow band behind the header only: cheap, and the cards keep their colours
+            var e = D.edge, gh = Math.min(H * 0.35, 90), gr = g.pattern_create_linear(0, 0, 0, gh);
+            gr.add_color_stop_rgba(0, e[0], e[1], e[2], D.glow * (p.dark ? 1 : 0.6));
+            gr.add_color_stop_rgba(1, e[0], e[1], e[2], 0);
+            g.set_source(gr); g.rectangle(0, 0, W, gh); g.fill();
+        }
+        if (D.scan > 0) {                                  // one fill of every other line pair
+            for (var y = 1; y < H; y += 3) g.rectangle(0, y, W, 1);
+            g.set_source_rgba(0, 0, 0, D.scan); g.fill();
+        }
+    }
+    // The skin's name in the invented script, as a small header mark (baseline y, cap height s). Returns width.
+    function mark(g, p, x, y, s) {
+        var D = p && p.decor; if (!D || typeof AlienKit === "undefined") return 0;
+        rgba(g, D.alien, 0.75); g.set_line_width(s > 6 ? 1.1 : 0.9);
+        var w = AlienKit.alienText(g, D.name, x, y, s);
+        g.stroke(); g.set_line_width(1);
+        return w;
+    }
+
+    // ------------------------------------------------------------ Pump: animated curve treatment
+    // Drawn under Pump's exact curve, grid and handles (they are drawn after, unchanged). pts = curve points
+    // [[x 0-1, y 0-1]] (y down = more reduction), r = the plot rect, t = seconds, on = Pump on.
+    function curveY(pts, x) {
+        if (x <= pts[0][0]) return pts[0][1];
+        for (var i = 1; i < pts.length; i++) if (x <= pts[i][0]) { var a = pts[i - 1], b = pts[i], u = b[0] > a[0] ? (x - a[0]) / (b[0] - a[0]) : 0; return a[1] + (b[1] - a[1]) * u; }
+        return pts[pts.length - 1][1];
+    }
+    function pumpFx(g, p, r, pts, t, on) {
+        var D = p && p.decor; if (!D || !pts || !pts.length) return;
+        var e = D.edge, al = on ? 1 : 0.4, i, k, x, y, n = 48;
+        // everything stays inside the plot rectangle: the header and labels around it are never covered
+        var X = function (u) { return r.x + r.w * u; }, Y = function (v) { return r.y + r.h * Math.max(0, Math.min(1, v)); };
+        var inY = function (y) { return Math.max(r.y, Math.min(r.y + r.h, y)); };
+        if (p.skin === "dome") {                           // sweep beam: a bright band crossing the curve, blip where it meets it
+            var u0 = (t / 2.2) % 1, gr = g.pattern_create_linear(X(u0) - 40, 0, X(u0), 0);
+            gr.add_color_stop_rgba(0, e[0], e[1], e[2], 0); gr.add_color_stop_rgba(1, e[0], e[1], e[2], 0.22 * al);
+            g.set_source(gr); g.rectangle(Math.max(r.x, X(u0) - 40), r.y, Math.min(40, X(u0) - r.x), r.h); g.fill();
+            var by = Y(curveY(pts, u0));
+            rgba(g, D.alien, 0.25 * al); g.arc(X(u0), by, 7, 0, Math.PI * 2); g.fill();
+            rgba(g, D.alien, 0.9 * al); g.arc(X(u0), by, 2.5, 0, Math.PI * 2); g.fill();
+        } else if (p.skin === "terrain") {                 // receding ridges of the curve, drifting to the horizon
+            for (k = 6; k >= 1; k--) {
+                var f = ((k - (t * 0.6) % 1) / 6), sc = 1 - f * 0.55, off = f * r.h * 0.42;
+                for (i = 0; i <= n; i++) { x = i / n; y = inY(Y(0.5 + (curveY(pts, x) - 0.5) * sc) + off); if (!i) g.move_to(X(x), y); else g.line_to(X(x), y); }
+                rgba(g, e, (0.32 - f * 0.26) * al); g.stroke();
+            }
+        } else if (p.skin === "signal") {                  // phosphor afterimages drifting down + a rolling refresh bar
+            for (k = 1; k <= 4; k++) {
+                var dy = ((t * 9 + k * 3.5) % 14);
+                for (i = 0; i <= n; i++) { x = i / n; y = inY(Y(curveY(pts, x)) + dy); if (!i) g.move_to(X(x), y); else g.line_to(X(x), y); }
+                rgba(g, e, (0.18 - k * 0.035) * al); g.set_line_width(1.2); g.stroke();
+            }
+            g.set_line_width(1);
+            var ry = r.y + 12 + ((t * 40) % Math.max(1, r.h - 24)), gb = g.pattern_create_linear(0, ry - 12, 0, ry + 12);
+            gb.add_color_stop_rgba(0, e[0], e[1], e[2], 0); gb.add_color_stop_rgba(0.5, e[0], e[1], e[2], 0.07 * al); gb.add_color_stop_rgba(1, e[0], e[1], e[2], 0);
+            g.set_source(gb); g.rectangle(r.x, ry - 12, r.w, 24); g.fill();
+        } else if (p.skin === "glyph") {                   // glyphs riding the curve, rewriting themselves
+            if (typeof AlienKit === "undefined") return;
+            var gw = 5, gh = 8, cnt = Math.floor(r.w / 14), tick = Math.floor(t * 3);
+            rgba(g, D.alien, 0.5 * al); g.set_line_width(0.9);
+            for (i = 0; i < cnt; i++) {
+                x = (i + 0.5) / cnt; y = Math.min(r.y + r.h - gh - 1, Y(curveY(pts, x)) + 4);          // just under the curve
+                AlienKit.glyph(g, Math.floor(AlienKit.hash(i, tick + (i % 5), 7) * 64), X(x) - gw / 2, y, gw, gh);
+            }
+            g.stroke(); g.set_line_width(1);
+        } else if (p.skin === "bloom") {                   // tendrils hanging from the curve, swaying
+            var tn = Math.floor(r.w / 10);
+            for (i = 0; i < tn; i++) {
+                x = (i + 0.5) / tn; var yy = Y(curveY(pts, x)), len = 10 + 16 * AlienKit_hash(i), sw = Math.sin(t * 1.7 + i * 0.9) * 5;
+                g.move_to(X(x), yy); g.curve_to(X(x) + sw * 0.3, yy + len * 0.4, X(x) + sw, yy + len * 0.7, X(x) + sw * 0.6, Math.min(r.y + r.h, yy + len));
+            }
+            rgba(g, e, 0.10 * al); g.set_line_width(3); g.stroke_preserve();
+            rgba(g, e, 0.35 * al); g.set_line_width(1); g.stroke();
+        }
+        g.set_line_width(1);
+    }
+    function AlienKit_hash(i) { var h = Math.sin(i * 12.9898) * 43758.5453; return h - Math.floor(h); }
+
+    return { ids: IDS, skins: SKINS, get: get, index: index, palette: palette, classic: CLASSIC,
+             frame: frame, post: post, mark: mark, pumpFx: pumpFx, contrast: contrast, relLum: relLum, mix: mix, fix: contrastFix };
+})();
+
+/*
+ * AlienKit — helpers shared by every alien skin. Pure mgraphics calls on `g`
+ * (pass `mgraphics` in v8ui), no DOM. In the device this file would be pasted
+ * (or include()d) ahead of the skin functions in spektra.js.
+ *
+ * Skin interface (every skins/*.js file):
+ *   AlienSkins.<id> = function () { return {
+ *     id, label, alien, blurb, cost,
+ *     draw(g, w, h, spectrum, peak, freeze, meters, time, theme, ui)
+ *   }; }
+ *   spectrum = { db: Float64Array(640) slope-applied dB on a 20 Hz–20 kHz log grid, f, n, floor, top }
+ *   peak / freeze = Float64Array(640) or null (freeze only while Freeze is on)
+ *   meters = analyzer meters { pk[2], hold[2], ms[2], corr, active, clip[2], scope{L,R,n} }
+ *   time = seconds, theme = AlienKit.theme(live_lcd_bg), ui = { hover:{x,y}|null, badges:[[text,key]], info }
+ * Skins keep their own small state (history rings) inside the closure → script globals in v8ui.
+ */
+var AlienSkins = AlienSkins || {};
+var AlienKit = (function () {
+    var F_MIN = 20, F_MAX = 20000, LR = Math.log(F_MAX / F_MIN);
+    var FONT = "Ableton Sans Medium", FONT_BOLD = "Ableton Sans Bold";
+    var NOTE = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"];
+    var TAU = Math.PI * 2;
+
+    function clamp(v, lo, hi) { return v < lo ? lo : (v > hi ? hi : v); }
+    function mix(a, b, t) { return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t, 1]; }
+    function rgba(g, c, a) { g.set_source_rgba(c[0], c[1], c[2], a === undefined ? (c[3] === undefined ? 1 : c[3]) : a); }
+    function fx(f, r) { return r.x + r.w * Math.log(f / F_MIN) / LR; }
+    function xf(x, r) { return F_MIN * Math.exp(LR * (x - r.x) / r.w); }
+    function u2f(u) { return F_MIN * Math.exp(LR * u); }
+    function f2u(f) { return Math.log(f / F_MIN) / LR; }
+    function norm(db, spec) { return clamp((db - spec.floor) / (spec.top - spec.floor), 0, 1); }
+    function sampleDb(arr, f) {
+        var n = arr.length, p = clamp((n - 1) * f2u(f), 0, n - 1.0001), i = Math.floor(p), t = p - i;
+        return arr[i] * (1 - t) + arr[i + 1] * t;
+    }
+    function luma(c) { return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]; }
+    function theme(bg) {
+        var L = luma(bg);
+        return { bg: bg, luma: L, family: L < 0.25 ? "dark" : (L < 0.6 ? "mid" : "light"), dark: L < 0.6,
+                 ink: L < 0.6 ? [0.88, 0.92, 0.95] : [0.12, 0.13, 0.18] };
+    }
+    // Deterministic hash → [0,1). Used for stateless particles, glyph choice, flicker.
+    function hash(a, b, c) {
+        var h = Math.imul((a | 0) ^ 0x9e3779b9, 0x85ebca6b) ^ Math.imul((b | 0) + 0x632be5ab, 0xc2b2ae35) ^ Math.imul((c | 0) + 0x27d4eb2f, 0x165667b1);
+        h ^= h >>> 15; h = Math.imul(h, 0x2c1b3c6d); h ^= h >>> 12; h = Math.imul(h, 0x297a2d39); h ^= h >>> 15;
+        return (h >>> 0) / 4294967296;
+    }
+    // Log-spaced band reduction (max dB per band). Index ranges cached per (n, nb, fLo, fHi).
+    var bandCache = {};
+    function bandIndex(n, nb, fLo, fHi) {
+        var key = n + ":" + nb + ":" + fLo + ":" + fHi, c = bandCache[key];
+        if (c) return c;
+        c = { i0: new Int32Array(nb), i1: new Int32Array(nb), fc: new Float64Array(nb) };
+        var r = fHi / fLo;
+        for (var b = 0; b < nb; b++) {
+            var lo = fLo * Math.pow(r, b / nb), hi = fLo * Math.pow(r, (b + 1) / nb);
+            var a = clamp(Math.floor((n - 1) * f2u(lo)), 0, n - 1), z = clamp(Math.ceil((n - 1) * f2u(hi)), 0, n - 1);
+            c.i0[b] = a; c.i1[b] = Math.max(a, z); c.fc[b] = Math.sqrt(lo * hi);
+        }
+        bandCache[key] = c;
+        return c;
+    }
+    function bands(arr, nb, out, fLo, fHi) {
+        fLo = fLo || F_MIN; fHi = fHi || F_MAX;
+        if (!out || out.length !== nb) out = new Float64Array(nb);
+        var bi = bandIndex(arr.length, nb, fLo, fHi);
+        for (var b = 0; b < nb; b++) {
+            var m = -999;
+            for (var i = bi.i0[b]; i <= bi.i1[b]; i++) if (arr[i] > m) m = arr[i];
+            out[b] = m;
+        }
+        return out;
+    }
+    function bandFreq(b, nb, fLo, fHi) { fLo = fLo || F_MIN; fHi = fHi || F_MAX; return fLo * Math.pow(fHi / fLo, (b + 0.5) / nb); }
+
+    function fmtHz(f) {
+        if (f < 100) return f.toFixed(1) + " Hz";
+        if (f < 1000) return f.toFixed(0) + " Hz";
+        return (f / 1000).toFixed(f < 10000 ? 2 : 1) + " kHz";
+    }
+    function fmtDb(d) { return (d > 0 ? "+" : (d < 0 ? "\u2212" : "")) + Math.abs(d).toFixed(1) + " dB"; }
+    function noteName(f) {
+        if (!(f > 0)) return "";
+        var midi = 69 + 12 * Math.log(f / 440) / Math.LN2, n = Math.round(midi), cents = Math.round((midi - n) * 100);
+        return NOTE[((n % 12) + 12) % 12] + (Math.floor(n / 12) - 1) + " " + (cents >= 0 ? "+" : "") + cents + "c";
+    }
+    function shortHz(f) { return f >= 1000 ? (f / 1000) + "k" : String(f); }
+
+    // ---------------------------------------------------------------- invented script
+    // 64 glyphs on a 3×4 lattice: an optional vertical spine, 2–3 adjacent strokes, optional ring or dot.
+    var NG = 64, GLYPHS = [];
+    (function buildGlyphs() {
+        var s = 7;
+        function rnd() { s = (s * 1103515245 + 12345) & 0x7fffffff; return s / 0x7fffffff; }
+        for (var k = 0; k < NG; k++) {
+            var seg = [], spine = Math.floor(rnd() * 4);
+            if (spine < 3) seg.push(spine / 2, 0, spine / 2, 1);
+            var n = 2 + Math.floor(rnd() * 2);
+            for (var j = 0; j < n; j++) {
+                var c = Math.floor(rnd() * 3), r = Math.floor(rnd() * 4), d = Math.floor(rnd() * 4);
+                var dc = [1, 0, 1, -1][d], dr = [0, 1, 1, 1][d];
+                var c2 = c + dc, r2 = r + dr;
+                if (c2 < 0 || c2 > 2 || r2 > 3) { c2 = c === 2 ? 1 : c + 1; r2 = r; }
+                seg.push(c / 2, r / 3, c2 / 2, r2 / 3);
+            }
+            var ring = rnd() < 0.3 ? [Math.floor(rnd() * 3) / 2, Math.floor(rnd() * 4) / 3, 0.17] : null;
+            var dot = rnd() < 0.3 ? [Math.floor(rnd() * 3) / 2, -0.25] : null;
+            GLYPHS.push({ s: seg, ring: ring, dot: dot });
+        }
+    })();
+    // Add glyph `id` to the current path inside box (x, y, w, h). Caller strokes.
+    function glyph(g, id, x, y, w, h) {
+        var G = GLYPHS[((id % NG) + NG) % NG], s = G.s;
+        for (var i = 0; i < s.length; i += 4) {
+            g.move_to(x + s[i] * w, y + s[i + 1] * h);
+            g.line_to(x + s[i + 2] * w, y + s[i + 3] * h);
+        }
+        if (G.ring) {
+            var rr = G.ring[2] * Math.min(w * 2, h), cx = x + G.ring[0] * w, cy = y + G.ring[1] * h;
+            g.move_to(cx + rr, cy); g.arc(cx, cy, rr, 0, TAU);
+        }
+        if (G.dot) {
+            var dx = x + G.dot[0] * w, dy = y + G.dot[1] * h * 0.5;
+            g.move_to(dx, dy - 0.6); g.line_to(dx, dy + 0.6);
+        }
+    }
+    function charGlyph(code) { return (code * 37 + 11) % NG; }
+    // Invented script text. Baseline at y, cap height = size. Returns advance width. Caller strokes.
+    function alienText(g, s, x, y, size) {
+        var w = size * 0.5, adv = size * 0.78, x0 = x;
+        for (var i = 0; i < s.length; i++) {
+            var c = s.charCodeAt(i);
+            if (c === 32) { x += adv * 0.6; continue; }
+            glyph(g, charGlyph(c), x, y - size, w, size);
+            x += adv;
+        }
+        return x - x0;
+    }
+    function alienWidth(s, size) {
+        var w = 0;
+        for (var i = 0; i < s.length; i++) w += s.charCodeAt(i) === 32 ? size * 0.78 * 0.6 : size * 0.78;
+        return w;
+    }
+
+    // ---------------------------------------------------------------- shared UI
+    function layout(W, H) {
+        var big = H >= 220, mw = big ? 86 : 42, head = big ? 26 : 0;
+        return { big: big, W: W, H: H, fs: big ? 11 : 8.5,
+                 plot: { x: 1, y: 1 + head, w: W - mw - 3, h: H - 2 - head },
+                 meter: { x: W - mw, y: 1 + head, w: mw - 1, h: H - 2 - head } };
+    }
+    function text(g, s, x, y) { g.move_to(x, y); g.show_text(s); }
+    function textW(g, s) { return g.text_measure(s)[0]; }
+    // Chamfered (cut-corner) panel path.
+    function chamfer(g, x, y, w, h, c) {
+        g.move_to(x + c, y); g.line_to(x + w - c, y); g.line_to(x + w, y + c); g.line_to(x + w, y + h - c);
+        g.line_to(x + w - c, y + h); g.line_to(x + c, y + h); g.line_to(x, y + h - c); g.line_to(x, y + c); g.close_path();
+    }
+    // Hover readout: Latin Hz / dB / note (always readable) + an invented-script echo line.
+    // P needs: panel, edge, ink, alien. (ax, ay) = anchor point; r = bounds.
+    function readout(g, ax, ay, f, db, P, big, r, time) {
+        var s = fmtHz(f) + "   " + (db === null || db === undefined ? "" : fmtDb(db) + "   ") + noteName(f);
+        g.select_font_face(FONT);
+        g.set_font_size(big ? 11.5 : 8.5);
+        var pad = big ? 7 : 4, tw = textW(g, s), as = big ? 7 : 5;
+        var w = tw + pad * 2, h = big ? 32 : 21;
+        var bx = ax + 12; if (bx + w > r.x + r.w - 2) bx = ax - 12 - w;
+        bx = clamp(bx, r.x + 2, r.x + r.w - w - 2);
+        var by = clamp(ay - h - 10, r.y + 2, r.y + r.h - h - 2);
+        rgba(g, P.panel);
+        chamfer(g, bx, by, w, h, big ? 6 : 4); g.fill();
+        rgba(g, P.edge, 0.75);
+        g.set_line_width(1);
+        chamfer(g, bx + 0.5, by + 0.5, w - 1, h - 1, big ? 6 : 4); g.stroke();
+        // alien echo: glyphs "decode" left→right into the Latin line every ~2 s
+        rgba(g, P.alien, 0.8);
+        g.set_line_width(big ? 1.1 : 0.8);
+        var code = String(Math.round(f)) + " " + (db === null || db === undefined ? "" : Math.round(db));
+        alienText(g, code, bx + pad, by + pad + as - 1, as);
+        g.stroke();
+        rgba(g, P.ink);
+        text(g, s, bx + pad, by + h - (big ? 7 : 4));
+        // leader line
+        rgba(g, P.edge, 0.5);
+        g.move_to(ax, ay); g.line_to(bx < ax ? bx + w : bx, by + h / 2); g.stroke();
+    }
+    var BADGE_KEYS = { accent: "edge", ghost: "ghost", label: "ink" };
+    function badges(g, r, ui, P, big) {
+        var items = ui.badges || [];
+        if (!items.length) return;
+        g.select_font_face(FONT_BOLD);
+        g.set_font_size(big ? 10 : 7.5);
+        var x = r.x + r.w - 4, y = r.y + 4, h = big ? 16 : 11;
+        for (var i = 0; i < items.length; i++) {
+            var s = items[i][0], c = P[BADGE_KEYS[items[i][1]]] || P.ink, w = textW(g, s) + (big ? 12 : 8);
+            x -= w;
+            rgba(g, P.panel); chamfer(g, x, y, w, h, 3); g.fill();
+            rgba(g, c, 0.9); g.set_line_width(1); chamfer(g, x + 0.5, y + 0.5, w - 1, h - 1, 3); g.stroke();
+            text(g, s, x + (big ? 6 : 4), y + h - (big ? 4.5 : 3));
+            x -= 4;
+        }
+    }
+    function header(g, Lo, P, skin, info) {
+        g.select_font_face(FONT_BOLD);
+        g.set_font_size(13);
+        rgba(g, P.edge);
+        text(g, "SPEKTRA", 10, 18);
+        var x = 10 + textW(g, "SPEKTRA") + 10;
+        rgba(g, P.alien, 0.9);
+        g.set_line_width(1.2);
+        x += alienText(g, skin.alien, x, 17, 10) + 8;
+        g.stroke();
+        g.select_font_face(FONT);
+        g.set_font_size(11);
+        rgba(g, P.ink, 0.85);
+        text(g, skin.label, x, 18);
+        x += textW(g, skin.label) + 14;
+        rgba(g, P.ink, 0.5);
+        if (info) text(g, info, x, 18);
+    }
+    // Alien meters: segmented L/R pods (RMS cells, peak line, 1.5 s hold, clip),
+    // correlation as an almond "eye" whose pupil drifts −1 … +1.
+    var METER_MIN_DB = -60, DB_TOP = 6;
+    function amp2db(a) { return 20 * Math.log(a > 1e-15 ? a : 1e-15) / Math.LN10; }
+    function meterY(db, top, h) { return top + h * (DB_TOP - clamp(db, METER_MIN_DB, DB_TOP)) / (DB_TOP - METER_MIN_DB); }
+    function meters(g, r, m, P, big) {
+        var fs = big ? 9.5 : 7.5, eyeH = big ? 70 : 27, headH = big ? 14 : 10;
+        var top = r.y + headH, h = r.h - headH - eyeH - 4;
+        var bw = big ? 14 : 9, gap = big ? 6 : 3, x0 = r.x + (big ? 10 : 4);
+        var cells = big ? 30 : 16, ch = h / cells;
+        g.select_font_face(FONT); g.set_font_size(fs);
+        // separator
+        rgba(g, P.edge, 0.25); g.set_line_width(1);
+        g.move_to(r.x - 1.5, r.y + 3); g.line_to(r.x - 1.5, r.y + r.h - 3); g.stroke();
+        var c, k, x, lvl = [0, 0];
+        for (c = 0; c < 2; c++) lvl[c] = m ? meterY(amp2db(Math.sqrt(m.ms[c])), top, h) : top + h;
+        // unlit cells
+        rgba(g, P.ink, P.dark ? 0.07 : 0.10);
+        for (c = 0; c < 2; c++) {
+            x = x0 + c * (bw + gap);
+            for (k = 0; k < cells; k++) { var yy = top + k * ch; if (yy + ch <= lvl[c]) g.rectangle(x + 1, yy + 0.5, bw - 2, ch - 1); }
+        }
+        g.fill();
+        // lit cells, gradient warn → accent2 → accent
+        var gr = g.pattern_create_linear(0, top, 0, top + h);
+        gr.add_color_stop_rgba(0, P.warn[0], P.warn[1], P.warn[2], 0.95);
+        gr.add_color_stop_rgba(0.18, P.meter2[0], P.meter2[1], P.meter2[2], 0.95);
+        gr.add_color_stop_rgba(1, P.meter[0], P.meter[1], P.meter[2], 0.85);
+        g.set_source(gr);
+        for (c = 0; c < 2; c++) {
+            x = x0 + c * (bw + gap);
+            for (k = 0; k < cells; k++) { var y2 = top + k * ch; if (y2 + ch > lvl[c]) g.rectangle(x + 1, y2 + 0.5, bw - 2, ch - 1); }
+        }
+        g.fill();
+        rgba(g, P.ink, 0.6);
+        text(g, "L", x0 + bw / 2 - textW(g, "L") / 2, r.y + headH - 3);
+        text(g, "R", x0 + bw + gap + bw / 2 - textW(g, "R") / 2, r.y + headH - 3);
+        if (m) {
+            for (c = 0; c < 2; c++) {
+                x = x0 + c * (bw + gap);
+                var yp = meterY(amp2db(m.pk[c]), top, h);
+                rgba(g, P.ink, 0.9); g.rectangle(x - 1, yp, bw + 2, 1.5); g.fill();
+                var yh = meterY(amp2db(m.hold[c]), top, h);
+                rgba(g, m.hold[c] >= 1 ? P.warn : P.edge, 0.9);
+                g.move_to(x - 2, yh - 1.5); g.line_to(x, yh); g.line_to(x - 2, yh + 1.5); g.close_path(); g.fill();
+                if (m.clip[c]) { rgba(g, P.warn); g.rectangle(x, top - 3, bw, 2.5); g.fill(); }
+            }
+        }
+        var sx = x0 + 2 * (bw + gap) - gap + 3, ticks = big ? [0, -6, -12, -18, -24, -36, -48] : [0, -12, -24, -48];
+        rgba(g, P.ink, 0.5);
+        for (var t = 0; t < ticks.length; t++) {
+            var ty = meterY(ticks[t], top, h);
+            g.rectangle(sx, Math.round(ty), 3, 1); g.fill();
+            if (big || r.w > 40) text(g, String(Math.abs(ticks[t])), sx + 5, ty + fs * 0.35);
+        }
+        if (big && m) {
+            rgba(g, P.ink, 0.85);
+            var pkdb = Math.max(amp2db(m.hold[0]), amp2db(m.hold[1]));
+            text(g, "Pk " + (pkdb < -99 ? "-inf" : pkdb.toFixed(1)), r.x + 6, top + h + 13);
+        }
+        // correlation eye
+        var ew = r.w - (big ? 12 : 8), eh = big ? 14 : 9, ex = r.x + (r.w - ew) / 2, ey = r.y + r.h - (big ? 22 : 12);
+        var ecx = ex + ew / 2;
+        g.move_to(ex, ey); g.curve_to(ex + ew * 0.3, ey - eh, ex + ew * 0.7, ey - eh, ex + ew, ey);
+        g.curve_to(ex + ew * 0.7, ey + eh, ex + ew * 0.3, ey + eh, ex, ey); g.close_path();
+        rgba(g, P.panel); g.fill_preserve();
+        rgba(g, P.edge, 0.55); g.set_line_width(1); g.stroke();
+        var v = m ? m.corr : 0, on = m && m.active, col = v < 0 ? P.warn : P.meter;
+        var px = ecx + v * (ew / 2 - eh * 0.6), pr = eh * 0.55;
+        if (on) {
+            rgba(g, col, 0.25); g.move_to(px + pr * 1.6, ey); g.arc(px, ey, pr * 1.6, 0, TAU); g.fill();
+            rgba(g, col, 1); g.move_to(px + pr, ey); g.arc(px, ey, pr, 0, TAU); g.fill();
+            rgba(g, P.panel, 1); g.rectangle(px - 0.75, ey - pr * 0.7, 1.5, pr * 1.4); g.fill();
+        }
+        g.set_font_size(fs);
+        rgba(g, on ? P.ink : P.ink, on ? 0.9 : 0.45);
+        var sv = on ? (v >= 0 ? "+" : "\u2212") + Math.abs(v).toFixed(2) : "\u2014";
+        var lab = big ? "Corr " + sv : sv;
+        text(g, lab, ecx - textW(g, lab) / 2, ey - eh - 3);
+        if (big) { rgba(g, P.ink, 0.45); text(g, "\u22121", ex, ey + eh + 9); text(g, "+1", ex + ew - textW(g, "+1"), ey + eh + 9); }
+    }
+    // Background panel (rounded, like spektra's drawBackground).
+    function panel(g, W, H, top, bot) {
+        var gr = g.pattern_create_linear(0, 0, 0, H);
+        gr.add_color_stop_rgba(0, top[0], top[1], top[2], 1);
+        gr.add_color_stop_rgba(1, bot[0], bot[1], bot[2], 1);
+        g.set_source(gr);
+        g.rectangle_rounded(0, 0, W, H, 6, 6); g.fill();
+    }
+    function inPlot(hv, r) { return hv && hv.x >= r.x && hv.x <= r.x + r.w && hv.y >= r.y && hv.y <= r.y + r.h; }
+    // Glow polyline: build(g) adds the path; stacked widths/alphas instead of blur.
+    function glow(g, build, col, widths, alphas) {
+        for (var k = 0; k < widths.length; k++) {
+            build(g);
+            rgba(g, col, alphas[k]);
+            g.set_line_width(widths[k]);
+            g.stroke();
+        }
+    }
+
+    return { F_MIN: F_MIN, F_MAX: F_MAX, LR: LR, TAU: TAU, FONT: FONT, FONT_BOLD: FONT_BOLD,
+             clamp: clamp, mix: mix, rgba: rgba, fx: fx, xf: xf, u2f: u2f, f2u: f2u, norm: norm, sampleDb: sampleDb,
+             theme: theme, hash: hash, bands: bands, bandFreq: bandFreq, fmtHz: fmtHz, fmtDb: fmtDb, noteName: noteName,
+             shortHz: shortHz, NG: NG, glyph: glyph, charGlyph: charGlyph, alienText: alienText, alienWidth: alienWidth,
+             layout: layout, text: text, textW: textW, chamfer: chamfer, readout: readout, badges: badges, header: header,
+             meters: meters, panel: panel, inPlot: inPlot, glow: glow, amp2db: amp2db };
+})();
+
+/*
+ * Skin: XENOTECH DOME — the spectrum as a polar radar dome. Angle = log frequency
+ * (20 Hz on the left horizon → 20 kHz on the right), radius = level. A ping-pong
+ * sweep beam lights up spectral peaks as blips tagged with invented-script codes;
+ * the central eye dilates with the sub/kick band. Peak hold = dotted contour,
+ * Freeze = dashed ghost contour. Rim labels give the Hz reference, arcs the dB rings.
+ *
+ * Cost/frame (big): ~45 paths: 6 sweep wedges, 1 radial-gradient fill + 3 glow strokes
+ * over a 200-point polar contour, rings/spokes in 3 batched strokes, ≤8 blips, 5 gradients.
+ * Inline uses 130 points. Theme: dark = green-cyan scope; light = blueprint ink on paper.
+ */
+AlienSkins.radar = function () {
+    var K = AlienKit, vals = null, pks = null, fzs = null;
+    function pal(th) {
+        var P;
+        if (th.dark) P = {
+            top: K.mix(th.bg, [0.01, 0.06, 0.06], 0.85), bot: K.mix(th.bg, [0.0, 0.01, 0.015], 0.9),
+            scope: [0.25, 1.0, 0.75], scope2: [0.10, 0.55, 1.0], beam: [0.55, 1.0, 0.85], blip: [1.0, 0.95, 0.45],
+            ring: [0.35, 1.0, 0.80], ghost: [1.0, 0.55, 0.30], ink: [0.78, 1.0, 0.92], alien: [0.45, 1.0, 0.75],
+            panel: [0.0, 0.04, 0.04, 0.88], edge: [0.35, 1.0, 0.80], warn: [1.0, 0.35, 0.35], meter: [0.25, 1.0, 0.75], meter2: [1.0, 0.95, 0.45], eye: [0.85, 1.0, 0.95]
+        };
+        else P = {
+            top: K.mix(th.bg, [0.90, 0.94, 0.98], 0.8), bot: K.mix(th.bg, [0.78, 0.85, 0.93], 0.8),
+            scope: [0.05, 0.30, 0.75], scope2: [0.0, 0.55, 0.65], beam: [0.10, 0.40, 0.85], blip: [0.85, 0.25, 0.10],
+            ring: [0.10, 0.30, 0.70], ghost: [0.85, 0.40, 0.05], ink: [0.08, 0.14, 0.30], alien: [0.10, 0.30, 0.70],
+            panel: [1, 1, 1, 0.9], edge: [0.10, 0.30, 0.75], warn: [0.85, 0.15, 0.15], meter: [0.05, 0.35, 0.80], meter2: [0.85, 0.25, 0.10], eye: [0.05, 0.15, 0.40]
+        };
+        P.dark = th.dark;
+        return P;
+    }
+    function draw(g, w, h, spec, peak, freeze, meters, t, theme, ui) {
+        var Lo = K.layout(w, h), r = Lo.plot, big = Lo.big, P = pal(theme), PI = Math.PI;
+        K.panel(g, w, h, P.top, P.bot);
+        var NP = big ? 200 : 130, i, k;
+        var cx = r.x + r.w / 2, base = r.y + r.h - (big ? 8 : 4);
+        var R = Math.min(r.w / 2 - (big ? 44 : 26), base - r.y - (big ? 22 : 12)), R0 = R * 0.17;
+        function th(u) { return PI + PI * u; }
+        function rad(n) { return R0 + (R - R0) * n; }
+        // ambient glow
+        var gg = g.pattern_create_radial(cx, base, R0, cx, base, R * 1.1);
+        gg.add_color_stop_rgba(0, P.scope[0], P.scope[1], P.scope[2], P.dark ? 0.10 : 0.08);
+        gg.add_color_stop_rgba(1, P.scope[0], P.scope[1], P.scope[2], 0);
+        g.set_source(gg); g.move_to(cx + R * 1.1, base); g.arc_negative(cx, base, R * 1.1, 0, -PI); g.close_path(); g.fill();
+        // dB rings
+        g.set_line_width(1);
+        K.rgba(g, P.ring, P.dark ? 0.10 : 0.16);
+        for (var db = 0; db >= spec.floor; db -= 20) { var rr = rad(K.norm(db, spec)); g.move_to(cx - rr, base); g.arc(cx, base, rr, PI, 2 * PI); }
+        g.stroke();
+        // spokes + rim ticks
+        var GF = [20, 30, 40, 50, 60, 70, 80, 90, 100, 200, 300, 400, 500, 600, 700, 800, 900, 1000, 2000, 3000, 4000, 5000, 6000, 7000, 8000, 9000, 10000, 20000];
+        K.rgba(g, P.ring, 0.35);
+        for (i = 0; i < GF.length; i++) {
+            var a = th(K.f2u(GF[i])), major = GF[i] === 100 || GF[i] === 1000 || GF[i] === 10000, tl = major ? 7 : 3.5;
+            g.move_to(cx + Math.cos(a) * R, base + Math.sin(a) * R); g.line_to(cx + Math.cos(a) * (R + tl), base + Math.sin(a) * (R + tl));
+        }
+        g.stroke();
+        K.rgba(g, P.ring, P.dark ? 0.12 : 0.18); g.set_dash([2, 4]);
+        [100, 1000, 10000].forEach(function (f) { var a2 = th(K.f2u(f)); g.move_to(cx + Math.cos(a2) * R0, base + Math.sin(a2) * R0); g.line_to(cx + Math.cos(a2) * R, base + Math.sin(a2) * R); });
+        g.stroke(); g.set_dash([]);
+        // dome rim + horizon
+        K.rgba(g, P.ring, 0.55); g.set_line_width(big ? 1.5 : 1);
+        g.move_to(cx - R, base); g.arc(cx, base, R, PI, 2 * PI); g.stroke();
+        K.rgba(g, P.ring, 0.3); g.set_line_width(1);
+        g.move_to(cx - R - 6, Math.round(base) + 0.5); g.line_to(cx + R + 6, Math.round(base) + 0.5); g.stroke();
+        // rim labels
+        var lf = big ? [20, 50, 100, 200, 500, 1000, 2000, 5000, 10000, 20000] : [20, 100, 1000, 10000, 20000];
+        g.select_font_face(K.FONT); g.set_font_size(big ? 10 : 7.5);
+        K.rgba(g, P.ink, 0.6);
+        for (i = 0; i < lf.length; i++) {
+            var la = th(K.f2u(lf[i])), ls = K.shortHz(lf[i]), lw = K.textW(g, ls), lr = R + (big ? 16 : 11);
+            var ca = Math.cos(la), sa = Math.sin(la);
+            K.text(g, ls, cx + ca * lr - lw / 2 + ca * lw * 0.5, base + sa * lr + (sa > -0.25 ? -2 : 3));
+        }
+        // dB labels along the left horizon
+        K.rgba(g, P.ink, 0.35); g.set_font_size(big ? 9 : 6.5);
+        for (db = 0; db > spec.floor + 4; db -= (big ? 20 : 40)) { var dr = rad(K.norm(db, spec)); K.text(g, String(db), cx - dr + 2, base - 2); }
+        // sweep beam (ping-pong), 6 trailing wedges
+        var ph = t * 0.9, u = 0.5 - 0.5 * Math.cos(ph), dir = Math.sin(ph) >= 0 ? 1 : -1, phi = th(u);
+        for (k = 0; k < 6; k++) {
+            var a0 = K.clamp(phi - dir * k * 0.05, PI, 2 * PI), a1 = K.clamp(phi - dir * (k + 1) * 0.05, PI, 2 * PI);
+            if (Math.abs(a1 - a0) < 1e-4) continue;
+            K.rgba(g, P.beam, (P.dark ? 0.14 : 0.10) * (1 - k / 6));
+            g.move_to(cx, base); g.arc(cx, base, R, Math.min(a0, a1), Math.max(a0, a1)); g.close_path(); g.fill();
+        }
+        K.rgba(g, P.beam, 0.85); g.set_line_width(big ? 1.6 : 1.1);
+        g.move_to(cx + Math.cos(phi) * R0, base + Math.sin(phi) * R0); g.line_to(cx + Math.cos(phi) * R, base + Math.sin(phi) * R); g.stroke();
+        var lowN = 0;
+        if (spec.ok) {
+            vals = K.bands(spec.db, NP, vals);
+            lowN = K.norm(K.sampleDb(spec.db, 55), spec);
+            var poly = function (arr) {
+                for (var j = 0; j < NP; j++) {
+                    var aa = th((j + 0.5) / NP), rr2 = rad(K.norm(arr[j], spec));
+                    if (j === 0) g.move_to(cx + Math.cos(aa) * rr2, base + Math.sin(aa) * rr2); else g.line_to(cx + Math.cos(aa) * rr2, base + Math.sin(aa) * rr2);
+                }
+            };
+            // contour fill between the eye and the spectrum
+            var fg = g.pattern_create_radial(cx, base, R0, cx, base, R);
+            fg.add_color_stop_rgba(0, P.scope2[0], P.scope2[1], P.scope2[2], 0.05);
+            fg.add_color_stop_rgba(1, P.scope[0], P.scope[1], P.scope[2], P.dark ? 0.42 : 0.30);
+            g.move_to(cx - R0, base); poly(vals); g.line_to(cx + R0, base); g.arc_negative(cx, base, R0, 0, -PI); g.close_path();
+            g.set_source(fg); g.fill();
+            K.glow(g, function () { poly(vals); }, P.scope, big ? [7, 3.5, 1.5] : [5, 2.5, 1.1], P.dark ? [0.08, 0.22, 1] : [0.06, 0.18, 0.95]);
+            if (peak) {
+                pks = K.bands(peak, NP, pks);
+                K.rgba(g, P.ink, 0.55); g.set_line_width(1); g.set_dash([1, 3]); poly(pks); g.stroke(); g.set_dash([]);
+            }
+            if (freeze) {
+                fzs = K.bands(freeze, NP, fzs);
+                K.rgba(g, P.ghost, 0.9); g.set_line_width(big ? 1.6 : 1.2); g.set_dash([4, 3]); poly(fzs); g.stroke(); g.set_dash([]);
+            }
+            // blips: strongest local maxima, lit by the passing sweep
+            var bl = [];
+            for (i = 6; i < NP - 6; i++) {
+                var v = vals[i], isMax = K.norm(v, spec) > 0.25;
+                for (var nb = 1; nb <= 6 && isMax; nb++) if (vals[i - nb] >= v || vals[i + nb] > v) isMax = false;   // ties: leftmost wins
+                if (isMax && (v - Math.min(vals[i - 6], vals[i + 6])) > 0.8) bl.push(i);
+            }
+            bl.sort(function (p, q) { return vals[q] - vals[p]; });
+            bl = bl.slice(0, big ? 8 : 5);
+            g.set_line_width(1);
+            for (k = 0; k < bl.length; k++) {
+                var j = bl[k], ba = th((j + 0.5) / NP), br = rad(K.norm(vals[j], spec));
+                var bx = cx + Math.cos(ba) * br, by = base + Math.sin(ba) * br;
+                var lum = 0.3 + 0.7 * Math.exp(-Math.abs(ba - phi) * 5);
+                var bs = (2.5 + 4 * lum) * (big ? 1.4 : 1);
+                K.rgba(g, P.blip, 0.25 * lum); g.move_to(bx + bs * 1.8, by); g.arc(bx, by, bs * 1.8, 0, K.TAU); g.fill();
+                K.rgba(g, P.blip, 0.4 + 0.6 * lum);
+                g.move_to(bx + bs, by); g.arc(bx, by, bs, 0, K.TAU);
+                g.move_to(bx - bs - 3, by); g.line_to(bx - bs + 1, by); g.move_to(bx + bs - 1, by); g.line_to(bx + bs + 3, by);
+                g.stroke();
+                var code = String(Math.round(K.bandFreq(j, NP)));
+                g.set_line_width(big ? 1.1 : 0.8);
+                var cs = big ? 7 : 5;
+                K.alienText(g, code, bx + bs + 4, by - 3, cs); g.stroke();
+                if (big && k < 4) { g.select_font_face(K.FONT); g.set_font_size(9); K.text(g, K.fmtHz(K.bandFreq(j, NP)), bx + bs + 4, by + 9); }
+                g.set_line_width(1);
+            }
+            // cryptic corner readout: dominant band
+            var dom = 0; for (i = 1; i < NP && K.bandFreq(i, NP) < 10000; i++) if (vals[i] > vals[dom]) dom = i;   // musical range: slope lifts the top band
+            var df = K.bandFreq(dom, NP);
+            K.rgba(g, P.alien, 0.85); g.set_line_width(big ? 1.2 : 0.9);
+            K.alienText(g, "dom " + Math.round(df), r.x + 6, r.y + (big ? 16 : 10), big ? 9 : 6); g.stroke();
+            g.select_font_face(K.FONT); g.set_font_size(big ? 10 : 7);
+            K.rgba(g, P.ink, 0.6); K.text(g, "DOM " + K.fmtHz(df), r.x + 6, r.y + (big ? 30 : 19));
+        }
+        // eye: pupil dilates with the kick/sub band
+        var eg = g.pattern_create_radial(cx, base, 0, cx, base, R0);
+        eg.add_color_stop_rgba(0, P.eye[0], P.eye[1], P.eye[2], 0.9);
+        eg.add_color_stop_rgba(1, P.scope[0], P.scope[1], P.scope[2], 0.15);
+        g.set_source(eg); g.move_to(cx + R0, base); g.arc_negative(cx, base, R0, 0, -PI); g.close_path(); g.fill();
+        var pr = R0 * (0.25 + 0.6 * lowN);
+        K.rgba(g, P.dark ? [0, 0, 0] : [1, 1, 1], 0.85);
+        g.move_to(cx - pr * 0.35, base); g.curve_to(cx - pr * 0.35, base - pr * 0.9, cx + pr * 0.35, base - pr * 0.9, cx + pr * 0.35, base); g.close_path(); g.fill();
+        K.rgba(g, P.ring, 0.7); g.set_line_width(1); g.move_to(cx + R0, base); g.arc_negative(cx, base, R0, 0, -PI); g.stroke();
+        // hover: angle → frequency
+        if (spec.ok && K.inPlot(ui.hover, r)) {
+            var dx = ui.hover.x - cx, dy = ui.hover.y - base, dist = Math.sqrt(dx * dx + dy * dy);
+            if (dy < 0 && dist > R0 * 0.6 && dist < R + 18) {
+                var ha = Math.atan2(dy, dx) + 2 * PI, hu = (ha - PI) / PI, f = K.u2f(hu), dbh = K.sampleDb(spec.db, f);
+                var hr = rad(K.norm(dbh, spec)), mx = cx + Math.cos(ha) * hr, my = base + Math.sin(ha) * hr;
+                K.rgba(g, P.ink, 0.4); g.set_line_width(1);
+                g.move_to(cx + Math.cos(ha) * R0, base + Math.sin(ha) * R0); g.line_to(cx + Math.cos(ha) * R, base + Math.sin(ha) * R); g.stroke();
+                K.rgba(g, P.edge, 1); g.move_to(mx + 3, my); g.arc(mx, my, 3, 0, K.TAU); g.fill();
+                K.readout(g, mx, my, f, dbh, P, big, r, t);
+            }
+        }
+        K.badges(g, r, ui, P, big);
+        if (big) K.header(g, Lo, P, self, ui.info);
+        K.meters(g, Lo.meter, meters, P, big);
+    }
+    var self = { id: "radar", label: "Xenotech Dome", alien: "xenotech dome",
+        blurb: "Polar radar dome: angle = frequency, radius = level; a sweep beam lights peak blips tagged in alien code.",
+        cost: "big ≈ 45 paths, 200-pt polar contour (fill + 3 glow), 6 wedges, 5 gradients", draw: draw };
+    return self;
+};
+
+/*
+ * Skin: XENO TERRAIN — the spectrum history as an alien landscape flowing toward you.
+ * Every ~70 ms the current spectrum becomes a new ridge at the front; older ridges
+ * recede in perspective to the horizon under a two-moon sky. The live front ridge
+ * glows; the big moon's halo pulses with the sub band. Peak hold = dotted ridge,
+ * Freeze = dashed ghost ridge. Hz reference = converging ground lines + front labels.
+ *
+ * Cost/frame (big): 28 ridges × (occluding fill + gradient stroke) = 56 paths × 96 pts
+ * (~5.4k segments) + sky/moons/stars ≈ 75 paths, 32 gradients. Inline: 16 ridges × 64 pts.
+ * Painter's algorithm (back→front fills) does the hidden-line removal; no clipping needed.
+ * Theme: dark = violet night; light = pale ochre day with ink ridges.
+ */
+AlienSkins.terrain = function () {
+    var K = AlienKit, hist = null, head = 0, count = 0, lastPush = -1, cols = 0, depth = 0;
+    var cur = null, pks = null, fzs = null, PUSH = 0.07;
+    function pal(th) {
+        var P;
+        if (th.dark) P = {
+            skyTop: K.mix(th.bg, [0.03, 0.0, 0.08], 0.9), skyHor: [0.45, 0.10, 0.40], ground: [0.02, 0.0, 0.05], fog: [0.20, 0.05, 0.25],
+            ridgeLo: [0.35, 0.20, 0.90], ridgeHi: [1.0, 0.45, 0.65], front: [1.0, 0.85, 0.55], moon: [1.0, 0.80, 0.60], moon2: [0.55, 0.95, 1.0],
+            star: [1, 1, 1], grid: [0.75, 0.35, 1.0], ghost: [0.40, 1.0, 0.85], ink: [0.95, 0.88, 0.98], alien: [1.0, 0.65, 0.80],
+            panel: [0.04, 0.0, 0.08, 0.88], edge: [1.0, 0.55, 0.70], warn: [1.0, 0.33, 0.30], meter: [0.55, 0.40, 1.0], meter2: [1.0, 0.55, 0.65]
+        };
+        else P = {
+            skyTop: K.mix(th.bg, [0.98, 0.93, 0.80], 0.8), skyHor: [1.0, 0.80, 0.62], ground: [0.94, 0.86, 0.72], fog: [0.98, 0.88, 0.72],
+            ridgeLo: [0.55, 0.40, 0.30], ridgeHi: [0.55, 0.10, 0.30], front: [0.25, 0.05, 0.20], moon: [1.0, 0.60, 0.35], moon2: [0.35, 0.60, 0.75],
+            star: [1, 1, 1], grid: [0.55, 0.35, 0.25], ghost: [0.0, 0.45, 0.50], ink: [0.20, 0.10, 0.10], alien: [0.55, 0.15, 0.35],
+            panel: [1, 0.97, 0.92, 0.9], edge: [0.55, 0.10, 0.30], warn: [0.85, 0.15, 0.15], meter: [0.40, 0.25, 0.60], meter2: [0.70, 0.20, 0.35]
+        };
+        P.dark = th.dark;
+        return P;
+    }
+    function draw(g, w, h, spec, peak, freeze, meters, t, theme, ui) {
+        var Lo = K.layout(w, h), r = Lo.plot, big = Lo.big, P = pal(theme), i, k;
+        var C = big ? 96 : 64, M = big ? 28 : 16;
+        if (C !== cols || M !== depth || !hist) {
+            cols = C; depth = M; hist = []; for (k = 0; k < M; k++) hist.push(new Float32Array(C)); head = 0; count = 0; lastPush = -1;
+        }
+        var hy = r.y + r.h * (big ? 0.30 : 0.27), fy = r.y + r.h - (big ? 22 : 12), cx = r.x + r.w / 2;
+        var Hmax = (fy - r.y) * 0.62;
+        // sky
+        var sg = g.pattern_create_linear(0, r.y, 0, hy);
+        sg.add_color_stop_rgba(0, P.skyTop[0], P.skyTop[1], P.skyTop[2], 1);
+        sg.add_color_stop_rgba(1, P.skyHor[0], P.skyHor[1], P.skyHor[2], 1);
+        g.set_source(sg); g.rectangle_rounded(0, 0, w, h, 6, 6); g.fill();
+        // stars
+        if (P.dark) {
+            K.rgba(g, P.star, 0.7);
+            for (k = 0; k < (big ? 70 : 30); k++) {
+                if (K.hash(k, Math.floor(t * 3 + k), 9) < 0.15) continue;
+                var sx = r.x + K.hash(k, 1, 9) * r.w, sy = r.y + K.hash(k, 2, 9) * (hy - r.y) * 0.95, ss = K.hash(k, 3, 9) < 0.15 ? 1.5 : 0.8;
+                g.rectangle(sx, sy, ss, ss);
+            }
+            g.fill();
+        }
+        // moons
+        var lowN = spec.ok ? K.norm(K.sampleDb(spec.db, 55), spec) : 0;
+        var mx = r.x + r.w * 0.76, my = hy - (hy - r.y) * 0.38, mr = (hy - r.y) * 0.30;
+        var mg = g.pattern_create_radial(mx - mr * 0.3, my - mr * 0.3, mr * 0.1, mx, my, mr);
+        mg.add_color_stop_rgba(0, 1, 1, 1, 0.95); mg.add_color_stop_rgba(1, P.moon[0], P.moon[1], P.moon[2], 0.9);
+        g.set_source(mg); g.move_to(mx + mr, my); g.arc(mx, my, mr, 0, K.TAU); g.fill();
+        var halo = mr * (1.25 + 0.5 * lowN);
+        K.rgba(g, P.moon, 0.10 + 0.25 * lowN); g.set_line_width(big ? 3 : 2); g.move_to(mx + halo, my); g.arc(mx, my, halo, 0, K.TAU); g.stroke();
+        K.rgba(g, P.moon, 0.06 + 0.12 * lowN); g.set_line_width(1); g.move_to(mx + halo * 1.35, my); g.arc(mx, my, halo * 1.35, 0, K.TAU); g.stroke();
+        var m2x = r.x + r.w * 0.22 + 10 * Math.sin(t * 0.05), m2y = r.y + (hy - r.y) * 0.32, m2r = mr * 0.32;
+        K.rgba(g, P.moon2, 0.85); g.move_to(m2x + m2r, m2y); g.arc(m2x, m2y, m2r, 0, K.TAU); g.fill();
+        K.rgba(g, P.skyTop, 0.9); g.move_to(m2x + m2r * 1.3, m2y - m2r * 0.2); g.arc(m2x + m2r * 0.45, m2y - m2r * 0.2, m2r * 0.85, 0, K.TAU); g.fill();
+        // ground
+        var gg = g.pattern_create_linear(0, hy, 0, r.y + r.h);
+        gg.add_color_stop_rgba(0, P.fog[0], P.fog[1], P.fog[2], 1);
+        gg.add_color_stop_rgba(1, P.ground[0], P.ground[1], P.ground[2], 1);
+        g.set_source(gg); g.rectangle(r.x, hy, r.w, r.y + r.h - hy); g.fill();
+        // projection helpers: age a (0 = front) → q (1 front … 0 horizon)
+        var pM = 1 / (1 + 3.2);
+        function q(a) { var p = 1 / (1 + 3.2 * a / M); return (p - pM) / (1 - pM); }
+        function X(u, qq) { return cx + (u - 0.5) * r.w * (0.30 + 0.70 * qq); }
+        function Y(qq) { return hy + (fy - hy) * qq; }
+        // converging frequency guides (100 / 1k / 10k) + horizontal ground lines
+        K.rgba(g, P.grid, P.dark ? 0.22 : 0.3); g.set_line_width(1);
+        [100, 1000, 10000].forEach(function (f) { var u = K.f2u(f); g.move_to(X(u, 1), fy); g.line_to(X(u, 0), hy); });
+        g.stroke();
+        // push history
+        if (spec.ok) {
+            cur = K.bands(spec.db, C, cur);
+            if (lastPush < 0 || t - lastPush >= PUSH || t < lastPush) {
+                var row = hist[head];
+                for (i = 0; i < C; i++) row[i] = K.norm(cur[i], spec);
+                head = (head + 1) % M; count = Math.min(M, count + 1); lastPush = t;
+            }
+        }
+        var frac = K.clamp((t - lastPush) / PUSH, 0, 1);
+        function ridge(vals, a, isNorm) {
+            var qq = q(a), yb = Y(qq), amp = Hmax * (0.25 + 0.75 * qq);
+            for (var j = 0; j < C; j++) {
+                var v = isNorm ? vals[j] : K.norm(vals[j], spec);
+                v = Math.pow(v, 1.25);
+                if (isNorm) v *= Math.min(1, (j + 0.5) / 4, (C - j - 0.5) / 4);   // taper history edges (no side walls)
+                var x = X((j + 0.5) / C, qq), y = yb - v * amp;
+                if (j === 0) g.move_to(X(0, qq), yb), g.line_to(x, y); else g.line_to(x, y);
+            }
+            g.line_to(X(1, qq), yb);
+            return yb;
+        }
+        // back → front
+        for (k = count - 1; k >= 0; k--) {
+            var a = k + frac + 0.35;
+            if (a > M) continue;
+            var hrow = hist[(head - 1 - k + M * 2) % M], qq = q(a);
+            var yb = ridge(hrow, a, true);
+            g.line_to(X(1, qq), yb + 2); g.line_to(X(0, qq), yb + 2); g.close_path();
+            var fogc = K.mix(P.ground, P.fog, 1 - qq);
+            K.rgba(g, fogc, 1); g.fill();
+            ridge(hrow, a, true);
+            var rg = g.pattern_create_linear(0, yb, 0, yb - Hmax * (0.25 + 0.75 * qq));
+            var lo = K.mix(P.fog, P.ridgeLo, 0.3 + 0.7 * qq), hi = K.mix(P.fog, P.ridgeHi, 0.3 + 0.7 * qq);
+            rg.add_color_stop_rgba(0, lo[0], lo[1], lo[2], 0.35 + 0.6 * qq);
+            rg.add_color_stop_rgba(1, hi[0], hi[1], hi[2], 0.5 + 0.5 * qq);
+            g.set_source(rg); g.set_line_width(0.8 + 0.9 * qq * (big ? 1.3 : 1)); g.stroke();
+        }
+        // live front ridge
+        if (spec.ok) {
+            var yb0 = ridge(cur, 0, false);
+            g.line_to(X(1, 1), r.y + r.h); g.line_to(X(0, 1), r.y + r.h); g.close_path();
+            K.rgba(g, P.ground, 1); g.fill();
+            K.glow(g, function () { ridge(cur, 0, false); }, P.front, big ? [7, 3.5, 1.6] : [5, 2.5, 1.2], P.dark ? [0.08, 0.22, 1] : [0.06, 0.15, 0.9]);
+            if (peak) { pks = K.bands(peak, C, pks); K.rgba(g, P.ink, 0.55); g.set_line_width(1); g.set_dash([1, 3]); ridge(pks, 0, false); g.stroke(); g.set_dash([]); }
+            if (freeze) { fzs = K.bands(freeze, C, fzs); K.rgba(g, P.ghost, 0.95); g.set_line_width(big ? 1.6 : 1.2); g.set_dash([4, 3]); ridge(fzs, 0, false); g.stroke(); g.set_dash([]); }
+        }
+        // front labels
+        var lf = big ? [20, 50, 100, 200, 500, 1000, 2000, 5000, 10000, 20000] : [50, 100, 200, 500, 1000, 2000, 5000, 10000];
+        g.select_font_face(K.FONT); g.set_font_size(big ? 10 : 7.5);
+        K.rgba(g, P.ink, 0.65);
+        for (i = 0; i < lf.length; i++) {
+            var lx = X(K.f2u(lf[i]), 1), ls = K.shortHz(lf[i]), lw = K.textW(g, ls);
+            K.text(g, ls, K.clamp(lx - lw / 2, r.x + 2, r.x + r.w - lw - 2), r.y + r.h - (big ? 4 : 1.5));
+        }
+        // cryptic horizon inscription (time code in invented script)
+        K.rgba(g, P.alien, 0.7); g.set_line_width(big ? 1.1 : 0.8);
+        K.alienText(g, "sector " + Math.floor(t * 4) % 1000, r.x + 6, r.y + (big ? 16 : 10), big ? 9 : 6); g.stroke();
+        // hover on the front ridge
+        if (spec.ok && K.inPlot(ui.hover, r)) {
+            var u = (ui.hover.x - cx) / r.w + 0.5;
+            if (u >= 0 && u <= 1) {
+                var f = K.u2f(u), dbh = K.sampleDb(spec.db, f), v = Math.pow(K.norm(dbh, spec), 1.25);
+                var hx = ui.hover.x, hyy = fy - v * Hmax;
+                K.rgba(g, P.ink, 0.35); g.set_line_width(1); g.move_to(Math.round(hx) + 0.5, hyy); g.line_to(Math.round(hx) + 0.5, fy); g.stroke();
+                K.rgba(g, P.edge, 1); g.move_to(hx + 3, hyy); g.arc(hx, hyy, 3, 0, K.TAU); g.fill();
+                K.readout(g, hx, hyy, f, dbh, P, big, r, t);
+            }
+        }
+        K.badges(g, r, ui, P, big);
+        if (big) {
+            K.rgba(g, P.skyTop, 1); g.rectangle_rounded(0, 0, w, r.y, 6, 6); g.fill();
+            K.header(g, Lo, P, self, ui.info);
+        }
+        K.rgba(g, P.dark ? K.mix(P.ground, P.skyTop, 0.5) : P.fog, 1); g.rectangle(Lo.meter.x - 2, Lo.meter.y, Lo.meter.w + 1, Lo.meter.h); g.fill();
+        K.meters(g, Lo.meter, meters, P, big);
+    }
+    var self = { id: "terrain", label: "Xeno Terrain", alien: "xeno terrain",
+        blurb: "Spectrum history as an alien landscape rolling toward you under two moons; the front ridge is live.",
+        cost: "big ≈ 75 paths: 28 ridges × (fill + gradient stroke) × 96 pts ≈ 5.4k segments", draw: draw };
+    return self;
+};
+
+/*
+ * Skin: DEEP SPACE SIGNAL — an intercepted transmission on a phosphor CRT. The
+ * spectrum is a vector beam with long-persistence afterimages (last 6 traces), a
+ * raster of beam lines below it, rolling refresh bar, occasional horizontal tear,
+ * static snow and scanlines. A stereo vectorscope "sigil" and invented-script
+ * telemetry decode the signal; hover decodes to Latin Hz/dB/note.
+ * Peak hold = dim phosphor dots, Freeze = amber dashed trace.
+ *
+ * Cost/frame (big): ~40 paths: 6 persistence strokes + 3 glow strokes (240 pts),
+ * 1 raster stroke (120 vertical lines), scanlines as ONE fill of ~160 rects, snow as
+ * one fill, vignette + roll bar gradients (3). Inline: 150 pts, 56 scanlines.
+ * Theme: the tube is always dark (it's a CRT); bezel, labels and meters follow Live's theme.
+ * v8ui optimisation: scanlines + vignette can be cached in an image surface (MGraphics)
+ * and blitted with image_surface_draw, removing ~160 rects/frame.
+ */
+AlienSkins.crt = function () {
+    var K = AlienKit, trails = [], tHead = 0, lastTrail = -1, NPc = 0, cur = null, pks = null, fzs = null;
+    var NT = 6;
+    function pal(th) {
+        var P = {
+            tube: [0.01, 0.035, 0.02], tube2: [0.0, 0.01, 0.005], ph: [0.35, 1.0, 0.50], phHot: [0.85, 1.0, 0.85],
+            ghost: [1.0, 0.70, 0.25], alien: [0.45, 1.0, 0.55], scan: [0, 0, 0],
+            warn: [1.0, 0.33, 0.30], meter: [0.35, 1.0, 0.5], meter2: [0.85, 1.0, 0.45]
+        };
+        P.bezelTop = K.mix(th.bg, th.dark ? [0.18, 0.19, 0.17] : [0.92, 0.92, 0.88], 0.5);
+        P.bezelBot = K.mix(th.bg, th.dark ? [0.05, 0.05, 0.05] : [0.75, 0.75, 0.72], 0.5);
+        P.dark = th.dark;
+        // UI outside the tube follows Live; inside readouts use phosphor colours
+        P.ink = [0.80, 1.0, 0.82]; P.panel = [0.0, 0.06, 0.02, 0.92]; P.edge = P.ph;
+        P.uiInk = th.ink;
+        return P;
+    }
+    function draw(g, w, h, spec, peak, freeze, meters, t, theme, ui) {
+        var Lo = K.layout(w, h), r0 = Lo.plot, big = Lo.big, P = pal(theme), i, k;
+        var NP = big ? 240 : 150;
+        K.panel(g, w, h, P.bezelTop, P.bezelBot);
+        var ins = big ? 4 : 2, r = { x: r0.x + ins, y: r0.y + ins, w: r0.w - ins * 2, h: r0.h - ins * 2 };
+        var rad = big ? 16 : 9;
+        // tube
+        var tg = g.pattern_create_radial(r.x + r.w / 2, r.y + r.h / 2, 0, r.x + r.w / 2, r.y + r.h / 2, r.w * 0.6);
+        tg.add_color_stop_rgba(0, P.tube[0] + 0.02, P.tube[1] + 0.05, P.tube[2] + 0.03, 1);
+        tg.add_color_stop_rgba(1, P.tube2[0], P.tube2[1], P.tube2[2], 1);
+        g.set_source(tg); g.rectangle_rounded(r.x, r.y, r.w, r.h, rad, rad); g.fill();
+        var pr = { x: r.x + (big ? 34 : 20), y: r.y + (big ? 10 : 6), w: r.w - (big ? 44 : 26), h: r.h - (big ? 30 : 17) };
+        function Xf(f) { return K.fx(f, pr); }
+        function Yd(db) { return pr.y + pr.h * (1 - K.norm(db, spec)); }
+        // graticule (dotted)
+        K.rgba(g, P.ph, 0.16); g.set_line_width(1); g.set_dash([1, 3]);
+        [100, 1000, 10000].forEach(function (f) { var x = Math.round(Xf(f)) + 0.5; g.move_to(x, pr.y); g.line_to(x, pr.y + pr.h); });
+        for (var db = 0; db >= spec.floor; db -= 20) { var y = Math.round(Yd(db)) + 0.5; g.move_to(pr.x, y); g.line_to(pr.x + pr.w, y); }
+        g.stroke(); g.set_dash([]);
+        K.rgba(g, P.ph, 0.3);
+        [20, 30, 40, 50, 60, 70, 80, 90, 200, 300, 400, 500, 600, 700, 800, 900, 2000, 3000, 4000, 5000, 6000, 7000, 8000, 9000, 20000].forEach(function (f) {
+            var x = Math.round(Xf(f)) + 0.5; g.move_to(x, pr.y + pr.h); g.line_to(x, pr.y + pr.h - 3);
+        });
+        g.stroke();
+        g.select_font_face(K.FONT); g.set_font_size(big ? 10 : 7);
+        K.rgba(g, P.ph, 0.55);
+        var lf = big ? [20, 50, 100, 200, 500, 1000, 2000, 5000, 10000, 20000] : [50, 100, 200, 500, 1000, 2000, 5000, 10000];
+        for (i = 0; i < lf.length; i++) { var ls = K.shortHz(lf[i]), lw = K.textW(g, ls); K.text(g, ls, K.clamp(Xf(lf[i]) - lw / 2, pr.x, pr.x + pr.w - lw), pr.y + pr.h + (big ? 14 : 9)); }
+        for (db = 0; db > spec.floor + 4; db -= (big ? 20 : 40)) { var ds = String(db); K.text(g, ds, pr.x - K.textW(g, ds) - 4, Yd(db) + 3); }
+        if (spec.ok) {
+            cur = K.bands(spec.db, NP, cur);
+            if (NPc !== NP) { trails = []; for (k = 0; k < NT; k++) trails.push(null); NPc = NP; tHead = 0; }
+            if (lastTrail < 0 || t - lastTrail > 0.06 || t < lastTrail) {
+                var tr = trails[tHead] || new Float32Array(NP);
+                for (i = 0; i < NP; i++) tr[i] = cur[i];
+                trails[tHead] = tr; tHead = (tHead + 1) % NT; lastTrail = t;
+            }
+            // horizontal tear: an occasional band of the trace is displaced sideways
+            var tearOn = K.hash(Math.floor(t * 5), 4, 4) > 0.82;
+            var tearY0 = pr.y + K.hash(Math.floor(t * 5), 5, 4) * pr.h * 0.8, tearY1 = tearY0 + pr.h * 0.12;
+            var tearDx = (K.hash(Math.floor(t * 5), 6, 4) - 0.5) * (big ? 30 : 16);
+            var trace = function (arr) {
+                for (var j = 0; j < NP; j++) {
+                    var x = pr.x + pr.w * (j + 0.5) / NP, y = K.clamp(Yd(arr[j]), pr.y - 2, pr.y + pr.h);
+                    if (tearOn && y > tearY0 && y < tearY1) x += tearDx;
+                    if (j === 0) g.move_to(x, y); else g.line_to(x, y);
+                }
+            };
+            // persistence (oldest → newest)
+            g.set_line_width(1);
+            for (k = 1; k <= NT; k++) {
+                var tt = trails[(tHead + k - 1) % NT];
+                if (!tt) continue;
+                trace(tt); K.rgba(g, P.ph, 0.035 * k); g.stroke();
+            }
+            // raster beam lines below the trace
+            K.rgba(g, P.ph, 0.07); g.set_line_width(big ? 1.5 : 1);
+            for (i = 0; i < NP; i += 2) { var rx = pr.x + pr.w * (i + 0.5) / NP; g.move_to(rx, K.clamp(Yd(cur[i]), pr.y, pr.y + pr.h)); g.line_to(rx, pr.y + pr.h); }
+            g.stroke();
+            if (freeze) { fzs = K.bands(freeze, NP, fzs); K.rgba(g, P.ghost, 0.85); g.set_line_width(big ? 1.5 : 1.1); g.set_dash([4, 3]); trace(fzs); g.stroke(); g.set_dash([]); }
+            K.glow(g, function () { trace(cur); }, P.ph, big ? [8, 4, 1.8] : [5, 2.6, 1.2], [0.07, 0.22, 1]);
+            trace(cur); K.rgba(g, P.phHot, 0.7); g.set_line_width(0.6); g.stroke();
+            // beam intensity dots
+            K.rgba(g, P.phHot, 0.85);
+            for (i = 0; i < NP; i += 5) { var bx = pr.x + pr.w * (i + 0.5) / NP, by = K.clamp(Yd(cur[i]), pr.y, pr.y + pr.h); g.rectangle(bx - 0.75, by - 0.75, 1.5, 1.5); }
+            g.fill();
+            if (peak) {
+                pks = K.bands(peak, NP, pks); K.rgba(g, P.ph, 0.45);
+                for (i = 0; i < NP; i += 2) { var px = pr.x + pr.w * (i + 0.5) / NP, py = Yd(pks[i]); if (py > pr.y - 2 && py < pr.y + pr.h) g.rectangle(px - 0.6, py - 0.6, 1.2, 1.2); }
+                g.fill();
+            }
+            // telemetry in invented script (+ dim Latin underneath)
+            var dom = 0; for (i = 1; i < NP && K.bandFreq(i, NP) < 10000; i++) if (cur[i] > cur[dom]) dom = i;   // musical range: slope lifts the top band
+            var df = K.bandFreq(dom, NP), cen = 0, sum = 0;
+            for (i = 0; i < NP; i++) { var e = Math.pow(10, cur[i] / 20); cen += e * Math.log(K.bandFreq(i, NP)); sum += e; }
+            var cf = Math.exp(cen / Math.max(sum, 1e-9));
+            var ax = pr.x + 6, ay = pr.y + (big ? 16 : 10), asz = big ? 9 : 6;
+            K.rgba(g, P.alien, 0.8); g.set_line_width(big ? 1.2 : 0.9);
+            K.alienText(g, "src " + Math.round(df), ax, ay, asz);
+            if (big) { K.alienText(g, "cen " + Math.round(cf), ax, ay + 26, asz); K.alienText(g, "t " + Math.floor(t * 10) % 10000, ax, ay + 52, asz); }
+            g.stroke();
+            g.select_font_face(K.FONT); g.set_font_size(big ? 9.5 : 6.5);
+            K.rgba(g, P.ph, 0.5);
+            K.text(g, "SRC " + K.fmtHz(df), ax, ay + (big ? 11 : 8));
+            if (big) K.text(g, "CENTROID " + K.fmtHz(cf), ax, ay + 37);
+        }
+        // vectorscope sigil (stereo M/S Lissajous)
+        if (meters && meters.scope) {
+            var ss = big ? 92 : 40, sx0 = pr.x + pr.w - ss - 4, sy0 = pr.y + 4, scx = sx0 + ss / 2, scy = sy0 + ss / 2;
+            K.rgba(g, P.ph, 0.18); g.set_line_width(1);
+            g.move_to(scx + ss / 2, scy); g.arc(scx, scy, ss / 2, 0, K.TAU);
+            g.move_to(scx, sy0); g.line_to(scx, sy0 + ss); g.move_to(sx0, scy); g.line_to(sx0 + ss, scy); g.stroke();
+            var sc = meters.scope, kk = ss * 1.1;
+            for (i = 0; i < sc.n; i++) {
+                var mxv = K.clamp((sc.L[i] - sc.R[i]) * kk, -ss / 2, ss / 2), myv = K.clamp(-(sc.L[i] + sc.R[i]) * kk * 0.7, -ss / 2, ss / 2);
+                if (i === 0) g.move_to(scx + mxv, scy + myv); else g.line_to(scx + mxv, scy + myv);
+            }
+            K.rgba(g, P.ph, 0.6); g.set_line_width(big ? 1 : 0.7); g.stroke();
+        }
+        // static snow
+        K.rgba(g, P.phHot, 0.35);
+        var fr = Math.floor(t * 30);
+        for (k = 0; k < (big ? 110 : 40); k++) g.rectangle(r.x + K.hash(k, fr, 1) * r.w, r.y + K.hash(k, fr, 2) * r.h, 1, 1);
+        g.fill();
+        // rolling refresh bar
+        var ry = r.y + ((t * 0.22) % 1.3 - 0.15) * r.h, rh = r.h * 0.2;
+        var rg = g.pattern_create_linear(0, ry, 0, ry + rh);
+        rg.add_color_stop_rgba(0, P.ph[0], P.ph[1], P.ph[2], 0);
+        rg.add_color_stop_rgba(0.5, P.ph[0], P.ph[1], P.ph[2], 0.06);
+        rg.add_color_stop_rgba(1, P.ph[0], P.ph[1], P.ph[2], 0);
+        g.set_source(rg);
+        var ya = Math.max(ry, r.y), yz = Math.min(ry + rh, r.y + r.h);
+        if (yz > ya) { g.rectangle(r.x, ya, r.w, yz - ya); g.fill(); }
+        // scanlines (one fill)
+        K.rgba(g, P.scan, 0.22);
+        for (var sy = r.y + 1; sy < r.y + r.h; sy += 3) g.rectangle(r.x, sy, r.w, 1);
+        g.fill();
+        // vignette
+        var vg = g.pattern_create_radial(r.x + r.w / 2, r.y + r.h / 2, Math.min(r.w, r.h) * 0.35, r.x + r.w / 2, r.y + r.h / 2, r.w * 0.62);
+        vg.add_color_stop_rgba(0, 0, 0, 0, 0); vg.add_color_stop_rgba(1, 0, 0, 0, 0.55);
+        g.set_source(vg); g.rectangle_rounded(r.x, r.y, r.w, r.h, rad, rad); g.fill();
+        // tube rim
+        K.rgba(g, [0, 0, 0], 0.6); g.set_line_width(2); g.rectangle_rounded(r.x, r.y, r.w, r.h, rad, rad); g.stroke();
+        // hover decode
+        if (spec.ok && K.inPlot(ui.hover, pr)) {
+            var f = K.xf(ui.hover.x, pr), dbh = K.sampleDb(spec.db, f), hy = K.clamp(Yd(dbh), pr.y, pr.y + pr.h);
+            K.rgba(g, P.ph, 0.35); g.set_line_width(1); g.move_to(Math.round(ui.hover.x) + 0.5, pr.y); g.line_to(Math.round(ui.hover.x) + 0.5, pr.y + pr.h); g.stroke();
+            K.rgba(g, P.phHot, 1); g.move_to(ui.hover.x + 3, hy); g.arc(ui.hover.x, hy, 3, 0, K.TAU); g.fill();
+            K.readout(g, ui.hover.x, hy, f, dbh, P, big, pr, t);
+        }
+        K.badges(g, pr, ui, P, big);
+        var UI = { ink: P.uiInk, edge: P.dark ? P.ph : [0.1, 0.45, 0.2], alien: P.dark ? P.alien : [0.1, 0.45, 0.2], panel: P.dark ? [0, 0, 0, 0.6] : [1, 1, 1, 0.8],
+                   warn: P.warn, meter: P.dark ? P.meter : [0.1, 0.55, 0.25], meter2: P.dark ? P.meter2 : [0.45, 0.6, 0.1], dark: P.dark };
+        if (big) K.header(g, Lo, UI, self, ui.info);
+        K.meters(g, Lo.meter, meters, UI, big);
+    }
+    var self = { id: "crt", label: "Deep Space Signal", alien: "deep space signal",
+        blurb: "Intercepted transmission on a phosphor CRT: persistence trails, tears, snow, a stereo sigil and alien telemetry.",
+        cost: "big ≈ 40 paths: 6 trails + 3 glow (240 pts), 1 raster stroke, scanlines in 1 fill", draw: draw };
+    return self;
+};
+
+/*
+ * Skin: XENOGLYPH MONOLITH — 30 third-octave columns carved with an invented script.
+ * Glyphs light up from the base to the band level; the topmost lit glyph "speaks"
+ * (mutates ~9×/s with a glow), the rest slowly rewrite themselves. Peak hold = a
+ * bracket cap, Freeze = dashed ghost lintels. Hz labels under the columns.
+ *
+ * Cost/frame (big): 30 cols × ~26 rows ≈ 780 glyphs × ~4 segments ≈ 3k line segments,
+ * batched into 7 strokes (dim, 3 tiers, 2 glow layers, veins) + caps/freeze/labels ≈ 25 paths.
+ * Inline: 30 × 15 ≈ 450 glyphs. Theme: dark = obsidian/acid; light = sandstone/ink.
+ */
+AlienSkins.glyphs = function () {
+    var K = AlienKit, NB = 30, vals = null, pks = null, fzs = null;
+    function pal(th) {
+        var P;
+        if (th.dark) P = {
+            top: K.mix(th.bg, [0.04, 0.03, 0.07], 0.85), bot: K.mix(th.bg, [0.0, 0.0, 0.01], 0.9),
+            slab: [0.55, 0.45, 1.0], dim: [0.70, 0.65, 1.0], t1: [0.45, 0.30, 0.95], t2: [0.20, 0.85, 0.75], t3: [0.75, 1.0, 0.30],
+            hot: [0.95, 1.0, 0.85], ghost: [1.0, 0.62, 0.25], ink: [0.86, 0.88, 0.96], alien: [0.75, 1.0, 0.35],
+            panel: [0.02, 0.0, 0.05, 0.88], edge: [0.75, 1.0, 0.35], warn: [1.0, 0.33, 0.35], meter: [0.30, 0.90, 0.75], meter2: [0.75, 1.0, 0.30]
+        };
+        else P = {
+            top: K.mix(th.bg, [0.93, 0.88, 0.78], 0.8), bot: K.mix(th.bg, [0.80, 0.72, 0.60], 0.8),
+            slab: [0.45, 0.32, 0.18], dim: [0.35, 0.25, 0.15], t1: [0.45, 0.25, 0.10], t2: [0.10, 0.35, 0.45], t3: [0.55, 0.10, 0.45],
+            hot: [0.10, 0.05, 0.15], ghost: [0.85, 0.30, 0.05], ink: [0.15, 0.10, 0.08], alien: [0.45, 0.10, 0.40],
+            panel: [1, 0.97, 0.90, 0.9], edge: [0.45, 0.10, 0.40], warn: [0.85, 0.15, 0.15], meter: [0.10, 0.40, 0.50], meter2: [0.55, 0.10, 0.45]
+        };
+        P.dark = th.dark;
+        return P;
+    }
+    function draw(g, w, h, spec, peak, freeze, meters, t, theme, ui) {
+        var Lo = K.layout(w, h), r = Lo.plot, big = Lo.big, P = pal(theme);
+        K.panel(g, w, h, P.top, P.bot);
+        var lab = big ? 16 : 10, y0 = r.y + 3, y1 = r.y + r.h - lab;
+        var cellH = big ? 17 : 10.2, rows = Math.floor((y1 - y0) / cellH), colW = r.w / NB;
+        var gw = Math.min(colW * 0.55, cellH * 0.55), gh = cellH * 0.66;
+        var c, row, i;
+        // column slabs
+        K.rgba(g, P.slab, P.dark ? 0.045 : 0.08);
+        for (c = 0; c < NB; c++) g.rectangle(r.x + c * colW + 1.5, y0 - 1, colW - 3, y1 - y0 + 2);
+        g.fill();
+        var lit = [], pr = [], fr = [];
+        if (spec.ok) {
+            vals = K.bands(spec.db, NB, vals);
+            if (peak) pks = K.bands(peak, NB, pks);
+            if (freeze) fzs = K.bands(freeze, NB, fzs);
+            for (c = 0; c < NB; c++) {
+                lit[c] = Math.round(K.norm(vals[c], spec) * rows);
+                pr[c] = peak ? Math.round(K.norm(pks[c], spec) * rows) : 0;
+                fr[c] = freeze ? Math.round(K.norm(fzs[c], spec) * rows) : -1;
+            }
+        } else for (c = 0; c < NB; c++) { lit[c] = 0; pr[c] = 0; fr[c] = -1; }
+        function cell(c, row) { return [r.x + c * colW + (colW - gw) / 2, y1 - (row + 1) * cellH + (cellH - gh) / 2]; }
+        function gid(c, row, fast) {
+            var ep = fast ? Math.floor(t * 9 + K.hash(c, row, 3) * 9) : Math.floor(t * 0.3 + K.hash(c, row, 1) * 40);
+            return Math.floor(K.hash(c, row, ep) * K.NG);
+        }
+        // pass 1: dim (unlit) glyphs
+        g.set_line_width(big ? 1.1 : 0.8);
+        for (c = 0; c < NB; c++) for (row = lit[c]; row < rows; row++) { var p = cell(c, row); K.glyph(g, gid(c, row, false), p[0], p[1], gw, gh); }
+        K.rgba(g, P.dim, P.dark ? 0.08 : 0.13); g.stroke();
+        // energy veins
+        K.rgba(g, P.t2, P.dark ? 0.18 : 0.22); g.set_line_width(1);
+        for (c = 0; c < NB; c++) if (lit[c] > 1) { var vx = Math.round(r.x + (c + 0.5) * colW) + 0.5; g.move_to(vx, y1); g.line_to(vx, y1 - (lit[c] - 1) * cellH); }
+        g.stroke();
+        // pass 2: lit glyphs in 3 tiers by height
+        var tiers = [P.t1, P.t2, P.t3];
+        g.set_line_width(big ? 1.6 : 1.05);
+        for (var tr = 0; tr < 3; tr++) {
+            for (c = 0; c < NB; c++) {
+                var a = Math.floor(rows * tr / 3), b = Math.min(lit[c] - 1, Math.floor(rows * (tr + 1) / 3));
+                for (row = a; row < b; row++) { var q = cell(c, row); K.glyph(g, gid(c, row, false), q[0], q[1], gw, gh); }
+            }
+            K.rgba(g, tiers[tr], 0.92); g.stroke();
+        }
+        // pass 3: speaking glyphs (top of each column) with stacked glow
+        var gws = big ? [6, 3.2, 1.7] : [4, 2.2, 1.2], gas = P.dark ? [0.12, 0.3, 1] : [0.08, 0.2, 1];
+        for (var k = 0; k < 3; k++) {
+            for (c = 0; c < NB; c++) if (lit[c] > 0) { var s = cell(c, lit[c] - 1); K.glyph(g, gid(c, lit[c] - 1, true), s[0], s[1], gw, gh); }
+            K.rgba(g, k < 2 ? P.t3 : P.hot, gas[k]); g.set_line_width(gws[k]); g.stroke();
+        }
+        // peak caps
+        if (peak) {
+            K.rgba(g, P.hot, 0.75); g.set_line_width(big ? 1.4 : 1);
+            for (c = 0; c < NB; c++) {
+                if (pr[c] <= lit[c] || pr[c] < 1) continue;
+                var cx0 = r.x + c * colW + 2.5, cx1 = r.x + (c + 1) * colW - 2.5, py = Math.round(y1 - pr[c] * cellH) + 0.5;
+                g.move_to(cx0, py + 3); g.line_to(cx0, py); g.line_to(cx1, py); g.line_to(cx1, py + 3);
+            }
+            g.stroke();
+        }
+        // freeze lintels
+        if (freeze) {
+            K.rgba(g, P.ghost, 0.95); g.set_line_width(big ? 2 : 1.4); g.set_dash([3, 2]);
+            for (c = 0; c < NB; c++) { var fy = Math.round(y1 - fr[c] * cellH) + 0.5; g.move_to(r.x + c * colW + 1.5, fy); g.line_to(r.x + (c + 1) * colW - 1.5, fy); }
+            g.stroke(); g.set_dash([]);
+        }
+        // frequency labels under the columns
+        var lf = big ? [25, 50, 100, 200, 500, 1000, 2000, 5000, 10000, 20000] : [50, 100, 200, 500, 1000, 2000, 5000, 10000];
+        g.select_font_face(K.FONT); g.set_font_size(big ? 10 : 7.5);
+        K.rgba(g, P.ink, 0.6);
+        for (i = 0; i < lf.length; i++) {
+            var lx = K.fx(lf[i], r), ls = K.shortHz(lf[i]), lw = K.textW(g, ls);
+            K.text(g, ls, K.clamp(lx - lw / 2, r.x + 2, r.x + r.w - lw - 2), r.y + r.h - (big ? 3 : 1.5));
+        }
+        K.rgba(g, P.ink, 0.25); g.set_line_width(1);
+        for (i = 0; i < lf.length; i++) { var tx = Math.round(K.fx(lf[i], r)) + 0.5; g.move_to(tx, y1 + 1); g.line_to(tx, y1 + (big ? 4 : 2.5)); }
+        g.stroke();
+        // hover
+        if (spec.ok && K.inPlot(ui.hover, r)) {
+            var hc = K.clamp(Math.floor((ui.hover.x - r.x) / colW), 0, NB - 1);
+            var f = K.xf(ui.hover.x, r), dbh = K.sampleDb(spec.db, f);
+            K.rgba(g, P.edge, 0.8); g.set_line_width(1);
+            K.chamfer(g, r.x + hc * colW + 0.5, y0 - 1, colW - 1, y1 - y0 + 2, 3); g.stroke();
+            var hy = y1 - Math.max(1, lit[hc]) * cellH + cellH / 2;
+            K.readout(g, r.x + (hc + 0.5) * colW, hy, f, dbh, P, big, r, t);
+        }
+        K.badges(g, r, ui, P, big);
+        if (big) K.header(g, Lo, P, self, ui.info);
+        K.meters(g, Lo.meter, meters, P, big);
+    }
+    var self = { id: "glyphs", label: "Xenoglyph Monolith", alien: "xenoglyph",
+        blurb: "Third-octave columns carved in an invented script; glyphs light to the band level and the top one keeps mutating.",
+        cost: "big ≈ 25 paths, ~3k line segments in 7 batched strokes", draw: draw };
+    return self;
+};
+
+/*
+ * Skin: ABYSSAL BLOOM — a bioluminescent sea organism. Each log-frequency band is a
+ * tendril growing from a living membrane; its height is the band level, it sways and
+ * curls with time, and its tip is a photophore that swells with energy. Peak hold =
+ * drifting spores, Freeze = a dashed ghost membrane through the frozen tips.
+ * Frequency reference = ruler etched into the membrane; dB = faint depth markers.
+ *
+ * Cost/frame (big): ~30 fills/strokes, ~84 tendrils × 6 bezier strokes batched into
+ * 6 paths (2 width groups × 3 glow layers), 3 tip paths, 4 gradients (+meters ≈ 12).
+ * Inline uses 44 tendrils. Theme: dark/mid = abyss; light = shallow lagoon (ink on sand).
+ */
+AlienSkins.bloom = function () {
+    var K = AlienKit, vals = null, pks = null, fzs = null;
+    var tx = null, ty = null, tv = null;
+    function pal(th) {
+        var P;
+        if (th.dark) P = {
+            top: K.mix(th.bg, [0.0, 0.06, 0.10], 0.85), bot: K.mix(th.bg, [0.0, 0.0, 0.02], 0.9),
+            ray: [0.4, 0.95, 1.0], body: [0.22, 0.05, 0.30], bodyHi: [0.75, 0.25, 0.85],
+            c1: [1.0, 0.22, 0.70], c2: [0.62, 0.40, 1.0], c3: [0.20, 1.0, 0.88], tip: [0.88, 1.0, 0.96],
+            spore: [0.95, 1.0, 1.0], ghost: [1.0, 0.76, 0.32], ink: [0.80, 0.96, 0.96], alien: [0.45, 1.0, 0.85],
+            panel: [0.0, 0.03, 0.05, 0.86], edge: [0.30, 1.0, 0.88], warn: [1.0, 0.35, 0.40], meter: [0.25, 1.0, 0.85], meter2: [0.75, 0.40, 1.0],
+            snow: [0.7, 1.0, 0.95], add: 1
+        };
+        else P = {
+            top: K.mix(th.bg, [0.88, 0.97, 0.96], 0.8), bot: K.mix(th.bg, [0.70, 0.86, 0.86], 0.8),
+            ray: [1, 1, 1], body: [0.55, 0.40, 0.55], bodyHi: [0.85, 0.60, 0.80],
+            c1: [0.80, 0.05, 0.45], c2: [0.40, 0.18, 0.80], c3: [0.0, 0.50, 0.52], tip: [0.10, 0.12, 0.25],
+            spore: [0.15, 0.20, 0.35], ghost: [0.85, 0.35, 0.10], ink: [0.10, 0.14, 0.22], alien: [0.0, 0.45, 0.45],
+            panel: [1, 1, 1, 0.88], edge: [0.0, 0.50, 0.52], warn: [0.90, 0.20, 0.25], meter: [0.0, 0.55, 0.55], meter2: [0.45, 0.2, 0.8],
+            snow: [1, 1, 1], add: 0
+        };
+        P.dark = th.dark;
+        return P;
+    }
+    function hgrad(g, r, P, a) {
+        var gr = g.pattern_create_linear(r.x, 0, r.x + r.w, 0);
+        gr.add_color_stop_rgba(0, P.c1[0], P.c1[1], P.c1[2], a);
+        gr.add_color_stop_rgba(0.45, P.c2[0], P.c2[1], P.c2[2], a);
+        gr.add_color_stop_rgba(1, P.c3[0], P.c3[1], P.c3[2], a);
+        return gr;
+    }
+    function draw(g, w, h, spec, peak, freeze, meters, t, theme, ui) {
+        var Lo = K.layout(w, h), r = Lo.plot, big = Lo.big, P = pal(theme), s = big ? 1.6 : 1;
+        var N = big ? 84 : 44, i, k;
+        K.panel(g, w, h, P.top, P.bot);
+        // caustic light shafts (3 gradient trapezoids)
+        for (k = 0; k < 3; k++) {
+            var cx = r.x + r.w * (0.18 + 0.32 * k + 0.06 * Math.sin(t * 0.13 + k * 2.1));
+            var gr = g.pattern_create_linear(0, r.y, 0, r.y + r.h);
+            gr.add_color_stop_rgba(0, P.ray[0], P.ray[1], P.ray[2], P.add ? 0.07 : 0.35);
+            gr.add_color_stop_rgba(1, P.ray[0], P.ray[1], P.ray[2], 0);
+            g.set_source(gr);
+            var tw = 14 * s, bw = 70 * s, sk = 40 * s * Math.sin(t * 0.09 + k);
+            g.move_to(cx - tw, r.y); g.line_to(cx + tw, r.y); g.line_to(cx + bw + sk, r.y + r.h); g.line_to(cx - bw + sk, r.y + r.h); g.close_path();
+            g.fill();
+        }
+        var bodyH = big ? 18 : 10, base = r.y + r.h - bodyH;
+        // depth markers (dB)
+        g.set_line_width(1); g.set_dash([2, 5]);
+        K.rgba(g, P.ink, 0.10);
+        for (var db = 0; db > spec.floor + 4; db -= 20) {
+            var y = base - (base - r.y - 4) * K.norm(db, spec);
+            g.move_to(r.x + 20, Math.round(y) + 0.5); g.line_to(r.x + r.w, Math.round(y) + 0.5);
+        }
+        g.stroke(); g.set_dash([]);
+        g.select_font_face(K.FONT); g.set_font_size(big ? 9.5 : 7);
+        K.rgba(g, P.ink, 0.4);
+        for (db = 0; db > spec.floor + 4; db -= (big ? 20 : 40)) {
+            y = base - (base - r.y - 4) * K.norm(db, spec);
+            if (y > r.y + 8) K.text(g, String(db), r.x + 3, y + 3);
+        }
+        // marine snow (stateless particles drifting up)
+        K.rgba(g, P.snow, P.add ? 0.28 : 0.6);
+        var np = big ? 60 : 28;
+        for (k = 0; k < np; k++) {
+            var px = r.x + ((K.hash(k, 1, 0) + t * 0.004 * (K.hash(k, 2, 0) - 0.5)) % 1 + 1) % 1 * r.w;
+            var py = r.y + r.h - ((K.hash(k, 3, 0) + t * 0.02 * (0.3 + K.hash(k, 4, 0))) % 1) * r.h;
+            var ps = (0.6 + K.hash(k, 5, 0)) * s;
+            g.rectangle(px, py, ps, ps);
+        }
+        g.fill();
+        if (!spec.ok) return finish();
+        vals = K.bands(spec.db, N, vals);
+        if (!tx || tx.length !== N) { tx = new Float64Array(N); ty = new Float64Array(N); tv = new Float64Array(N); }
+        var reach = base - r.y - 6;
+        // tendrils: two width groups × three glow layers, each batched into one path with a horizontal gradient source
+        var widths = big ? [7, 3.2, 1.4] : [4.5, 2.2, 1.0], alphas = P.add ? [0.10, 0.28, 0.95] : [0.10, 0.25, 0.9];
+        var grads = [hgrad(g, r, P, alphas[0]), hgrad(g, r, P, alphas[1]), hgrad(g, r, P, alphas[2])];
+        var split = Math.round(N * 0.28);
+        for (i = 0; i < N; i++) {
+            var v = K.norm(vals[i], spec);
+            tv[i] = v;
+            var len = v * reach, x0 = r.x + r.w * (i + 0.5) / N;
+            var sw = Math.sin(t * (0.9 + 0.5 * K.hash(i, 7, 0)) + i * 0.55) * (0.14 + 0.16 * K.hash(i, 8, 0));
+            tx[i] = x0 + sw * len * 0.28; ty[i] = base - len;
+        }
+        for (var grp = 0; grp < 2; grp++) {
+            for (k = 0; k < 3; k++) {
+                for (i = grp ? split : 0; i < (grp ? N : split); i++) {
+                    var L = base - ty[i]; if (L < 1.5) continue;
+                    var bx = r.x + r.w * (i + 0.5) / N, d = tx[i] - bx;
+                    g.move_to(bx, base + 2);
+                    g.curve_to(bx - d * 0.6, base - L * 0.35, tx[i] + d * 0.9, base - L * 0.7, tx[i], ty[i]);
+                }
+                g.set_source(grads[k]);
+                g.set_line_width(widths[k] * (grp ? 1 : 1.7));
+                g.set_line_cap("round");
+                g.stroke();
+            }
+        }
+        g.set_line_cap("butt");
+        // photophores: halo (gradient) + core
+        g.set_source(hgrad(g, r, P, P.add ? 0.22 : 0.18));
+        for (i = 0; i < N; i++) if (tv[i] > 0.08) { var hr = (2 + tv[i] * tv[i] * 9) * s; g.move_to(tx[i] + hr, ty[i]); g.arc(tx[i], ty[i], hr, 0, K.TAU); }
+        g.fill();
+        K.rgba(g, P.tip, 0.95);
+        for (i = 0; i < N; i++) if (tv[i] > 0.08) { var cr = (0.7 + tv[i] * 2.2) * s; g.move_to(tx[i] + cr, ty[i]); g.arc(tx[i], ty[i], cr, 0, K.TAU); }
+        g.fill();
+        // spores = peak hold
+        if (peak) {
+            pks = K.bands(peak, N, pks);
+            K.rgba(g, P.spore, 0.6); g.set_line_width(big ? 1.1 : 0.8);
+            for (i = 0; i < N; i++) {
+                var pv = K.norm(pks[i], spec);
+                if (pv < tv[i] + 0.03 || pv < 0.05) continue;
+                var sx = r.x + r.w * (i + 0.5) / N + Math.sin(t * 0.8 + i) * 2 * s, sy = base - pv * reach;
+                var sr = (1 + 0.4 * Math.sin(t * 3 + i)) * 1.3 * s;
+                g.move_to(sx + sr, sy); g.arc(sx, sy, sr, 0, K.TAU);
+            }
+            g.stroke();
+        }
+        // ghost membrane = freeze
+        if (freeze) {
+            fzs = K.bands(freeze, N, fzs);
+            K.rgba(g, P.ghost, 0.9); g.set_line_width(big ? 1.6 : 1.2); g.set_dash([4, 3]);
+            for (i = 0; i < N; i++) {
+                var fy = base - K.norm(fzs[i], spec) * reach, fxp = r.x + r.w * (i + 0.5) / N;
+                if (i === 0) g.move_to(fxp, fy); else g.line_to(fxp, fy);
+            }
+            g.stroke(); g.set_dash([]);
+        }
+        return finish();
+
+        function finish() {
+            // living membrane (body) with an etched frequency ruler
+            var bgr = g.pattern_create_linear(0, base - 3, 0, r.y + r.h);
+            bgr.add_color_stop_rgba(0, P.bodyHi[0], P.bodyHi[1], P.bodyHi[2], 0.95);
+            bgr.add_color_stop_rgba(1, P.body[0], P.body[1], P.body[2], 1);
+            g.set_source(bgr);
+            g.move_to(r.x, r.y + r.h);
+            for (var xx = 0; xx <= 48; xx++) {
+                var X = r.x + r.w * xx / 48;
+                g.line_to(X, base + Math.sin(xx * 0.9 + t * 1.7) * 1.2 * s - 1);
+            }
+            g.line_to(r.x + r.w, r.y + r.h); g.close_path(); g.fill();
+            var lf = big ? [20, 50, 100, 200, 500, 1000, 2000, 5000, 10000, 20000] : [50, 100, 200, 500, 1000, 2000, 5000, 10000];
+            g.select_font_face(K.FONT); g.set_font_size(big ? 10 : 7.5);
+            K.rgba(g, P.dark ? [1, 1, 1] : [0.1, 0.05, 0.12], 0.7);
+            for (var j = 0; j < lf.length; j++) {
+                var lx = K.fx(lf[j], r), ls = K.shortHz(lf[j]), lw = K.textW(g, ls);
+                K.text(g, ls, K.clamp(lx - lw / 2, r.x + 2, r.x + r.w - lw - 2), r.y + r.h - (big ? 4 : 2));
+            }
+            if (spec.ok && K.inPlot(ui.hover, r)) {
+                var f = K.xf(ui.hover.x, r), dbh = K.sampleDb(spec.db, f);
+                var bi = K.clamp(Math.floor((ui.hover.x - r.x) / r.w * N), 0, N - 1);
+                K.rgba(g, P.ink, 0.3); g.set_line_width(1);
+                g.move_to(Math.round(ui.hover.x) + 0.5, r.y); g.line_to(Math.round(ui.hover.x) + 0.5, base); g.stroke();
+                if (tx) { K.rgba(g, P.edge, 0.9); g.set_line_width(1.2); g.move_to(tx[bi] + 6 * s, ty[bi]); g.arc(tx[bi], ty[bi], 6 * s, 0, K.TAU); g.stroke(); }
+                K.readout(g, tx ? tx[bi] : ui.hover.x, tx ? ty[bi] : ui.hover.y, f, dbh, P, big, r, t);
+            }
+            K.badges(g, r, ui, P, big);
+            if (big) K.header(g, Lo, P, self, ui.info);
+            K.meters(g, Lo.meter, meters, P, big);
+        }
+    }
+    var self = { id: "bloom", label: "Abyssal Bloom", alien: "abyssal bloom",
+        blurb: "Bioluminescent organism: every band is a swaying tendril with a photophore tip; peaks drift as spores.",
+        cost: "big ≈ 30 paths, 84 tendrils → 6 batched bezier strokes, 4 gradients", draw: draw };
+    return self;
+};
+
+/*
  * Spektra — spectrum analyzer display for Max for Live (Max 9, v8ui)
  *
  * One script, two roles: analyzer (reads a device-local ring buffer~ written
@@ -247,6 +1706,8 @@ WindowFit.prototype.shown = function (shown, now) {
  *   ring <buffer>  meta <buffer>  sr <hz>  fft <0-3>  avg <0-3>  smooth <0-3>
  *   slope <dB/oct>  chan <0-4>  range <floor dB>  freeze <0/1>  resetpeak
  *   bigview <0/1>  active <0/1> (strip: View switch; 0 = hidden, no analysis, no redraws)  stats (console line)
+ *   skin <0-5 | id>  (alien branch: classic, dome, terrain, signal, glyph, bloom; src/shared/skin-theme.js)
+ *   calm <0/1>       (animated skins: 1 = no animation, redraw only when something changes)
  * Group publishing (inline instance only, sent directly, needs group-core.js + group-store.js):
  *   pub <buffer>   this device's ---spektra_pub buffer~ (its name prefix is the member id)
  *   group <0-4>    Off / A-D     songbeat <beats>  (plugsync~, for bar numbers)     init (after live.thisdevice)
@@ -293,7 +1754,7 @@ var FONT_BOLD = "Ableton Sans Bold";
 
 // ------------------------------------------------------------------ state
 var cfg = { sr: 48000, fftIndex: 1, avgIndex: 1, smoothIndex: 2, slope: 4.5,
-            chan: 0, floor: -90, freeze: 0, big: 0 };
+            chan: 0, floor: -90, freeze: 0, big: 0, skin: "classic", calm: 0 };
 
 var ringBuf = null, metaBuf = null;
 var eng = null;              // analyzer state, rebuilt on fft/sr change
@@ -324,7 +1785,55 @@ function freeze(v) {
     redraw();
 }
 function resetpeak() { if (eng) { resetPeak(eng); if (AVG_TAUS[cfg.avgIndex] < 0) resetAverage(eng); eng.meters.clip = [0, 0]; } redraw(); }
-function bigview(v) { cfg.big = (+v) ? 1 : 0; if (gate) gate.roleKnown = true; }
+function bigview(v) { cfg.big = (+v) ? 1 : 0; if (gate) { gate.roleKnown = true; applyMotion(); } }
+// ------------------------------------------------------------------ skins (alien branch)
+// Classic draws below; the other skins draw through AlienSkins (src/alien), fed from this engine. Animated
+// skins redraw at a frame cap (~30 fps window, ~15 fps strip) only while shown; Calm stops the animation
+// (the skin's clock stops) and goes back to redrawing only when something changes.
+var SKIN_CAP_BIG = 33, SKIN_CAP_STRIP = 66, SCOPE_N = 256;
+var skinInst = null, skinT0 = Date.now(), skinCalmT = 0;
+var skinSpec = { db: new Float64Array(NPTS), f: null, n: NPTS, floor: -90, top: DB_TOP, ok: false };
+var skinPeak = new Float64Array(NPTS), skinFreeze = new Float64Array(NPTS);
+function skinInfo() { return typeof SpektraSkins !== "undefined" ? SpektraSkins.get(cfg.skin) : { id: "classic", motion: false, analyzer: null }; }
+function skinDrawable() { var S = skinInfo(); return !!(S.analyzer && typeof AlienSkins !== "undefined" && AlienSkins[S.analyzer] && typeof AlienKit !== "undefined"); }
+function applyMotion() { if (gate) gate.setMotion(skinInfo().motion && !cfg.calm && skinDrawable() ? (cfg.big ? SKIN_CAP_BIG : SKIN_CAP_STRIP) : 0); }
+function skin(v) {
+    var id = typeof SpektraSkins !== "undefined" ? SpektraSkins.index(v) : "classic";
+    if (id === cfg.skin) return;                          // unchanged (e.g. the Skin menu at load): nothing to redraw
+    cfg.skin = id; skinInst = null; pal = computePalette(pal ? pal.bg : null);
+    applyMotion(); redraw();
+}
+function calm(v) {
+    var c = (+v) ? 1 : 0;
+    if (c === cfg.calm) return;
+    cfg.calm = c; if (c) skinCalmT = Date.now() - skinT0; else skinT0 = Date.now() - skinCalmT;
+    applyMotion(); redraw();
+}
+function skinTime(now) { return (cfg.calm ? skinCalmT : now - skinT0) / 1000; }
+function drawSkin(W, H, now) {
+    var S = skinInfo();
+    if (!skinInst || skinInst.id !== S.analyzer) skinInst = AlienSkins[S.analyzer]();
+    var e = eng, ok = !!(e && e.hasData), i;
+    skinSpec.ok = ok; skinSpec.floor = cfg.floor;
+    if (e) {
+        skinSpec.f = e.gridF;
+        for (i = 0; i < NPTS; i++) {
+            var sl = slopeDb(e.gridF[i], cfg.slope);
+            skinSpec.db[i] = e.dbRaw[i] + sl;
+            skinPeak[i] = e.peakRaw[i] + sl;
+            if (e.frozen) skinFreeze[i] = e.frozen[i] + sl;
+        }
+    }
+    var badges = [];                                      // the same badges as Classic, drawn by the skin
+    if (cfg.chan !== 0) badges.push([CHAN_LABELS[cfg.chan].toUpperCase(), "accent"]);
+    if (cfg.freeze) badges.push(["FROZEN", "ghost"]);
+    if (AVG_TAUS[cfg.avgIndex] < 0) badges.push(["\u221e AVG", "label"]);
+    var info = "FFT " + FFT_SIZES[cfg.fftIndex] + "  \u00b7  Avg " + AVG_LABELS[cfg.avgIndex] + "  \u00b7  " +
+               SMOOTH_LABELS[cfg.smoothIndex] + "  \u00b7  Slope " + cfg.slope.toFixed(1) + " dB/oct  \u00b7  " +
+               CHAN_LABELS[cfg.chan] + "  \u00b7  " + (cfg.sr / 1000).toFixed(1) + " kHz" + (cfg.calm ? "  \u00b7  calm" : "");
+    skinInst.draw(mgraphics, W, H, skinSpec, ok ? skinPeak : null, ok && e.frozen ? skinFreeze : null,
+                  e ? e.meters : null, skinTime(now), AlienKit.theme(pal.bg), { hover: hover, badges: badges, info: info });
+}
 
 // ------------------------------------------------------------------ group publishing
 // Ring channel 3 carries plugphasor~'s beat phase, written sample-aligned with L/R by poke~.
@@ -773,6 +2282,10 @@ function updateMeters(e, L, R, off, count, dt, now) {
     var den = Math.sqrt(m.eLL * m.eRR);
     m.corr = den > 1e-10 ? clamp(m.eLR / den, -1, 1) : 0;
     m.active = den > 1e-10;
+    if (cfg.skin !== "classic") {                        // newest SCOPE_N sample pairs (decimated x2) for the Signal skin's sigil
+        var sc = m.scope || (m.scope = { L: new Float32Array(SCOPE_N), R: new Float32Array(SCOPE_N), n: SCOPE_N }), end = off + count;
+        for (i = 0; i < SCOPE_N; i++) { var j = end - (SCOPE_N - i) * 2; if (j < 0) j = 0; sc.L[i] = L[j]; sc.R[i] = R[j]; }
+    }
 }
 
 // ------------------------------------------------------------------ palette
@@ -782,36 +2295,7 @@ function luma(c) { return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]; }
 function mix(a, b, t) { return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t, 1]; }
 
 var DEFAULT_BG = [0.08, 0.085, 0.095, 1];
-function computePalette(bg) {
-    bg = bg || readColor("live_lcd_bg") || (pal ? pal.bg : DEFAULT_BG);
-    var L = luma(bg), p = { bg: bg };
-    if (L < 0.25) {
-        p.family = "dark";
-        p.accent = [0.30, 0.86, 0.95, 1]; p.accent2 = [0.55, 0.45, 1.0, 1];
-        p.text = [0.86, 0.9, 0.94, 1]; p.ghost = [1.0, 0.72, 0.35, 1];
-        p.bgTop = mix(bg, [0.10, 0.16, 0.22, 1], 0.55); p.bgBot = mix(bg, [0, 0, 0, 1], 0.35);
-    } else if (L < 0.6) {
-        p.family = "mid";
-        p.accent = [1.0, 0.72, 0.28, 1]; p.accent2 = [1.0, 0.42, 0.25, 1];
-        p.text = [0.95, 0.94, 0.9, 1]; p.ghost = [0.45, 0.85, 1.0, 1];
-        p.bgTop = mix(bg, [0.30, 0.28, 0.25, 1], 0.35); p.bgBot = mix(bg, [0.08, 0.08, 0.09, 1], 0.45);
-    } else {
-        p.family = "light";
-        p.accent = [0.22, 0.30, 0.86, 1]; p.accent2 = [0.62, 0.25, 0.85, 1];
-        p.text = [0.16, 0.17, 0.22, 1]; p.ghost = [0.90, 0.35, 0.20, 1];
-        p.bgTop = mix(bg, [1, 1, 1, 1], 0.55); p.bgBot = mix(bg, [0.80, 0.82, 0.88, 1], 0.35);
-    }
-    p.dark = L < 0.6;
-    p.grid = [p.text[0], p.text[1], p.text[2], p.dark ? 0.07 : 0.10];
-    p.gridMajor = [p.text[0], p.text[1], p.text[2], p.dark ? 0.15 : 0.20];
-    p.label = [p.text[0], p.text[1], p.text[2], 0.55];
-    p.peak = p.dark ? [1, 1, 1, 0.55] : [0.1, 0.1, 0.2, 0.5];
-    p.panel = p.dark ? [0, 0, 0, 0.62] : [1, 1, 1, 0.85];
-    p.warn = [1.0, 0.33, 0.30, 1];
-    p.meterRms = p.accent; p.meterPk = mix(p.accent, [1, 1, 1, 1], 0.5);
-    p.corner = readColor("live_surface_bg") || (pal && pal.corner) || p.bgBot;
-    return p;
-}
+function computePalette(bg) { return SpektraSkins.palette("analyzer", cfg.skin, bg, pal); }   // src/shared/skin-theme.js
 
 // ------------------------------------------------------------------ geometry
 function freqToX(f, r) { return r.x + r.w * Math.log(f / F_MIN) / Math.log(F_MAX / F_MIN); }
@@ -855,6 +2339,14 @@ function paint() {
 
     var sz = mgraphics.size, W = sz[0], H = sz[1];
     var Lo = layout(W, H);
+    if (cfg.skin !== "classic" && skinDrawable()) {      // alien skin: it draws background, plot, badges, meters and readout
+        ok = layer(function drawSkinLayer() { drawSkin(W, H, now); }) && ok;
+        var sg = frameSig(Lo);
+        idle.frames = sg === idle.sig ? idle.frames + 1 : 0; idle.sig = sg;
+        if (idle.frames === 0) idle.idx = -1;
+        gate.painted(now, Date.now() - now, !ok);
+        return;
+    }
     ok = layer(drawBackground, Lo) && ok;
     ok = layer(drawGrid, Lo.plot, Lo) && ok;
     if (eng && eng.hasData) {
@@ -1237,6 +2729,7 @@ class MGraphicsShim {
   rectangle(x, y, w, h) { this.ctx.rect(x, y, w, h); }
   rectangle_rounded(x, y, w, h, ow, oh) { this.ctx.roundRect(x, y, w, h, Math.min(ow, oh) / 2); }
   arc(x, y, r, a1, a2) { this.ctx.arc(x, y, r, a1, a2); }
+  arc_negative(x, y, r, a1, a2) { this.ctx.arc(x, y, Math.max(0, r), a1, a2, true); }
   ellipse(x, y, w, h) { this.ctx.ellipse(x + w / 2, y + h / 2, w / 2, h / 2, 0, 0, Math.PI * 2); }
   fill() { this.ctx.fill(); this.ctx.beginPath(); }
   fill_preserve() { this.ctx.fill(); }
@@ -1278,7 +2771,7 @@ class BufferShim {
 const maxShim = { getcolor: (name) => THEME[name] || [0, 0, 0, 1] };
 
 const SPEKTRA_EXPORTS = ['paint', 'onidle', 'onidleout', 'onclick', 'ondrag', 'ring', 'meta', 'sr', 'fft', 'avg',
-  'smooth', 'slope', 'chan', 'range', 'freeze', 'resetpeak', 'bigview', 'notifydeleted'];
+  'smooth', 'slope', 'chan', 'range', 'freeze', 'resetpeak', 'bigview', 'notifydeleted', 'skin', 'calm', 'stats', 'active'];
 
 // Instantiate a device script on a canvas — the equivalent of one v8ui box.
 // exportsList: script functions to expose; globals: extra names injected (e.g. groupSource).
@@ -1291,6 +2784,7 @@ function createV8ui(canvas, src, onOutlet, exportsList = SPEKTRA_EXPORTS, global
   const api = factory.call(host, mg, TaskShim, BufferShim, maxShim, (...a) => console.log(...a),
     (i, ...a) => onOutlet && onOutlet(a.flat()), undefined, ...gNames.map((n) => globals[n]));
   mg.onpaint = () => { mg.begin(); api.paint(); };
+  api.paintNow = () => { mg.begin(); api.paint(); };   // tests / timing: one synchronous paint
   const pos = (ev) => { const r = canvas.getBoundingClientRect(); return [ev.clientX - r.left, ev.clientY - r.top]; };
   let down = false;
   canvas.addEventListener('mousemove', (ev) => { if (!down) api.onidle && api.onidle(...pos(ev)); });
@@ -1400,6 +2894,13 @@ window.SpektraShim = { createV8ui, createFakeAudio, setTheme: (t) => { THEME = t
   setVariant(q.get('variant') || 'dark');
 
   make(document.getElementById('inline'));
+  // skin + calm (alien branch): the device's Skin menu / Calm toggle send these to every view
+  let skinId = 'classic', calmOn = 0;
+  const setSkin = (id) => { skinId = id; send('skin', id); document.querySelectorAll('#skins button').forEach((b) => b.classList.toggle('on', b.dataset.s === id)); };
+  const setCalm = (v) => { calmOn = v ? 1 : 0; send('calm', calmOn); document.getElementById('calm').classList.toggle('on', !!calmOn); };
+  document.querySelectorAll('#skins button').forEach((b) => b.onclick = () => setSkin(b.dataset.s));
+  document.getElementById('calm').onclick = () => setCalm(!calmOn);
+  window.__views = views;
 
   // live.tab
   document.querySelectorAll('#chan div').forEach((d, i, all) => d.onclick = () => {
@@ -1455,6 +2956,7 @@ window.SpektraShim = { createV8ui, createFakeAudio, setTheme: (t) => { THEME = t
       document.querySelectorAll('.lmenu select').forEach((s) => bigView[s.dataset.msg](s.selectedIndex));
       document.querySelectorAll('#chan div').forEach((d, i) => d.classList.contains('on') && bigView.chan(i));
       document.querySelectorAll('.ldial').forEach((d) => bigView[d.dataset.msg](+d.querySelector('.v').textContent.split(' ')[0]));
+      bigView.skin(skinId); bigView.calm(calmOn);
     }
   };
   document.getElementById('openBig').onclick = openBig;
@@ -1469,6 +2971,8 @@ window.SpektraShim = { createV8ui, createFakeAudio, setTheme: (t) => { THEME = t
   win.querySelector('.dots span').onclick = () => win.classList.remove('open');
 
   // screenshot / demo hooks: ?big=1&demo=1
+  if (q.get('skin')) setSkin(q.get('skin'));
+  if (q.get('calm') === '1') setCalm(1);
   if (q.get('big') === '1') openBig();
   if (q.get('demo') === '1') {
     setTimeout(() => { fz.click(); }, 1500);

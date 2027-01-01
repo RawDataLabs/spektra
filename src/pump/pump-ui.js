@@ -211,12 +211,14 @@ var skinId = "classic", skinCalm = 0, skinT0 = Date.now(), skinCalmT = 0, SKIN_C
 function skinMotion() { var S = typeof SpektraSkins !== "undefined" ? SpektraSkins.get(skinId) : null; gate.setMotion(S && S.motion && !skinCalm ? SKIN_CAP : 0); }
 function skin(v) {
     var id = typeof SpektraSkins !== "undefined" ? SpektraSkins.index(v) : "classic";
-    if (id !== skinId) { skinId = id; pal = palette(pal ? pal.bg : null); }
+    if (id === skinId) return;
+    skinId = id; pal = palette(pal ? pal.bg : null);
     skinMotion(); gate.dirty = true;
 }
 function calm(v) {
     var c = (+v) ? 1 : 0;
-    if (c !== skinCalm) { skinCalm = c; if (c) skinCalmT = Date.now() - skinT0; else skinT0 = Date.now() - skinCalmT; }
+    if (c === skinCalm) return;
+    skinCalm = c; if (c) skinCalmT = Date.now() - skinT0; else skinT0 = Date.now() - skinCalmT;
     skinMotion(); gate.dirty = true;
 }   // src/shared/skin-theme.js
 
