@@ -12,6 +12,12 @@
  * window, sent by a loadbang in the window's subpatcher): a never-opened window never draws. With
  * no role message after ROLE_WAIT_MS it draws (fails towards drawing, never towards frozen).
  *
+ * Motion (alien branch): an animated skin calls setMotion(ms) with its frame cap (33 ms = ~30 fps in a
+ * window, 66 ms = ~15 fps in the strip). While motion is on, the view requests one redraw per cap interval
+ * whether or not anything changed, and never more often, input and data included, but still only while
+ * active, open and painted by Max (the probe rule above applies unchanged). setMotion(0) (Classic, or
+ * Calm) goes back to change-only redraws, exactly as without motion.
+ *
  * Stats ("stats" message, or alt-click a view): one console line per view with paints/s,
  * redraw requests/s and paint times since the last stats line (or load).
  */
@@ -19,7 +25,7 @@ var PROBE_AFTER_MS = 1500, PROBE_MS = 500, ROLE_WAIT_MS = 1000;
 function RenderGate(role) {
     var now = Date.now();
     this.role = role; this.active = 1; this.dirty = true; this.hiddenAt = 0; this.born = now; this.roleKnown = false;
-    this.lastReq = 0; this.pendingSince = 0; this.lastPaint = 0;
+    this.lastReq = 0; this.pendingSince = 0; this.lastPaint = 0; this.motionMs = 0;
     this.st = { t0: now, req: 0, paints: 0, ms: 0, slow: 0, errors: 0, unasked: 0 };
 }
 RenderGate.prototype.request = function (now) {
@@ -32,9 +38,18 @@ RenderGate.prototype.request = function (now) {
 RenderGate.prototype.tick = function (now, shown, changed) {
     if (!this.active || shown === false) return false;
     if (!this.roleKnown && now - this.born < ROLE_WAIT_MS) return false;
-    if (!(this.dirty || changed)) return false;
+    if (this.motionMs > 0) {                             // animated skin: one frame per cap interval (4 ms Task jitter allowed)
+        if (now - this.lastReq < this.motionMs - 4) return false;
+    } else if (!(this.dirty || changed)) return false;
     if (this.pendingSince && now - this.pendingSince > PROBE_AFTER_MS && now - this.lastReq < PROBE_MS) return false;
     this.request(now);
+    return true;
+};
+// Animated skins: frame cap in ms (0 = off: Classic, or Calm). Returns true when it changed.
+RenderGate.prototype.setMotion = function (ms) {
+    ms = ms > 0 ? Math.max(16, +ms) : 0;
+    if (ms === this.motionMs) return false;
+    this.motionMs = ms; this.dirty = true;
     return true;
 };
 // Max is drawing this view (paint called recently): the view may do its per-frame work.
@@ -61,7 +76,7 @@ RenderGate.prototype.report = function (now, label, extra) {
     var line = label + ": " + (s.paints / sec).toFixed(1) + " paints/s, " + (s.req / sec).toFixed(1) + " redraw requests/s, paint avg " +
         (s.paints ? (s.ms / s.paints).toFixed(1) : "0.0") + " ms, slowest " + s.slow.toFixed(0) + " ms, " + s.unasked + " paints without a request" +
         (s.errors ? ", " + s.errors + " paint errors" : "") + (extra ? ", " + extra : "") +
-        " over " + sec.toFixed(0) + " s (" + (this.active ? (this.painting(now) ? "shown" : "not painted by Max") : "hidden") + ")";
+        (this.motionMs ? ", motion cap " + this.motionMs + " ms" : "") + " over " + sec.toFixed(0) + " s (" + (this.active ? (this.painting(now) ? "shown" : "not painted by Max") : "hidden") + ")";
     this.st = { t0: now, req: 0, paints: 0, ms: 0, slow: 0, errors: 0, unasked: 0 };
     try { post(line + "\n"); } catch (e) { }
     return line;
