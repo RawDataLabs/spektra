@@ -2,7 +2,7 @@
 // the repo's main sources:
 //   base/Spektra-0.9.0.amxd          shipped 0.9.0 device (from dist.zip)
 //   src/spektra-alien.js             0.9.0 script + 0.9.1 meter fix + skin dispatch
-//   ../kit.js, ../skins/*.js         alien skins (same code as the preview page)
+//   src/alien/kit.js, src/alien/skins/*.js   alien skins (same code as the preview page and the alien branch's devices)
 // Patch changes: 0.9.1 stereo fix (plain plugin~/plugout~), embedded script renamed to
 // spektra-alien.js (inline + big view), new "Skin" live.menu (Stored Only, default Classic)
 // next to a narrower Big View button, sent as "skin <i>" on ---spektra_cfg and re-sent at init.
@@ -22,8 +22,8 @@ const SKIN_MENU = ['Classic', 'Dome', 'Terrain', 'Signal', 'Glyph', 'Bloom'];
 // ---------------------------------------------------------------- script
 const script = [
   '// ---- AlienKit + skins (experiments/alien-skins) ----',
-  read(join(exp, 'kit.js')),
-  ...SKINS.map((s) => read(join(exp, 'skins', s + '.js'))),
+  read(join(exp, '../../src/alien/kit.js')),
+  ...SKINS.map((s) => read(join(exp, '../../src/alien/skins', s + '.js'))),
   '// ---- Spektra Alien 1.1.0 core ----',
   read(join(here, 'src', SCRIPT)),
 ].join('\n');

@@ -18,4 +18,4 @@ python3 experiments/alien-skins/build/validate_alien.py          # Python 3.12 o
 node experiments/alien-skins/build/test-device.mjs               # needs Google Chrome
 ```
 
-`index.html` is the browser preview; `skins/`, `kit.js` and `analyzer.js` are its parts. `build/base/` holds the 0.9.0 device that the build starts from.
+`index.html` is the browser preview; `analyzer.js` and the skins in `src/alien/` (`kit.js`, `skins/`, shared with the alien branch's devices) are its parts. `build/base/` holds the 0.9.0 device that the build starts from.
