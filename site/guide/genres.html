@@ -45,6 +45,7 @@ button,.btn{font:inherit;font-size:.9rem;background:var(--panel);color:var(--tex
 button:hover{border-color:var(--ice)}
 button.play{border-color:var(--green);color:var(--green)}
 button.play.on{background:var(--green);color:var(--bg)}
+#labacid button.on:not(.play){border-color:var(--ice);background:var(--ice);color:var(--bg)}
 .badge{display:inline-block;font-size:.72rem;font-weight:700;letter-spacing:.05em;text-transform:uppercase;border-radius:4px;padding:.1em .5em;vertical-align:middle;border:1px solid}
 .b-fact{color:var(--green);border-color:var(--green)}
 .b-conv{color:var(--violet);border-color:var(--violet)}
@@ -117,6 +118,7 @@ table.lgt td{transition:background .3s}
 table.lgt tr.hot td{background:color-mix(in srgb,var(--amber) 22%,transparent)}
 .b-bi{color:var(--dim);border-color:var(--dim)} .b-m4l{color:var(--violet);border-color:var(--violet)} .b-own{color:var(--bg);background:var(--violet);border-color:var(--violet)} .b-midi{color:var(--text);border-color:var(--line)}
 @media (max-width:700px){table.lgt thead{display:none} table.lgt tr{display:block;border-bottom:2px solid var(--line);padding:4px 0} table.lgt td{display:block;border:0;padding:3px 6px} table.lgt td::before{content:attr(data-th);display:block;font-size:.68rem;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--dim)}}
+.spkl{display:block;margin-top:.35em;color:var(--dim);font-size:.93em}
 </style>
 <style>
 /* accordions */
@@ -177,8 +179,9 @@ a.cat .badge{align-self:flex-start;margin-top:3px}
     <li><a href="#lab">3. Pattern lab + MIDI</a></li>
     <li><a href="#psytech">4. Psytech and five artists</a></li>
     <li><a href="#live">5. Entering it in Live 12</a></li>
-    <li><a href="#dbbpm">6. Why database BPMs lie</a></li>
-    <li><a href="#sources">7. Sources</a></li>
+    <li><a href="#acid-line">6. The acid line</a></li>
+    <li><a href="#dbbpm">7. Why database BPMs lie</a></li>
+    <li><a href="#sources">8. Sources</a></li>
   </ol>
 </nav>
 
@@ -281,6 +284,7 @@ a.cat .badge{align-self:flex-start;margin-top:3px}
   <p class="tags">TechnoThings: "about 130 to 145 BPM, though there is no official range" (Mixgraph estimates 130–140, Techno Airlines 130–145). Classic Trance: London acid techno (Stay Up Forever, from 1993) "~138–150", raw distorted 303 riffs over 4/4 percussion.</p>
   <p class="tags"><b>303 line:</b> one bar of 16ths around one root, octave jumps, rests, 3–5 accents (velocity ≥ 100 in most 303 emulations) and a few slides written as overlapping notes (Plugg Supply, Oscillate Audio). "Acidcore" / "acid tekno": there is no reliable definition in the sources, so they are only covered as the tekno acid pattern.</p>
   <canvas data-pat="acid-303"></canvas>
+  <p class="tags">Build the sound stage by stage: <a href="#acid-line">section 6</a>.</p>
   <p class="tags"><b>Spektra:</b> BAND Low (an acid line lives above 120 Hz): Clash › TIME-FREQ to see the line under the kick, the Clash card and the matrix cell (red = loud together in the same range). Pitch lists the notes, e.g. "A1 / A2 / C2 / E2 (changes)", and phase advice is withheld ("notes change"); that's expected for acid. "Repeats?" also warns in the Low band (−3.2 to −3.6 dB in our tests). Slides overlap by design, so expect overlap in "Transitions".</p>
 </div>
 
@@ -365,7 +369,50 @@ a.cat .badge{align-self:flex-start;margin-top:3px}
 </ol>
 </details></section>
 
-<section id="dbbpm"><details class="acc"><summary><h2>6. Why database BPMs lie</h2><span class="acc-sum">Why database BPMs can be off by half or double.</span></summary>
+<section id="acid-line"><details class="acc"><summary><h2>6. The acid line, stage by stage</h2><span class="acc-sum">A pulsating, phasing 303-style line: the stages, the chain in Live, what to automate, accents and slides, and what goes wrong.</span></summary>
+<p>A psy or goa acid lead is a mono saw through a resonant low-pass, pushed into drive and moved by a phaser, a synced pulse and a delay <span class="badge b-conv">Convention</span>. Psy versions are tighter and gated; goa versions are more melodic, with longer sweeps and echoes.</p>
+<div class="lab" id="labacid">
+  <h4>One acid line, six stages</h4>
+  <p class="dim" style="font-size:.88rem;margin-top:0">A 4-bar line in F at 144 BPM, rendered in your browser when you press Play. Pick a style, then add one stage at a time. Accents open the filter further; slides glide into the next note.</p>
+  <div class="ctrls" style="grid-template-columns:1fr">
+    <div class="chk" style="flex-wrap:wrap;gap:6px" role="group" aria-label="Style">Style <button type="button" data-acid-style="psy" class="on">Psy: tight, gated</button><button type="button" data-acid-style="goa">Goa: long sweeps, echoes</button></div>
+    <div class="chk" style="flex-wrap:wrap;gap:6px" id="acidStages" role="group" aria-label="Stages">Stages <button type="button" data-acid-stage="1">1 Dry</button><button type="button" data-acid-stage="2">2 + Filter</button><button type="button" data-acid-stage="3">3 + Drive</button><button type="button" data-acid-stage="4">4 + Phaser</button><button type="button" data-acid-stage="5">5 + Pulse</button><button type="button" data-acid-stage="6" class="on">6 + Delay</button></div>
+  </div>
+  <div class="readout" id="r_acid"></div>
+  <p><button type="button" class="play" id="acidPlay">▶ Play the loop</button></p>
+</div>
+<h3 id="acid-chain">The chain in Live</h3>
+<p>Stock devices, in order. The values are <span class="badge b-conv">Starting point</span>: set them by ear.</p>
+<div class="tablewrap"><table>
+<thead><tr><th>Device</th><th>Settings</th><th>Psy</th><th>Goa</th></tr></thead>
+<tbody>
+<tr><td><b>1 Drift</b></td><td>Voice Mode <b>Mono</b>, Mono Thickness 0, <b>Legato</b> on. Osc 1 <b>Saw</b>, Osc 2 off. Filter Type II (24 dB); Env 2 → low-pass Freq Mod; Velocity → the second Freq Mod slot (accents). Env 1 Sustain full.</td><td>Glide ≈ 45 ms · Freq ≈ 260 Hz · Res high · Env 2 Decay ≈ 85 ms, Sustain 0</td><td>Glide ≈ 80 ms · Freq ≈ 330 Hz · Res higher · Env 2 Decay ≈ 240 ms</td></tr>
+<tr><td><b>2 Saturator</b></td><td>Curve <b>Analog Clip</b> or <b>Soft Sine</b>; lower Output to match.</td><td>Drive ≈ +10 dB</td><td>Drive ≈ +6 dB</td></tr>
+<tr><td><b>3 Phaser-Flanger</b></td><td>Mode <b>Phaser</b>, Notches mid, rate synced (or its slowest), LFO Stereo Mode <b>Phase</b> 90°. Unfold: <b>Safe Bass</b> on.</td><td>1 cycle per bar · Feedback ≈ 55 % · Dry/Wet ≈ 50 % · Safe Bass ≈ 200 Hz</td><td>1 cycle per 4 bars · Feedback ≈ 70 % · Dry/Wet ≈ 55 % · Safe Bass ≈ 200 Hz</td></tr>
+<tr><td><b>4 Auto Pan-Tremolo</b></td><td><b>Tremolo</b> mode (the pulse): one LFO, so left and right move together. Invert off.</td><td>Square · Synced 1/16 · Amount ≈ 65 %</td><td>Sine · Synced 1/8 · Amount ≈ 30 %</td></tr>
+<tr><td><b>5 Echo</b></td><td>Channel Mode <b>Ping Pong</b>, a dotted 8th (3/16). <b>Filter</b> on, HP 400 Hz.</td><td>Feedback ≈ 30 % · Dry/Wet ≈ 15 %</td><td>Feedback ≈ 55 % · Dry/Wet ≈ 25–30 %</td></tr>
+<tr><td><b>6 EQ Eight</b></td><td colspan="3">Band 1 <b>Low cut 48 dB</b> at 150 Hz.</td></tr>
+<tr><td><b>7 Utility</b></td><td colspan="3"><b>Bass Mono</b> on, 120 Hz.</td></tr>
+</tbody></table></div>
+<p class="dim" style="font-size:.86rem">The delay can also sit on a return; then the send carries the high-pass (<a href="kick-bass.html#lead-space">the leads' space</a>).</p>
+<div class="grid2">
+<div class="card"><h4>Automate over 8–16 bars</h4>
+<ol>
+<li><b>Drift Freq</b>: the main sweep, about 2 octaves up over the phrase (psy) or nearly 3 (goa).</li>
+<li><b>Drift Res</b> or the Env 2 amount: more squelch into the drop.</li>
+<li><b>Saturator Drive</b>: push for the peak, pull back for the breakdown.</li>
+<li><b>Phaser-Flanger Feedback</b> or <b>Dry/Wet</b>: from subtle to swirling.</li>
+<li>Goa: <b>Echo Feedback</b> or Dry/Wet throws at phrase ends.</li>
+</ol></div>
+<div class="card"><h4>Accents and slides</h4>
+<p><b>Accent</b> = a higher velocity (e.g. 120 against 88). In Drift, Velocity → low-pass Freq opens the filter on accents. <b>Slide</b> = a note that overlaps the next one: with Mono + Legato, Drift glides over the overlap and doesn't restart the envelopes. Section <a href="#live">5</a> has the MIDI steps.</p></div>
+</div>
+<h3 id="acid-wrong">What usually goes wrong</h3>
+<p><span class="badge b-meas">Measured</span> On a synthetic acid line with its high-pass and Bass Mono taken out, <b>drive</b> raised everything below 100 Hz by about 7 dB, and the <b>phaser</b> made the low end stereo (side below 100 Hz from nothing to about −45 dB). A high-passed delay send added nothing low. So: turn on <b>Safe Bass</b> on the phaser, use Echo's Filter HP, and keep the EQ Eight low cut and Bass Mono <b>after</b> the drive and phaser.</p>
+<p><span class="spkl">Or in Spektra: select Kick → Acid and Bass → Acid, BAND Low. Tuning and phase say the acid "changes notes", which is expected for a melody; Clash should stay OK and the acid should read "no sub". Two lines that play together always "overlap": that reading is for a kick-to-bass handover, so ignore it here.</span></p>
+</details></section>
+
+<section id="dbbpm"><details class="acc"><summary><h2>7. Why database BPMs lie</h2><span class="acc-sum">Why database BPMs can be off by half or double.</span></summary>
 <ul>
   <li><strong>Half time:</strong> a 140 BPM psy track can be tagged 70 if the detector locks onto every other kick. Molecc's 68/74, Dekel's 68/70 and La Kajofol's 83 fit that pattern (×2 = 136–166).</li>
   <li><strong>Other errors:</strong> 104, 105, 107, 110, 114 or 123 on psy-tagged tracks fit neither 1× nor 2×; they could be intros, beatless edits or detector mistakes. The numbers alone can't tell which.</li>
@@ -374,7 +421,7 @@ a.cat .badge{align-self:flex-start;margin-top:3px}
 </ul>
 </details></section>
 
-<section id="sources"><details class="acc"><summary><h2>7. Sources</h2><span class="acc-sum">Where the numbers come from.</span></summary>
+<section id="sources"><details class="acc"><summary><h2>8. Sources</h2><span class="acc-sum">Where the numbers come from.</span></summary>
 <div class="tablewrap"><table class="src">
 <thead><tr><th>Source</th><th>Used for</th></tr></thead>
 <tbody>
@@ -698,7 +745,7 @@ a.cat .badge{align-self:flex-start;margin-top:3px}
     var d = el.querySelector && el.querySelector(":scope > details"); if (d) d.open = true;
   }
   function target(hash) { try { return hash.length > 1 ? document.getElementById(decodeURIComponent(hash.slice(1))) : null; } catch (e) { return null; } }
-  function go(hash) { var el = target(hash); if (!el) return; openTo(el); el.scrollIntoView(); }
+  function go(hash) { var el = target(hash); if (!el) return; openTo(el); el.scrollIntoView(); setTimeout(function () { el.scrollIntoView(); }, 150); }
   document.addEventListener("click", function (e) {
     var a = e.target.closest && e.target.closest("a[href*='#']"); if (!a) return;
     var u = new URL(a.href, location.href); if (u.pathname !== location.pathname) return;
@@ -721,6 +768,123 @@ a.cat .badge{align-self:flex-start;margin-top:3px}
   var saved = null;
   window.addEventListener("beforeprint", function () { saved = []; Array.prototype.forEach.call(document.querySelectorAll("details"), function (d) { saved.push([d, d.open]); d.open = true; }); });
   window.addEventListener("afterprint", function () { if (saved) saved.forEach(function (s) { s[0].open = s[1]; }); saved = null; });
+})();
+</script>
+<script>
+/* Acid line lab (section 6): renders the loop only when you press Play. */
+(function () {
+  "use strict";
+  var SR = 48000, BPM = 144, SPB = 20000, S16 = 5000, BARS = 4, LOOP = SPB * 4 * BARS, PPQ = 96;
+  function hz(m) { return 440 * Math.pow(2, (m - 69) / 12); }
+  var P = {}, b;
+  var ACID_A = [null, [0], [12, 1], [3, 0, 1], null, [0], [7, 1], [10, 0, 1], null, [0], [1, 1], [0, 0, 1], null, [3], [12, 1, 1], [7]];
+  var ACID_B = [null, [0], [5, 1], [7, 0, 1], [8], [7], [3, 1], null, [12, 1], [10, 0, 1], [7], [3], [1, 1, 1], [0], null, [10, 0, 1]];
+  P.acid = [];
+  for (b = 0; b < 4; b++) (b < 3 ? ACID_A : ACID_B).forEach(function (st, k) { if (st) P.acid.push({ t: b * 16 + k, len: st[2] ? 1.05 : 0.55, note: 41 + st[0], vel: st[1] ? 120 : 88, acc: !!st[1], slide: !!st[2] }); });
+  function buf(n) { return new Float64Array(n); }
+  function biq(x, type, fc, q) {                            // RBJ biquad, two passes = 4th order when cascaded by caller
+    var w = 2 * Math.PI * fc / SR, cw = Math.cos(w), al = Math.sin(w) / (2 * q), a0 = 1 + al, b0, b1, b2;
+    if (type === 'hp') { b0 = (1 + cw) / 2; b1 = -(1 + cw); b2 = b0; } else { b0 = (1 - cw) / 2; b1 = 1 - cw; b2 = b0; }
+    var o = buf(x.length), x1 = 0, x2 = 0, y1 = 0, y2 = 0;
+    for (var k = 0; k < x.length; k++) { var y = (b0 * x[k] + b1 * x1 + b2 * x2 - (-2 * cw) * y1 - (1 - al) * y2) / a0; x2 = x1; x1 = x[k]; y2 = y1; y1 = y; o[k] = y; }
+    return o;
+  }
+  function lastLoop(x) { return x.subarray(x.length - LOOP); }
+  function phaser(x, periodBeats, offs, fb, mix, lo, hi) {
+    var o = buf(x.length), st = [0, 0, 0, 0, 0, 0], prev = 0, per = periodBeats * SPB;
+    for (var k = 0; k < x.length; k++) {
+      var lfo = 0.5 - 0.5 * Math.cos(2 * Math.PI * (k / per + offs)), fc = lo * Math.pow(hi / lo, lfo);
+      var tn = Math.tan(Math.PI * fc / SR), a = (tn - 1) / (tn + 1), v = x[k] + fb * prev;
+      for (var j = 0; j < 6; j++) { var y = a * v + st[j]; st[j] = v - a * y; v = y; }
+      prev = v; o[k] = (1 - mix) * x[k] + mix * v;
+    }
+    return o;
+  }
+  var ACID_STYLE = {
+    psy: { base: 260, sweep: 2.2, envOct: 3.6, accOct: 1.4, dec: 0.085, q: 5.5, drive: 3.2, phPer: 4, phFb: 0.55, phMix: 0.5, pulse: 0.65, pulseDiv: 4, pulseShape: 'gate', dl: 0.75, dlFb: 0.3, dlMix: 0.18, len: 0.5, glide: 0.045 },
+    goa: { base: 330, sweep: 2.8, envOct: 3.0, accOct: 1.2, dec: 0.24, q: 8, drive: 2.0, phPer: 16, phFb: 0.7, phMix: 0.55, pulse: 0.3, pulseDiv: 2, pulseShape: 'sine', dl: 0.75, dlFb: 0.55, dlMix: 0.32, len: 0.75, glide: 0.08 }
+  };
+  var ACID_STAGES = ['dry', 'filter', 'drive', 'phaser', 'pulse', 'delay'];
+  function renderAcid(o) {
+    var S = ACID_STYLE[o.acidStyle || "psy"], stage = o.acidStage === undefined ? 6 : o.acidStage, N = LOOP * 4, k, j;
+    var ev = P.acid.map(function (e) { return { s: Math.round(e.t * S16), off: Math.round((e.t + (e.slide ? 1.05 : S.len)) * S16), note: e.note, acc: e.acc, slide: e.slide }; });
+    var at = {}; ev.forEach(function (e) { at[e.s] = e; });
+    var x = buf(N), env = buf(N), gate = buf(N), f = hz(41), ft = f, ph = 0, amp = 0, fenv = 0, cur = null, accNow = false;
+    for (k = 0; k < N; k++) {
+      var kk = k % LOOP, e = at[kk];
+      if (e) { var legato = cur && cur.slide && k < cur.offAbs; ft = hz(e.note); if (!legato) { f = ft; fenv = 1; ph = 0; } accNow = e.acc; cur = { slide: e.slide, offAbs: k - kk + e.off }; }
+      var on = cur && k < cur.offAbs ? 1 : 0;
+      f += (ft - f) * (1 - Math.exp(-1 / (S.glide * SR)));
+      amp += ((on ? (accNow ? 1 : 0.78) : 0) - amp) * (on ? 0.02 : 0.004);
+      fenv *= Math.exp(-1 / (S.dec * SR));
+      var dt = f / SR; ph += dt; if (ph >= 1) ph -= 1;
+      var v = 2 * ph - 1; if (ph < dt) { var u = ph / dt; v -= u + u - u * u - 1; } else if (ph > 1 - dt) { var w = (ph - 1) / dt; v -= w * w + w + w + 1; }
+      x[k] = v * amp; env[k] = fenv * (accNow ? 1 : 0.7); gate[k] = accNow ? 1 : 0;
+    }
+    var y = x;
+    if (stage >= 2) {                                       // resonant low-pass (TPT state-variable), cutoff = sweep x envelope
+      var ic1 = 0, ic2 = 0, kq = 1 / S.q; y = buf(N);
+      for (k = 0; k < N; k++) {
+        var sweep = 0.5 - 0.5 * Math.cos(2 * Math.PI * (k % LOOP) / LOOP);
+        var fc = Math.min(9000, S.base * Math.pow(2, S.sweep * sweep + env[k] * (S.envOct + (gate[k] ? S.accOct : 0))));
+        var g = Math.tan(Math.PI * fc / SR), a1 = 1 / (1 + g * (g + kq)), a2 = g * a1, a3 = g * a2;
+        var v3 = x[k] - ic2, v1 = a1 * ic1 + a2 * v3, v2 = ic2 + a2 * ic1 + a3 * v3;
+        ic1 = 2 * v1 - ic1; ic2 = 2 * v2 - ic2; y[k] = v2;
+      }
+    }
+    if (stage >= 3) for (k = 0; k < N; k++) y[k] = Math.tanh(S.drive * y[k]) / Math.tanh(S.drive) * 0.8;
+    var L = y, R = y;
+    if (stage >= 4) { L = phaser(y, S.phPer, 0, S.phFb, S.phMix, 300, 4000); R = phaser(y, S.phPer, 0.25, S.phFb, S.phMix, 300, 4000); }
+    if (stage >= 5) {                                       // pulse: tremolo synced to 1/16 (psy, gated) or 1/8 (goa, sine)
+      var per = SPB / S.pulseDiv, sm = 0, L2 = buf(N), R2 = buf(N);
+      for (k = 0; k < N; k++) {
+        var pp = (k % per) / per, tg = S.pulseShape === 'gate' ? (pp < 0.55 ? 1 : 1 - S.pulse) : 1 - S.pulse * (0.5 - 0.5 * Math.cos(2 * Math.PI * pp));
+        sm += (tg - sm) * 0.01; L2[k] = L[k] * sm; R2[k] = R[k] * sm;
+      }
+      L = L2; R = R2;
+    }
+    if (stage >= 6) {                                       // ping-pong delay, high-passed send
+      var d = Math.round(S.dl * SPB), sL = biq(L, 'hp', 400, 0.7), wl = buf(N), wr = buf(N), L3 = buf(N), R3 = buf(N);
+      for (k = 0; k < N; k++) { wl[k] = sL[k] + (k >= d ? wr[k - d] * S.dlFb : 0); wr[k] = k >= d ? wl[k - d] : 0; L3[k] = L[k] + S.dlMix * (k >= d ? wl[k - d] : 0); R3[k] = R[k] + S.dlMix * wr[k]; }
+      L = L3; R = R3;
+    }
+    if (!o.acidFault) {                                     // clean chain end: EQ Eight high-pass 150 Hz (48 dB/oct) + Utility Bass Mono 120 Hz
+      L = biq(biq(biq(biq(L, 'hp', 150, 0.54), 'hp', 150, 1.31), 'hp', 150, 0.54), 'hp', 150, 1.31);
+      R = biq(biq(biq(biq(R, 'hp', 150, 0.54), 'hp', 150, 1.31), 'hp', 150, 0.54), 'hp', 150, 1.31);
+      var mf = o.acidMonoHz || 120, lo = biq(biq(L, 'lp', mf, 0.707), 'lp', mf, 0.707), lo2 = biq(biq(R, 'lp', mf, 0.707), 'lp', mf, 0.707);   // Linkwitz-Riley split (Utility Bass Mono)
+      var hi = biq(biq(L, 'hp', mf, 0.707), 'hp', mf, 0.707), hi2 = biq(biq(R, 'hp', mf, 0.707), 'hp', mf, 0.707);
+      L = hi.map(function (v, i) { return v + (lo[i] + lo2[i]) / 2; }); R = hi2.map(function (v, i) { return v + (lo[i] + lo2[i]) / 2; });
+    }
+    return scale({ L: lastLoop(L), R: lastLoop(R) }, 0.3);
+  }
+  function scale(p, g) { g *= 0.7; var L = new Float32Array(LOOP), R = new Float32Array(LOOP); for (var k = 0; k < LOOP; k++) { L[k] = p.L[k] * g; R[k] = p.R[k] * g; } return { L: L, R: R }; }
+  var TXT = ["Dry: a plain saw with glide on the slides. No movement yet.",
+    "+ Filter: a resonant low-pass. The envelope opens it on every note, accents open it further, and a slow 4-bar sweep moves it. This is the acid sound.",
+    "+ Drive: saturation after the filter makes the resonance scream. It also raises the low end.",
+    "+ Phaser: moving notches give the swirl. It also makes the low end stereo unless its low end is kept out (Safe Bass).",
+    "+ Pulse: a synced tremolo. Psy: a hard 1/16 gate. Goa: a soft 1/8 swell.",
+    "+ Delay: a dotted-8th ping-pong, high-passed. Psy: short and low. Goa: long feedback."];
+  var style = "psy", stage = 6, ctx = null, src = null, gain = null, playBtn = document.getElementById("acidPlay"), out = document.getElementById("r_acid");
+  function show() { out.innerHTML = "<span>" + TXT[stage - 1] + "</span>"; }
+  function sel(attr, v) { Array.prototype.forEach.call(document.querySelectorAll("[" + attr + "]"), function (b) { var x = b.getAttribute(attr); b.classList.toggle("on", attr === "data-acid-stage" ? +x <= v : x === v); }); }
+  function start() {
+    ctx = ctx || new (window.AudioContext || window.webkitAudioContext)(); if (ctx.state === "suspended") ctx.resume();
+    playBtn.textContent = "… rendering"; playBtn.disabled = true;
+    setTimeout(function () {
+      var r = renderAcid({ acidStyle: style, acidStage: stage }), b = ctx.createBuffer(2, LOOP, SR);
+      b.copyToChannel(r.L, 0); b.copyToChannel(r.R, 1);
+      if (src) { try { src.stop(); } catch (e) {} }
+      gain = gain || (function () { var g = ctx.createGain(); g.gain.value = 0.9; g.connect(ctx.destination); return g; })();
+      src = ctx.createBufferSource(); src.buffer = b; src.loop = true; src.connect(gain); src.start();
+      playBtn.disabled = false; playBtn.textContent = "■ Stop"; playBtn.classList.add("on");
+    }, 20);
+  }
+  function stop() { if (src) { try { src.stop(); } catch (e) {} src = null; } playBtn.textContent = "▶ Play the loop"; playBtn.classList.remove("on"); }
+  playBtn.addEventListener("click", function () { if (src) stop(); else start(); });
+  Array.prototype.forEach.call(document.querySelectorAll("[data-acid-style]"), function (b) { b.addEventListener("click", function () { style = b.getAttribute("data-acid-style"); sel("data-acid-style", style); if (src) start(); }); });
+  Array.prototype.forEach.call(document.querySelectorAll("[data-acid-stage]"), function (b) { b.addEventListener("click", function () { stage = +b.getAttribute("data-acid-stage"); sel("data-acid-stage", stage); show(); if (src) start(); }); });
+  document.addEventListener("toggle", function (e) { if (!e.target.open && src && e.target.contains(playBtn)) stop(); }, true);
+  show();
 })();
 </script>
 </body>

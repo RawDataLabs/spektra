@@ -1233,7 +1233,7 @@ node tools/build-mockup.mjs &amp;&amp; node tools/shot.mjs screenshots   # brows
     var d = el.querySelector && el.querySelector(":scope > details"); if (d) d.open = true;
   }
   function target(hash) { try { return hash.length > 1 ? document.getElementById(decodeURIComponent(hash.slice(1))) : null; } catch (e) { return null; } }
-  function go(hash) { var el = target(hash); if (!el) return; openTo(el); el.scrollIntoView(); }
+  function go(hash) { var el = target(hash); if (!el) return; openTo(el); el.scrollIntoView(); setTimeout(function () { el.scrollIntoView(); }, 150); }
   document.addEventListener("click", function (e) {
     var a = e.target.closest && e.target.closest("a[href*='#']"); if (!a) return;
     var u = new URL(a.href, location.href); if (u.pathname !== location.pathname) return;
