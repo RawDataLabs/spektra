@@ -88,6 +88,10 @@
   <div class="seg" id="variants">
     <button data-v="dark" class="on">Dark · Ice</button><button data-v="mid">Mid · Amber</button><button data-v="light">Light · Indigo</button>
   </div>
+  <div class="seg" id="skins" title="Skin (alien branch): Classic is Spektra 1.4.1">
+    <button data-s="classic" class="on">Classic</button><button data-s="dome">Dome</button><button data-s="terrain">Terrain</button><button data-s="signal">Signal</button><button data-s="glyph">Glyph</button><button data-s="bloom">Bloom</button>
+  </div>
+  <div class="seg"><button id="calm" title="Calm: no animation, redraw only when something changes">Calm</button></div>
 </header>
 
 <div class="row">
@@ -212,15 +216,15 @@
   // ---- v8ui instances
   const spec = SpektraShim.createV8ui(document.getElementById('spec'), document.getElementById('spektra-src').textContent, null);
   spec.ring('---spektra_ring'); spec.meta('---spektra_meta'); spec.sr(SR);
-  const gsrc = document.getElementById('group-src').textContent, GEX = ['paint', 'onclick', 'getvalueof', 'setvalueof'];
-  SpektraShim.createV8ui(document.getElementById('gmini'), gsrc, null, GEX, Gm);
-  SpektraShim.createV8ui(document.getElementById('gview'), gsrc, null, GEX, Gv);
+  const gsrc = document.getElementById('group-src').textContent, GEX = ['paint', 'onclick', 'getvalueof', 'setvalueof', 'skin', 'stats'];
+  const gmini = SpektraShim.createV8ui(document.getElementById('gmini'), gsrc, null, GEX, Gm);
+  const gview = SpektraShim.createV8ui(document.getElementById('gview'), gsrc, null, GEX, Gv);
   const pump = SpektraShim.createV8ui(document.getElementById('pump'), document.getElementById('pump-src').textContent,
     (a) => {
       if (a[0] === 'points') { const p = []; for (let i = 1; i + 1 < a.length; i += 2) p.push([a[i], a[i + 1]]); mix.pump.points = p; }
       if (a[0] === 'offset') mix.pump.offset = a[1];
     },
-    ['paint', 'onclick', 'ondrag', 'points', 'depth', 'band', 'preset', 'on', 'play', 'mode', 'source', 'fit', 'getvalueof', 'setvalueof'], Gm);
+    ['paint', 'onclick', 'ondrag', 'points', 'depth', 'band', 'preset', 'on', 'play', 'mode', 'source', 'fit', 'getvalueof', 'setvalueof', 'skin', 'calm', 'stats'], Gm);
   pump.mode(1); pump.source('Kicks');
 
   // ---- variants
@@ -228,6 +232,15 @@
     document.querySelectorAll('#variants button').forEach((b) => b.classList.toggle('on', b.dataset.v === name)); };
   document.querySelectorAll('#variants button').forEach((b) => b.onclick = () => setVariant(b.dataset.v));
   setVariant(q.get('variant') || 'dark');
+  // skin + calm (alien branch): Spektra's Skin menu drives its spectrum, Grp strip and Group window; Pump has its own
+  let calmOn = 0;
+  const setSkin = (id) => { [spec, gmini, gview, pump].forEach((v) => v.skin(id)); document.querySelectorAll('#skins button').forEach((b) => b.classList.toggle('on', b.dataset.s === id)); };
+  const setCalm = (v) => { calmOn = v ? 1 : 0; spec.calm(calmOn); pump.calm(calmOn); document.getElementById('calm').classList.toggle('on', !!calmOn); };
+  document.querySelectorAll('#skins button').forEach((b) => b.onclick = () => setSkin(b.dataset.s));
+  document.getElementById('calm').onclick = () => setCalm(!calmOn);
+  window.__views = { spec, gmini, gview, pump };
+  if (q.get('skin')) setSkin(q.get('skin'));
+  if (q.get('calm') === '1') setCalm(1);
 
   // ---- generic live.tab behaviour
   const tab = (el, fn) => el.querySelectorAll('div').forEach((d, i, all) => d.onclick = () => { all.forEach((x) => x.classList.remove('on')); d.classList.add('on'); fn && fn(i); });

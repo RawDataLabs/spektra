@@ -5,6 +5,7 @@ import assert from 'node:assert/strict';
 import vm from 'node:vm';
 import { readSrc } from './lib/src.mjs';
 import { makeSim, kick } from './lib/maxsim.mjs';
+import { readFileSync } from 'node:fs';
 
 function load() {
   const redraws = { n: 0 };
@@ -122,4 +123,12 @@ test('analyzer skins: ~15 fps in the strip and ~30 in Big View while shown, stop
   assert.ok(reqOf(S, 'spec') <= 1, `Calm, stopped: ${reqOf(S, 'spec')} requests in 3 s`);
   d.spec.c.skin('classic'); d.spec.c.calm(0); S.run(3); S.reset(); S.run(3);
   assert.ok(reqOf(S, 'spec') <= 1, `Classic, stopped: ${reqOf(S, 'spec')} requests in 3 s`);
+});
+
+test('the browser mockup shim implements every mgraphics call the skins make', () => {
+  const shim = readFileSync(new URL('../experiments/mockups/shim.js', import.meta.url), 'utf8');
+  const used = new Set();
+  for (const f of ['kit.js', 'radar.js', 'terrain.js', 'crt.js', 'glyphs.js', 'bloom.js', 'skin-theme.js']) for (const m of readSrc(f).matchAll(/\bg\.([a-z_]+)\(/g)) used.add(m[1]);
+  const missing = [...used].filter((m) => !new RegExp('^  ' + m + '\\(', 'm').test(shim));
+  assert.deepEqual(missing, []);
 });

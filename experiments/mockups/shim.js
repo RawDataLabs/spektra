@@ -67,6 +67,7 @@ class MGraphicsShim {
   rectangle(x, y, w, h) { this.ctx.rect(x, y, w, h); }
   rectangle_rounded(x, y, w, h, ow, oh) { this.ctx.roundRect(x, y, w, h, Math.min(ow, oh) / 2); }
   arc(x, y, r, a1, a2) { this.ctx.arc(x, y, r, a1, a2); }
+  arc_negative(x, y, r, a1, a2) { this.ctx.arc(x, y, Math.max(0, r), a1, a2, true); }
   ellipse(x, y, w, h) { this.ctx.ellipse(x + w / 2, y + h / 2, w / 2, h / 2, 0, 0, Math.PI * 2); }
   fill() { this.ctx.fill(); this.ctx.beginPath(); }
   fill_preserve() { this.ctx.fill(); }
@@ -108,7 +109,7 @@ class BufferShim {
 const maxShim = { getcolor: (name) => THEME[name] || [0, 0, 0, 1] };
 
 const SPEKTRA_EXPORTS = ['paint', 'onidle', 'onidleout', 'onclick', 'ondrag', 'ring', 'meta', 'sr', 'fft', 'avg',
-  'smooth', 'slope', 'chan', 'range', 'freeze', 'resetpeak', 'bigview', 'notifydeleted'];
+  'smooth', 'slope', 'chan', 'range', 'freeze', 'resetpeak', 'bigview', 'notifydeleted', 'skin', 'calm', 'stats', 'active'];
 
 // Instantiate a device script on a canvas — the equivalent of one v8ui box.
 // exportsList: script functions to expose; globals: extra names injected (e.g. groupSource).
@@ -121,6 +122,7 @@ function createV8ui(canvas, src, onOutlet, exportsList = SPEKTRA_EXPORTS, global
   const api = factory.call(host, mg, TaskShim, BufferShim, maxShim, (...a) => console.log(...a),
     (i, ...a) => onOutlet && onOutlet(a.flat()), undefined, ...gNames.map((n) => globals[n]));
   mg.onpaint = () => { mg.begin(); api.paint(); };
+  api.paintNow = () => { mg.begin(); api.paint(); };   // tests / timing: one synchronous paint
   const pos = (ev) => { const r = canvas.getBoundingClientRect(); return [ev.clientX - r.left, ev.clientY - r.top]; };
   let down = false;
   canvas.addEventListener('mousemove', (ev) => { if (!down) api.onidle && api.onidle(...pos(ev)); });

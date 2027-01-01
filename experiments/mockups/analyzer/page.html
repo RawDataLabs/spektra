@@ -85,6 +85,11 @@
     <button data-v="light">Light · Indigo</button>
   </div>
   <div class="seg"><button id="openBig">Open big view</button></div>
+  <div class="seg" id="skins" title="Skin (alien branch): Classic is Spektra 1.4.1">
+    <button data-s="classic" class="on">Classic</button><button data-s="dome">Dome</button><button data-s="terrain">Terrain</button><button data-s="signal">Signal</button><button data-s="glyph">Glyph</button><button data-s="bloom">Bloom</button>
+  </div>
+  <div class="seg"><button id="calm" title="Calm: no animation, redraw only when something changes">Calm</button></div>
+
 </header>
 
 <div class="chain">
@@ -163,6 +168,13 @@
   setVariant(q.get('variant') || 'dark');
 
   make(document.getElementById('inline'));
+  // skin + calm (alien branch): the device's Skin menu / Calm toggle send these to every view
+  let skinId = 'classic', calmOn = 0;
+  const setSkin = (id) => { skinId = id; send('skin', id); document.querySelectorAll('#skins button').forEach((b) => b.classList.toggle('on', b.dataset.s === id)); };
+  const setCalm = (v) => { calmOn = v ? 1 : 0; send('calm', calmOn); document.getElementById('calm').classList.toggle('on', !!calmOn); };
+  document.querySelectorAll('#skins button').forEach((b) => b.onclick = () => setSkin(b.dataset.s));
+  document.getElementById('calm').onclick = () => setCalm(!calmOn);
+  window.__views = views;
 
   // live.tab
   document.querySelectorAll('#chan div').forEach((d, i, all) => d.onclick = () => {
@@ -218,6 +230,7 @@
       document.querySelectorAll('.lmenu select').forEach((s) => bigView[s.dataset.msg](s.selectedIndex));
       document.querySelectorAll('#chan div').forEach((d, i) => d.classList.contains('on') && bigView.chan(i));
       document.querySelectorAll('.ldial').forEach((d) => bigView[d.dataset.msg](+d.querySelector('.v').textContent.split(' ')[0]));
+      bigView.skin(skinId); bigView.calm(calmOn);
     }
   };
   document.getElementById('openBig').onclick = openBig;
@@ -232,6 +245,8 @@
   win.querySelector('.dots span').onclick = () => win.classList.remove('open');
 
   // screenshot / demo hooks: ?big=1&demo=1
+  if (q.get('skin')) setSkin(q.get('skin'));
+  if (q.get('calm') === '1') setCalm(1);
   if (q.get('big') === '1') openBig();
   if (q.get('demo') === '1') {
     setTimeout(() => { fz.click(); }, 1500);
