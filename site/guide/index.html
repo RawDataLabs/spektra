@@ -132,7 +132,7 @@ a.cat .badge{align-self:flex-start;margin-top:3px}
 </style>
 <nav class="sitebar" aria-label="Site">
 <a href="../index.html"><b>Spektra</b></a>
-<span>Guide for <a href="../releases/index.html#v1.4.1">release 1.4.1</a></span>
+<span>Guide for <a href="../releases/index.html#v1.5.0">release 1.5.0</a></span>
 <a href="../releases/index.html">Releases</a>
 <a href="https://github.com/RawDataLabs/spektra">GitHub</a>
 </nav>
@@ -458,6 +458,8 @@ count = wrap(count + 1, 0, 65536);</code></pre>
 <tr><td><strong>Freeze</strong> (<code>live.text</code>, toggle)</td><td>off/on</td><td>off</td><td>Copies the current curve (before slope) and draws it dashed in the ghost colour, with a "FROZEN" badge. Turning it off discards it.</td><td>A/B any change: EQ move, saturation amount, before/after sidechain, verse vs drop (with Infinite averaging).</td></tr>
 <tr><td><strong>Reset Pk</strong> (<code>live.text</code>, momentary)</td><td>button</td><td></td><td>Resets peak hold and both clip LEDs; in Infinite mode also restarts the running average. Clicking the display does the same and broadcasts to the other view.</td><td>After soloing something new, after fixing a clip, at the start of a section you want to measure.</td></tr>
 <tr><td><strong>⤢ Big View</strong> (<code>live.text</code>, momentary)</td><td>button</td><td></td><td>Opens the floating <code>p Spektra</code> window (stays on top, title "Spektra").</td><td>Detailed low-end work; leave it open next to the mixer while you EQ.</td></tr>
+<tr><td><strong>Skin</strong> (<code>live.menu</code>)</td><td>Classic · Dome · Terrain · Signal · Glyph · Bloom</td><td>Classic</td><td>Look of the strip and Big View. Classic is the display described in this section; the others are animated and keep the scale, meters, badges and hover readout. The Group window and the Grp view take the skin's colours; their readings don't change. An animated skin redraws at up to about 15 frames per second in the strip and 30 in Big View, only while it is shown, and also while the transport is stopped.</td><td>Classic for the most detail and the least CPU.</td></tr>
+<tr><td><strong>Calm</strong> (<code>live.text</code>, toggle)</td><td>off/on</td><td>off</td><td>Stops an animated skin's movement; the display redraws only when something changes, as Classic does.</td><td>With several animated Spektras, or when the computer is busy.</td></tr>
 </tbody></table></div>
 
 <h3 id="display">3.4 The display, hover readout and badges</h3>
@@ -580,11 +582,11 @@ node tools/build-mockup.mjs &amp;&amp; node tools/shot.mjs screenshots   # brows
 <tr><td>G4 Handover phase from cross-correlated 50 ms snippets</td><td>Built differently: phase at the handover from the beat-averaged waveforms, plus waveform cross-correlation over the beat. It gives the shortest signed shift on the compare track, measures "Sum vs parts", and withholds advice (grey "n/a") when the notes differ or a waveform varies. It checks every transition in the beat, octave-apart pairs at the shared frequency, and the 2nd harmonic. A <strong>WHAT TO FIX</strong> tab lists the problems worst first with one stock-device fix each, and <strong>Capture before</strong> shows before → now. The Waveforms card draws the pair, their sum and the phase at the handover; <strong>VIEWS</strong> picks which cards you see.</td></tr>
 <tr><td>G5 Mono sub check per track</td><td>Built: "MONO BELOW 120 Hz".</td></tr>
 <tr><td>G6 Section pump meter</td><td>Built as "Sections": the last 32 bars per track, plus how much the compare track clears under the lead each bar.</td></tr>
-<tr><td>Spektra Pump: band-limited, tempo-synced duck with presets and a "fit" button</td><td>Built: Band Sub/Low/Full, Depth, Mix, presets (Psy roll, Psy tight, Techno pump, Rumble swell, Hat breathe, Pad duck), <strong>Fit to groove</strong>, Grid or Follow. <strong>Changed:</strong> Follow lines the curve up with the followed track's <em>average</em> hit position, as published by its Spektra; it never hears that track's audio.</td></tr>
+<tr><td>Spektra Pump: band-limited, tempo-synced duck with presets and a "fit" button</td><td>Built: Band Sub/Low/Full, Depth, Mix, presets (Psy roll, Psy tight, Techno pump, Rumble swell, Hat breathe, Pad duck), <strong>Fit to groove</strong>, Grid or Follow, and its own <strong>Skin</strong> and <strong>Calm</strong> (an animated layer under the curve; the curve and its points are the same in every skin). <strong>Changed:</strong> Follow lines the curve up with the followed track's <em>average</em> hit position, as published by its Spektra; it never hears that track's audio.</td></tr>
 <tr><td>Pump triggered by the followed track's audio (<code>live.routing</code>), optional lookahead</td><td><span class="badge b-plan">Not built</span></td></tr>
 <tr><td>Musical-time stamping, shared results</td><td>Built: each Spektra folds its own audio by <code>plugphasor~</code> beat phase and publishes into its own <code>---spektra_pub</code> buffer; members find each other through a shared <code>Dict spektra_groups</code>. The Dict is kept referenced, so Max's garbage collector can't free it.</td></tr>
 </tbody></table></div>
-<p>Still not built: dual curves on one spectrum, and LUFS <span class="badge b-plan">Not built</span>. Known issues: <a href="../releases/index.html#v1.4.1-issues">releases page</a>.</p>
+<p>Still not built: dual curves on one spectrum, and LUFS <span class="badge b-plan">Not built</span>. Known issues: <a href="../releases/index.html#v1.5.0-issues">releases page</a>.</p>
 <p>The design lesson still applies: Live processes tracks on parallel threads, so audio sent between devices arrives with varying delay. Spektra therefore compares tracks by <strong>musical time</strong> and shares only small, beat-folded summaries, never raw audio.</p>
 </details></section>
 

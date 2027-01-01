@@ -16,9 +16,22 @@
 - Parameter names, saved state and the data devices share with each other are the same as in the private 2.2.3, so Live Sets made with it should open as before.
 - [Spektra Alien](experiments/alien-skins/README.md) has its own version line. It wasn't renumbered.
 
+## 1.5.0
+
+Skins for Spektra and Spektra Pump. [Download](https://github.com/RawDataLabs/spektra/releases/tag/v1.5.0) · [guide for this version](https://rawdatalabs.github.io/spektra/v1.5.0/guide/) · [known issues](docs/reference.md#known-issues-in-150)
+
+- **Skin** (Spektra and Spektra Pump): Classic, or one of five animated displays: Dome, Terrain, Signal, Glyph and Bloom.
+  - On Spektra the skin draws the spectrum, meters, badges and hover readout in the strip and in Big View. The Group window and the Grp view follow it with their colours and card frames; their layout and readings don't change.
+  - On Spektra Pump it adds a moving layer under the curve. The curve, its points and the readings are drawn as before, on top.
+  - Classic is the default and looks exactly as in 1.4.1.
+- **Calm** stops a skin's animation: the display redraws only when something changes, as Classic does.
+- Animated skins redraw at up to about 15 frames per second in the device strip and 30 in Big View, only while the view is shown. They keep moving while the transport is stopped; Calm stops that.
+- **Spektra Pump:** *Fit to groove* is narrower, to make room for Skin and Calm.
+- Analysis, Groups results and Pump's audio are the same as in 1.4.1. Parameter names, saved state and the shared buffer layout are compatible: Live Sets from 1.4.1 open with Classic, and 1.4.1 and 1.5.0 devices work in one group.
+
 ## 1.4.1
 
-The Issue board, and a mono-sub check that only reports a real sub. [Download](https://github.com/RawDataLabs/spektra/releases/tag/v1.4.1) · [guide for this version](https://rawdatalabs.github.io/spektra/v1.4.1/guide/) · [known issues](docs/reference.md#known-issues-in-141)
+The Issue board, and a mono-sub check that only reports a real sub. [Download](https://github.com/RawDataLabs/spektra/releases/tag/v1.4.1) · [guide for this version](https://rawdatalabs.github.io/spektra/v1.4.1/guide/) · [known issues](https://rawdatalabs.github.io/spektra/releases/#v1.4.1-issues)
 
 1.4.0 was not published; its changes are listed here.
 

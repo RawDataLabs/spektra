@@ -1411,7 +1411,7 @@ if (typeof module !== "undefined" && module.exports) module.exports = SpektraSto
  * window, sent by a loadbang in the window's subpatcher): a never-opened window never draws. With
  * no role message after ROLE_WAIT_MS it draws (fails towards drawing, never towards frozen).
  *
- * Motion (alien branch): an animated skin calls setMotion(ms) with its frame cap (33 ms = ~30 fps in a
+ * Motion: an animated skin calls setMotion(ms) with its frame cap (33 ms = ~30 fps in a
  * window, 66 ms = ~15 fps in the strip). While motion is on, the view requests one redraw per cap interval
  * whether or not anything changed, and never more often, input and data included, but still only while
  * active, open and painted by Max (the probe rule above applies unchanged). setMotion(0) (Classic, or
@@ -1515,7 +1515,7 @@ WindowFit.prototype.shown = function (shown, now) {
 };
 
 /*
- * Spektra skins (alien branch): one registry for the analyzer, the Group window and Spektra Pump.
+ * Spektra skins: one registry for the analyzer, the Group window and Spektra Pump.
  *
  *   SpektraSkins.ids                      ["classic", "dome", "terrain", "signal", "glyph", "bloom"]
  *   SpektraSkins.get(id)                  { id, label, alien, motion, analyzer (AlienSkins factory id or null), cost }
@@ -2205,7 +2205,7 @@ function groupSource() {
  *      offset <0..1>        (Follow: beat phase of the source's hit, gen~ Param)
  *      setband <i> | setdepth <dB>   (a preset moves the Band / Depth parameters)
  *      points x y ...       (mockup)
- *      skin <0-5 | id>  calm <0/1>   (alien branch: src/shared/skin-theme.js; animated skins redraw ~15 fps while shown)
+ *      skin <0-5 | id>  calm <0/1>   (src/shared/skin-theme.js; animated skins redraw ~15 fps while shown)
  * Parameter (blob): getvalueof/setvalueof store [source, x0, y0, x1, y1, ...] with the Set.
  * Mouse: drag a point; click empty space to add; shift-click deletes; click the source name to change it.
  */
@@ -2394,7 +2394,7 @@ function clamp(v, lo, hi) { return v < lo ? lo : (v > hi ? hi : v); }
 
 // a failed colour read keeps the last good palette (checkTheme); the first one falls back to dark
 function palette(bg) { return SpektraSkins.palette("pump", skinId, bg, pal); }
-// Skin (alien branch): colours + one animated treatment under the curve (SpektraSkins.pumpFx). The curve,
+// Skin: colours + one animated treatment under the curve (SpektraSkins.pumpFx). The curve,
 // grid, handles and labels are drawn exactly as on Classic, on top. Calm stops the animation.
 var skinId = "classic", skinCalm = 0, skinT0 = Date.now(), skinCalmT = 0, SKIN_CAP = 66;
 function skinMotion() { var S = typeof SpektraSkins !== "undefined" ? SpektraSkins.get(skinId) : null; gate.setMotion(S && S.motion && !skinCalm ? SKIN_CAP : 0); }

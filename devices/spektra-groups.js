@@ -1411,7 +1411,7 @@ if (typeof module !== "undefined" && module.exports) module.exports = SpektraSto
  * window, sent by a loadbang in the window's subpatcher): a never-opened window never draws. With
  * no role message after ROLE_WAIT_MS it draws (fails towards drawing, never towards frozen).
  *
- * Motion (alien branch): an animated skin calls setMotion(ms) with its frame cap (33 ms = ~30 fps in a
+ * Motion: an animated skin calls setMotion(ms) with its frame cap (33 ms = ~30 fps in a
  * window, 66 ms = ~15 fps in the strip). While motion is on, the view requests one redraw per cap interval
  * whether or not anything changed, and never more often, input and data included, but still only while
  * active, open and painted by Max (the probe rule above applies unchanged). setMotion(0) (Classic, or
@@ -1515,7 +1515,7 @@ WindowFit.prototype.shown = function (shown, now) {
 };
 
 /*
- * Spektra skins (alien branch): one registry for the analyzer, the Group window and Spektra Pump.
+ * Spektra skins: one registry for the analyzer, the Group window and Spektra Pump.
  *
  *   SpektraSkins.ids                      ["classic", "dome", "terrain", "signal", "glyph", "bloom"]
  *   SpektraSkins.get(id)                  { id, label, alien, motion, analyzer (AlienSkins factory id or null), cost }
@@ -2343,7 +2343,7 @@ function mix(a, b, t) { return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) *
 var FALLBACK = [[1.0, 0.45, 0.33], [0.33, 0.66, 1.0], [1.0, 0.84, 0.32], [0.72, 0.52, 1.0], [0.40, 0.88, 0.63], [1.0, 0.55, 0.8], [0.5, 0.9, 0.95], [0.9, 0.9, 0.5]];
 // a failed colour read keeps the last good palette (checkTheme); the first one falls back to dark
 function computePalette(bg) { return SpektraSkins.palette("group", skinId, bg, pal); }
-// Skin (alien branch): colours, card frames, header mark and a post layer only; layout and readings are
+// Skin: colours, card frames, header mark and a post layer only; layout and readings are
 // the same on every skin. The Group window follows its Spektra's skin ("skin <0-5 | id>"). No animation.
 var skinId = "classic";
 function skin(v) {

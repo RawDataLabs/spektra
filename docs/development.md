@@ -15,7 +15,9 @@ src/shared/              used by both devices
   group-core.js          group analysis (publisher, pair, matrix, pitch, phase, xcorr, clash)
   group-store.js         group store: flat buffer layout + Dict registry
   group-glue.js          groupSource() for the views (Max only)
-  render-gate.js         one redraw scheduler for every view
+  render-gate.js         one redraw scheduler for every view (with the frame cap for animated skins)
+  skin-theme.js          skin registry: the Classic palettes and the skins' colours, frames and Pump layers
+src/alien/               AlienKit and the five analyzer skins (also used by the Spektra Alien preview and build)
 tools/
   build-device.mjs       builds build/*.maxpat, devices/*.amxd and devices/*.js
   build-pages.mjs        builds the interactive pages in site/guide/mockup/ and site/alien/
@@ -23,6 +25,7 @@ tools/
   package-release.mjs    makes a release zip in release/
   check-site.mjs         checks every link and page of site/ under /spektra/
   shot.mjs               headless Chrome screenshots of the mockups
+  render-devices.mjs     headless render of every skin through the scripts in devices/*.amxd
   setup-validator.sh     fetches Ableton's maxdevtools at a pinned commit
   validate_device.py     round-trip + structure validation of both devices
 tests/                   DSP, group analysis, publisher, Group window stability, Pump gen~ and UI
@@ -38,11 +41,12 @@ Node 22 or later. There are no npm dependencies.
 
 ```sh
 npm run build            # devices/, build/ and the interactive pages
-npm test                 # 122 tests; 2 mixed-version tests are skipped unless
+npm test                 # 150 tests; 2 mixed-version tests are skipped unless
                          # SPEKTRA_OLD=<folder with an older build's spektra.js> is set
 npm run setup:validator  # once: fetches Ableton's maxdevtools (MIT) into maxdevtools/
 npm run validate         # needs Python 3.12 or later
 npm run check:site       # every link and page under /spektra/; needs Google Chrome
+node tools/render-devices.mjs   # every skin through the built devices; needs Google Chrome
 ```
 
 `SPEKTRA_DIST=<folder>` runs most tests against a built folder instead of the sources, e.g. `SPEKTRA_DIST="$PWD/devices" npm test`.

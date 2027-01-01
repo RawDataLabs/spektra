@@ -11,7 +11,7 @@
  *   ring <buffer>  meta <buffer>  sr <hz>  fft <0-3>  avg <0-3>  smooth <0-3>
  *   slope <dB/oct>  chan <0-4>  range <floor dB>  freeze <0/1>  resetpeak
  *   bigview <0/1>  active <0/1> (strip: View switch; 0 = hidden, no analysis, no redraws)  stats (console line)
- *   skin <0-5 | id>  (alien branch: classic, dome, terrain, signal, glyph, bloom; src/shared/skin-theme.js)
+ *   skin <0-5 | id>  (classic, dome, terrain, signal, glyph, bloom; src/shared/skin-theme.js)
  *   calm <0/1>       (animated skins: 1 = no animation, redraw only when something changes)
  * Group publishing (inline instance only, sent directly, needs group-core.js + group-store.js):
  *   pub <buffer>   this device's ---spektra_pub buffer~ (its name prefix is the member id)
@@ -91,7 +91,7 @@ function freeze(v) {
 }
 function resetpeak() { if (eng) { resetPeak(eng); if (AVG_TAUS[cfg.avgIndex] < 0) resetAverage(eng); eng.meters.clip = [0, 0]; } redraw(); }
 function bigview(v) { cfg.big = (+v) ? 1 : 0; if (gate) { gate.roleKnown = true; applyMotion(); } }
-// ------------------------------------------------------------------ skins (alien branch)
+// ------------------------------------------------------------------ skins
 // Classic draws below; the other skins draw through AlienSkins (src/alien), fed from this engine. Animated
 // skins redraw at a frame cap (~30 fps window, ~15 fps strip) only while shown; Calm stops the animation
 // (the skin's clock stops) and goes back to redrawing only when something changes.

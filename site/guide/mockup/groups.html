@@ -76,7 +76,7 @@
 <nav class="sitebar" aria-label="Site">
 <a href="../../index.html"><b>Spektra</b></a>
 <a href="../index.html">Guide</a>
-<span>Interactive mockup with a made-up test signal, from <a href="../../releases/index.html#v1.4.1">release 1.4.1</a></span>
+<span>Interactive mockup with a made-up test signal, from <a href="../../releases/index.html#v1.5.0">release 1.5.0</a></span>
 <a href="../../releases/index.html">Releases</a>
 <a href="https://github.com/RawDataLabs/spektra">GitHub</a>
 </nav>
@@ -88,7 +88,7 @@
   <div class="seg" id="variants">
     <button data-v="dark" class="on">Dark · Ice</button><button data-v="mid">Mid · Amber</button><button data-v="light">Light · Indigo</button>
   </div>
-  <div class="seg" id="skins" title="Skin (alien branch): Classic is Spektra 1.4.1">
+  <div class="seg" id="skins" title="Skin: Classic is the standard display">
     <button data-s="classic" class="on">Classic</button><button data-s="dome">Dome</button><button data-s="terrain">Terrain</button><button data-s="signal">Signal</button><button data-s="glyph">Glyph</button><button data-s="bloom">Bloom</button>
   </div>
   <div class="seg"><button id="calm" title="Calm: no animation, redraw only when something changes">Calm</button></div>
@@ -1953,7 +1953,7 @@ window.SpektraShim = { createV8ui, createFakeAudio, setTheme: (t) => { THEME = t
  * window, sent by a loadbang in the window's subpatcher): a never-opened window never draws. With
  * no role message after ROLE_WAIT_MS it draws (fails towards drawing, never towards frozen).
  *
- * Motion (alien branch): an animated skin calls setMotion(ms) with its frame cap (33 ms = ~30 fps in a
+ * Motion: an animated skin calls setMotion(ms) with its frame cap (33 ms = ~30 fps in a
  * window, 66 ms = ~15 fps in the strip). While motion is on, the view requests one redraw per cap interval
  * whether or not anything changed, and never more often, input and data included, but still only while
  * active, open and painted by Max (the probe rule above applies unchanged). setMotion(0) (Classic, or
@@ -2057,7 +2057,7 @@ WindowFit.prototype.shown = function (shown, now) {
 };
 
 /*
- * Spektra skins (alien branch): one registry for the analyzer, the Group window and Spektra Pump.
+ * Spektra skins: one registry for the analyzer, the Group window and Spektra Pump.
  *
  *   SpektraSkins.ids                      ["classic", "dome", "terrain", "signal", "glyph", "bloom"]
  *   SpektraSkins.get(id)                  { id, label, alien, motion, analyzer (AlienSkins factory id or null), cost }
@@ -3508,7 +3508,7 @@ AlienSkins.bloom = function () {
  *   ring <buffer>  meta <buffer>  sr <hz>  fft <0-3>  avg <0-3>  smooth <0-3>
  *   slope <dB/oct>  chan <0-4>  range <floor dB>  freeze <0/1>  resetpeak
  *   bigview <0/1>  active <0/1> (strip: View switch; 0 = hidden, no analysis, no redraws)  stats (console line)
- *   skin <0-5 | id>  (alien branch: classic, dome, terrain, signal, glyph, bloom; src/shared/skin-theme.js)
+ *   skin <0-5 | id>  (classic, dome, terrain, signal, glyph, bloom; src/shared/skin-theme.js)
  *   calm <0/1>       (animated skins: 1 = no animation, redraw only when something changes)
  * Group publishing (inline instance only, sent directly, needs group-core.js + group-store.js):
  *   pub <buffer>   this device's ---spektra_pub buffer~ (its name prefix is the member id)
@@ -3588,7 +3588,7 @@ function freeze(v) {
 }
 function resetpeak() { if (eng) { resetPeak(eng); if (AVG_TAUS[cfg.avgIndex] < 0) resetAverage(eng); eng.meters.clip = [0, 0]; } redraw(); }
 function bigview(v) { cfg.big = (+v) ? 1 : 0; if (gate) { gate.roleKnown = true; applyMotion(); } }
-// ------------------------------------------------------------------ skins (alien branch)
+// ------------------------------------------------------------------ skins
 // Classic draws below; the other skins draw through AlienSkins (src/alien), fed from this engine. Animated
 // skins redraw at a frame cap (~30 fps window, ~15 fps strip) only while shown; Calm stops the animation
 // (the skin's clock stops) and goes back to redrawing only when something changes.
@@ -4476,7 +4476,7 @@ if (typeof module !== "undefined" && module.exports) {
  * window, sent by a loadbang in the window's subpatcher): a never-opened window never draws. With
  * no role message after ROLE_WAIT_MS it draws (fails towards drawing, never towards frozen).
  *
- * Motion (alien branch): an animated skin calls setMotion(ms) with its frame cap (33 ms = ~30 fps in a
+ * Motion: an animated skin calls setMotion(ms) with its frame cap (33 ms = ~30 fps in a
  * window, 66 ms = ~15 fps in the strip). While motion is on, the view requests one redraw per cap interval
  * whether or not anything changed, and never more often, input and data included, but still only while
  * active, open and painted by Max (the probe rule above applies unchanged). setMotion(0) (Classic, or
@@ -4580,7 +4580,7 @@ WindowFit.prototype.shown = function (shown, now) {
 };
 
 /*
- * Spektra skins (alien branch): one registry for the analyzer, the Group window and Spektra Pump.
+ * Spektra skins: one registry for the analyzer, the Group window and Spektra Pump.
  *
  *   SpektraSkins.ids                      ["classic", "dome", "terrain", "signal", "glyph", "bloom"]
  *   SpektraSkins.get(id)                  { id, label, alien, motion, analyzer (AlienSkins factory id or null), cost }
@@ -5351,7 +5351,7 @@ function mix(a, b, t) { return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) *
 var FALLBACK = [[1.0, 0.45, 0.33], [0.33, 0.66, 1.0], [1.0, 0.84, 0.32], [0.72, 0.52, 1.0], [0.40, 0.88, 0.63], [1.0, 0.55, 0.8], [0.5, 0.9, 0.95], [0.9, 0.9, 0.5]];
 // a failed colour read keeps the last good palette (checkTheme); the first one falls back to dark
 function computePalette(bg) { return SpektraSkins.palette("group", skinId, bg, pal); }
-// Skin (alien branch): colours, card frames, header mark and a post layer only; layout and readings are
+// Skin: colours, card frames, header mark and a post layer only; layout and readings are
 // the same on every skin. The Group window follows its Spektra's skin ("skin <0-5 | id>"). No animation.
 var skinId = "classic";
 function skin(v) {
@@ -7554,7 +7554,7 @@ function issueInspect() { return issueLast; }
  * window, sent by a loadbang in the window's subpatcher): a never-opened window never draws. With
  * no role message after ROLE_WAIT_MS it draws (fails towards drawing, never towards frozen).
  *
- * Motion (alien branch): an animated skin calls setMotion(ms) with its frame cap (33 ms = ~30 fps in a
+ * Motion: an animated skin calls setMotion(ms) with its frame cap (33 ms = ~30 fps in a
  * window, 66 ms = ~15 fps in the strip). While motion is on, the view requests one redraw per cap interval
  * whether or not anything changed, and never more often, input and data included, but still only while
  * active, open and painted by Max (the probe rule above applies unchanged). setMotion(0) (Classic, or
@@ -7658,7 +7658,7 @@ WindowFit.prototype.shown = function (shown, now) {
 };
 
 /*
- * Spektra skins (alien branch): one registry for the analyzer, the Group window and Spektra Pump.
+ * Spektra skins: one registry for the analyzer, the Group window and Spektra Pump.
  *
  *   SpektraSkins.ids                      ["classic", "dome", "terrain", "signal", "glyph", "bloom"]
  *   SpektraSkins.get(id)                  { id, label, alien, motion, analyzer (AlienSkins factory id or null), cost }
@@ -8291,7 +8291,7 @@ var AlienKit = (function () {
  *      offset <0..1>        (Follow: beat phase of the source's hit, gen~ Param)
  *      setband <i> | setdepth <dB>   (a preset moves the Band / Depth parameters)
  *      points x y ...       (mockup)
- *      skin <0-5 | id>  calm <0/1>   (alien branch: src/shared/skin-theme.js; animated skins redraw ~15 fps while shown)
+ *      skin <0-5 | id>  calm <0/1>   (src/shared/skin-theme.js; animated skins redraw ~15 fps while shown)
  * Parameter (blob): getvalueof/setvalueof store [source, x0, y0, x1, y1, ...] with the Set.
  * Mouse: drag a point; click empty space to add; shift-click deletes; click the source name to change it.
  */
@@ -8480,7 +8480,7 @@ function clamp(v, lo, hi) { return v < lo ? lo : (v > hi ? hi : v); }
 
 // a failed colour read keeps the last good palette (checkTheme); the first one falls back to dark
 function palette(bg) { return SpektraSkins.palette("pump", skinId, bg, pal); }
-// Skin (alien branch): colours + one animated treatment under the curve (SpektraSkins.pumpFx). The curve,
+// Skin: colours + one animated treatment under the curve (SpektraSkins.pumpFx). The curve,
 // grid, handles and labels are drawn exactly as on Classic, on top. Calm stops the animation.
 var skinId = "classic", skinCalm = 0, skinT0 = Date.now(), skinCalmT = 0, SKIN_CAP = 66;
 function skinMotion() { var S = typeof SpektraSkins !== "undefined" ? SpektraSkins.get(skinId) : null; gate.setMotion(S && S.motion && !skinCalm ? SKIN_CAP : 0); }
@@ -8720,7 +8720,7 @@ function ondrag(x, y, but) {
     document.querySelectorAll('#variants button').forEach((b) => b.classList.toggle('on', b.dataset.v === name)); };
   document.querySelectorAll('#variants button').forEach((b) => b.onclick = () => setVariant(b.dataset.v));
   setVariant(q.get('variant') || 'dark');
-  // skin + calm (alien branch): Spektra's Skin menu drives its spectrum, Grp strip and Group window; Pump has its own
+  // skin + calm: Spektra's Skin menu drives its spectrum, Grp strip and Group window; Pump has its own
   let calmOn = 0;
   const setSkin = (id) => { [spec, gmini, gview, pump].forEach((v) => v.skin(id)); document.querySelectorAll('#skins button').forEach((b) => b.classList.toggle('on', b.dataset.s === id)); };
   const setCalm = (v) => { calmOn = v ? 1 : 0; spec.calm(calmOn); pump.calm(calmOn); document.getElementById('calm').classList.toggle('on', !!calmOn); };

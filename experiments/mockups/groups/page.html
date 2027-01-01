@@ -76,7 +76,7 @@
 <nav class="sitebar" aria-label="Site">
 <a href="../../index.html"><b>Spektra</b></a>
 <a href="../index.html">Guide</a>
-<span>Interactive mockup with a made-up test signal, from <a href="../../releases/index.html#v1.4.1">release 1.4.1</a></span>
+<span>Interactive mockup with a made-up test signal, from <a href="../../releases/index.html#v1.5.0">release 1.5.0</a></span>
 <a href="../../releases/index.html">Releases</a>
 <a href="https://github.com/RawDataLabs/spektra">GitHub</a>
 </nav>
@@ -88,7 +88,7 @@
   <div class="seg" id="variants">
     <button data-v="dark" class="on">Dark · Ice</button><button data-v="mid">Mid · Amber</button><button data-v="light">Light · Indigo</button>
   </div>
-  <div class="seg" id="skins" title="Skin (alien branch): Classic is Spektra 1.4.1">
+  <div class="seg" id="skins" title="Skin: Classic is the standard display">
     <button data-s="classic" class="on">Classic</button><button data-s="dome">Dome</button><button data-s="terrain">Terrain</button><button data-s="signal">Signal</button><button data-s="glyph">Glyph</button><button data-s="bloom">Bloom</button>
   </div>
   <div class="seg"><button id="calm" title="Calm: no animation, redraw only when something changes">Calm</button></div>
@@ -232,7 +232,7 @@
     document.querySelectorAll('#variants button').forEach((b) => b.classList.toggle('on', b.dataset.v === name)); };
   document.querySelectorAll('#variants button').forEach((b) => b.onclick = () => setVariant(b.dataset.v));
   setVariant(q.get('variant') || 'dark');
-  // skin + calm (alien branch): Spektra's Skin menu drives its spectrum, Grp strip and Group window; Pump has its own
+  // skin + calm: Spektra's Skin menu drives its spectrum, Grp strip and Group window; Pump has its own
   let calmOn = 0;
   const setSkin = (id) => { [spec, gmini, gview, pump].forEach((v) => v.skin(id)); document.querySelectorAll('#skins button').forEach((b) => b.classList.toggle('on', b.dataset.s === id)); };
   const setCalm = (v) => { calmOn = v ? 1 : 0; spec.calm(calmOn); pump.calm(calmOn); document.getElementById('calm').classList.toggle('on', !!calmOn); };

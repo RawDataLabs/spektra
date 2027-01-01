@@ -12,7 +12,7 @@
  * window, sent by a loadbang in the window's subpatcher): a never-opened window never draws. With
  * no role message after ROLE_WAIT_MS it draws (fails towards drawing, never towards frozen).
  *
- * Motion (alien branch): an animated skin calls setMotion(ms) with its frame cap (33 ms = ~30 fps in a
+ * Motion: an animated skin calls setMotion(ms) with its frame cap (33 ms = ~30 fps in a
  * window, 66 ms = ~15 fps in the strip). While motion is on, the view requests one redraw per cap interval
  * whether or not anything changed, and never more often, input and data included, but still only while
  * active, open and painted by Max (the probe rule above applies unchanged). setMotion(0) (Classic, or

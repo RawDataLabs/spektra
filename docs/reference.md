@@ -1,13 +1,13 @@
 # Spektra reference
 
-For Spektra 1.4.1 and Spektra Pump 1.4.1. Longer explanations with pictures are in the [guide](https://rawdatalabs.github.io/spektra/guide/).
+For Spektra 1.5.0 and Spektra Pump 1.5.0. Longer explanations with pictures are in the [guide](https://rawdatalabs.github.io/spektra/guide/).
 
 - [Install](#install)
 - [Controls](#controls)
 - [Groups](#groups)
 - [Spektra Pump](#spektra-pump)
 - [How it works](#how-it-works)
-- [Known issues in 1.4.1](#known-issues-in-141)
+- [Known issues in 1.5.0](#known-issues-in-150)
 - [Known limitations](#known-limitations)
 
 ## Install
@@ -48,12 +48,24 @@ For Spektra 1.4.1 and Spektra Pump 1.4.1. Longer explanations with pictures are 
 | **Freeze** | toggle | off | Keeps a dashed snapshot of the current curve to compare against |
 | **Reset Pk** | button | | Resets peak hold, clip LEDs and Infinite averaging |
 | **⤢ Big View** | button | | Opens the large, resizable floating window (same renderer) |
+| **Skin** | Classic, Dome, Terrain, Signal, Glyph, Bloom | Classic | Look of the strip display and Big View; the Group window and the Grp view follow it. See [Skins](#skins) |
+| **Calm** | toggle | off | Stops an animated skin's movement: the display redraws only when something changes |
 
 **Display:** hover for frequency, level and note name with cents (e.g. `A2 +12c`). Click to reset peak hold. The peak-hold curve decays at 10 dB/s.
 **Meter strip:** sample peak (line, with a 1.5 s hold tick and clip LED) and RMS (bar, 300 ms) for L and R, plus stereo correlation from −1 to +1 (500 ms).
 **Colours:** the background follows Live's theme (`live_lcd_bg`). The accent follows the theme's brightness: dark themes use Ice, mid themes Amber, light themes Indigo. Native controls follow the theme automatically.
 
 All settings are `live.*` parameters stored with the Set (visibility *Stored Only*). Freeze, Reset and Big View are *Hidden*.
+
+### Skins
+
+- **Classic** is the display described above.
+- **Dome** draws the spectrum as a half-circle radar with a sweep; **Terrain** as a landscape of the last few seconds; **Signal** as a trace on a green screen, with a stereo scope; **Glyph** as columns of glyphs per frequency band; **Bloom** as a row of tendrils, one per band.
+- Every skin has the frequency and level scale, the meters, the badges (FROZEN, channel, ∞ AVG) and the hover readout (Hz, dB, note). The analysis is the same in every skin.
+- The Group window and the Grp view take the skin's colours, card frames and header; their cards, charts and readings are the same as in Classic, and they don't animate. Track and verdict colours stay readable in dark, mid and light Live themes.
+- Signal keeps a dark screen in light Live themes.
+- **Motion:** an animated skin redraws at up to about 15 frames per second in the device strip and 30 in Big View, and only while that view is shown (the device is visible in Live, or the window is open). Classic redraws only when something changes.
+- **CPU:** animated skins keep redrawing while the transport is stopped and the input is silent. **Calm** stops that: the skin stands still and redraws only on changes, as Classic does. Terrain, Signal and Bloom cost the most in Big View.
 
 ## Groups
 
@@ -139,6 +151,8 @@ In the **Group window**:
 | **Depth / Mix** | Gain reduction at the bottom of the curve, and the amount of the duck. |
 | **Group** | Group to read tracks from: the same Group as the Spektra on the track to follow. |
 | **Fit to groove** | Holds through the hit, then releases so the level is ~85% back just before the next 16th. |
+| **Skin** | Classic, or an animated display (Dome, Terrain, Signal, Glyph, Bloom): the skin's colours plus a moving layer under the curve. The curve, its points, the grid and the readings are the same in every skin. Default Classic. |
+| **Calm** | Stops the skin's movement: the display redraws only when something changes. Default off. |
 | Display | Drag points; click to add (up to 8); shift-click to delete. Faint level shapes of the followed track and this track show behind the curve. The playhead and **GR** meter move while Live plays. |
 
 **Pump is not a sidechain compressor.** It never hears the followed track's audio. It plays a drawn gain curve locked to Live's beat (`plugphasor~`). In **Follow** mode it shifts that curve so it starts where the followed track's hit lands in the beat. That position comes from the **Spektra** on the followed track. So Follow needs three things: a Spektra on the followed track, the same Group on that Spektra and on Pump, and the transport playing.
@@ -224,7 +238,7 @@ Live runs tracks on separate threads, so Spektra never compares raw audio betwee
   - An error while drawing drops only one layer, never the whole frame.
 - **Rule:** put Spektra last on each track. A plug-in with latency *after* it would shift that track.
 
-## Known issues in 1.4.1
+## Known issues in 1.5.0
 
 1. **Overlap is also measured for parts that play together**, such as two leads or a bass and an acid line, and can show a long overlap there that isn't a fault. Read Overlap for a kick into a bass.
 2. **For time shifts, use Align Delay placed before Spektra.** Spektra may not see a Track Delay.

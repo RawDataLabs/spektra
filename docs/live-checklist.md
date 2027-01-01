@@ -93,6 +93,18 @@ Kick and bass with Spektra in one Group, plus a pad with a wide sub, transport p
 - [ ] A wide acid line high-passed at 150 Hz raises no *Sub not mono*; the same line without the high-pass does.
 - [ ] A track with nothing below 120 Hz, selected as COMPARE in BAND Sub, reads *has nothing below 120 Hz*, not *is silent*.
 
+## Skins (1.5.0)
+
+Spektra on 3+ tracks in one Group, one with Spektra Pump, transport playing.
+- [ ] A new Spektra and a new Pump show **Classic** and **Calm** off. A Live Set saved with 1.4.1 opens with Classic and looks as before.
+- [ ] Step Spektra's **Skin** through Dome, Terrain, Signal, Glyph and Bloom: the strip and Big View change at once; hover shows Hz, dB and note; FROZEN and channel badges show; the meters move.
+- [ ] The Group window and the **Grp** view take the skin's colours; their cards and numbers are the same as with Classic. Track names and warnings stay readable in Live's dark, mid and light themes.
+- [ ] Pump's **Skin**: a layer moves under the curve; dragging, adding and deleting points works as in Classic.
+- [ ] Stop the transport: an animated skin keeps moving. Turn **Calm** on: it stands still; hover and parameter changes still update at once.
+- [ ] Save and reload the Set: Skin and Calm come back on each device.
+- [ ] CPU (Live's CPU meter, Max Console `stats` with alt-click): 8 Spektras on Dome or Terrain with one Big View open, playing and stopped; then the same with Calm on, and with Classic.
+- [ ] A 1.4.1 Spektra in the same Group as 1.5.0 Spektras: it is listed and analysed as before.
+
 ## Small Spec view flicker (1.1.2)
 
 Fixed in 1.3.0; keep these checks to make sure it stays fixed.

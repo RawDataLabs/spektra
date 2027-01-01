@@ -16,7 +16,7 @@
  *      offset <0..1>        (Follow: beat phase of the source's hit, gen~ Param)
  *      setband <i> | setdepth <dB>   (a preset moves the Band / Depth parameters)
  *      points x y ...       (mockup)
- *      skin <0-5 | id>  calm <0/1>   (alien branch: src/shared/skin-theme.js; animated skins redraw ~15 fps while shown)
+ *      skin <0-5 | id>  calm <0/1>   (src/shared/skin-theme.js; animated skins redraw ~15 fps while shown)
  * Parameter (blob): getvalueof/setvalueof store [source, x0, y0, x1, y1, ...] with the Set.
  * Mouse: drag a point; click empty space to add; shift-click deletes; click the source name to change it.
  */
@@ -205,7 +205,7 @@ function clamp(v, lo, hi) { return v < lo ? lo : (v > hi ? hi : v); }
 
 // a failed colour read keeps the last good palette (checkTheme); the first one falls back to dark
 function palette(bg) { return SpektraSkins.palette("pump", skinId, bg, pal); }
-// Skin (alien branch): colours + one animated treatment under the curve (SpektraSkins.pumpFx). The curve,
+// Skin: colours + one animated treatment under the curve (SpektraSkins.pumpFx). The curve,
 // grid, handles and labels are drawn exactly as on Classic, on top. Calm stops the animation.
 var skinId = "classic", skinCalm = 0, skinT0 = Date.now(), skinCalmT = 0, SKIN_CAP = 66;
 function skinMotion() { var S = typeof SpektraSkins !== "undefined" ? SpektraSkins.get(skinId) : null; gate.setMotion(S && S.motion && !skinCalm ? SKIN_CAP : 0); }

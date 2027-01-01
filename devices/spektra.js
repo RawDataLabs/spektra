@@ -1411,7 +1411,7 @@ if (typeof module !== "undefined" && module.exports) module.exports = SpektraSto
  * window, sent by a loadbang in the window's subpatcher): a never-opened window never draws. With
  * no role message after ROLE_WAIT_MS it draws (fails towards drawing, never towards frozen).
  *
- * Motion (alien branch): an animated skin calls setMotion(ms) with its frame cap (33 ms = ~30 fps in a
+ * Motion: an animated skin calls setMotion(ms) with its frame cap (33 ms = ~30 fps in a
  * window, 66 ms = ~15 fps in the strip). While motion is on, the view requests one redraw per cap interval
  * whether or not anything changed, and never more often, input and data included, but still only while
  * active, open and painted by Max (the probe rule above applies unchanged). setMotion(0) (Classic, or
@@ -1515,7 +1515,7 @@ WindowFit.prototype.shown = function (shown, now) {
 };
 
 /*
- * Spektra skins (alien branch): one registry for the analyzer, the Group window and Spektra Pump.
+ * Spektra skins: one registry for the analyzer, the Group window and Spektra Pump.
  *
  *   SpektraSkins.ids                      ["classic", "dome", "terrain", "signal", "glyph", "bloom"]
  *   SpektraSkins.get(id)                  { id, label, alien, motion, analyzer (AlienSkins factory id or null), cost }
@@ -2966,7 +2966,7 @@ AlienSkins.bloom = function () {
  *   ring <buffer>  meta <buffer>  sr <hz>  fft <0-3>  avg <0-3>  smooth <0-3>
  *   slope <dB/oct>  chan <0-4>  range <floor dB>  freeze <0/1>  resetpeak
  *   bigview <0/1>  active <0/1> (strip: View switch; 0 = hidden, no analysis, no redraws)  stats (console line)
- *   skin <0-5 | id>  (alien branch: classic, dome, terrain, signal, glyph, bloom; src/shared/skin-theme.js)
+ *   skin <0-5 | id>  (classic, dome, terrain, signal, glyph, bloom; src/shared/skin-theme.js)
  *   calm <0/1>       (animated skins: 1 = no animation, redraw only when something changes)
  * Group publishing (inline instance only, sent directly, needs group-core.js + group-store.js):
  *   pub <buffer>   this device's ---spektra_pub buffer~ (its name prefix is the member id)
@@ -3046,7 +3046,7 @@ function freeze(v) {
 }
 function resetpeak() { if (eng) { resetPeak(eng); if (AVG_TAUS[cfg.avgIndex] < 0) resetAverage(eng); eng.meters.clip = [0, 0]; } redraw(); }
 function bigview(v) { cfg.big = (+v) ? 1 : 0; if (gate) { gate.roleKnown = true; applyMotion(); } }
-// ------------------------------------------------------------------ skins (alien branch)
+// ------------------------------------------------------------------ skins
 // Classic draws below; the other skins draw through AlienSkins (src/alien), fed from this engine. Animated
 // skins redraw at a frame cap (~30 fps window, ~15 fps strip) only while shown; Calm stops the animation
 // (the skin's clock stops) and goes back to redrawing only when something changes.

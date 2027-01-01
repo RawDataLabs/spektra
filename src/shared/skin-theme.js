@@ -1,5 +1,5 @@
 /*
- * Spektra skins (alien branch): one registry for the analyzer, the Group window and Spektra Pump.
+ * Spektra skins: one registry for the analyzer, the Group window and Spektra Pump.
  *
  *   SpektraSkins.ids                      ["classic", "dome", "terrain", "signal", "glyph", "bloom"]
  *   SpektraSkins.get(id)                  { id, label, alien, motion, analyzer (AlienSkins factory id or null), cost }
