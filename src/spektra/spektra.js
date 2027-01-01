@@ -11,6 +11,8 @@
  *   ring <buffer>  meta <buffer>  sr <hz>  fft <0-3>  avg <0-3>  smooth <0-3>
  *   slope <dB/oct>  chan <0-4>  range <floor dB>  freeze <0/1>  resetpeak
  *   bigview <0/1>  active <0/1> (strip: View switch; 0 = hidden, no analysis, no redraws)  stats (console line)
+ *   skin <0-5 | id>  (alien branch: classic, dome, terrain, signal, glyph, bloom; src/shared/skin-theme.js)
+ *   calm <0/1>       (animated skins: 1 = no animation, redraw only when something changes)
  * Group publishing (inline instance only, sent directly, needs group-core.js + group-store.js):
  *   pub <buffer>   this device's ---spektra_pub buffer~ (its name prefix is the member id)
  *   group <0-4>    Off / A-D     songbeat <beats>  (plugsync~, for bar numbers)     init (after live.thisdevice)
@@ -57,7 +59,7 @@ var FONT_BOLD = "Ableton Sans Bold";
 
 // ------------------------------------------------------------------ state
 var cfg = { sr: 48000, fftIndex: 1, avgIndex: 1, smoothIndex: 2, slope: 4.5,
-            chan: 0, floor: -90, freeze: 0, big: 0 };
+            chan: 0, floor: -90, freeze: 0, big: 0, skin: "classic", calm: 0 };
 
 var ringBuf = null, metaBuf = null;
 var eng = null;              // analyzer state, rebuilt on fft/sr change
@@ -88,7 +90,53 @@ function freeze(v) {
     redraw();
 }
 function resetpeak() { if (eng) { resetPeak(eng); if (AVG_TAUS[cfg.avgIndex] < 0) resetAverage(eng); eng.meters.clip = [0, 0]; } redraw(); }
-function bigview(v) { cfg.big = (+v) ? 1 : 0; if (gate) gate.roleKnown = true; }
+function bigview(v) { cfg.big = (+v) ? 1 : 0; if (gate) { gate.roleKnown = true; applyMotion(); } }
+// ------------------------------------------------------------------ skins (alien branch)
+// Classic draws below; the other skins draw through AlienSkins (src/alien), fed from this engine. Animated
+// skins redraw at a frame cap (~30 fps window, ~15 fps strip) only while shown; Calm stops the animation
+// (the skin's clock stops) and goes back to redrawing only when something changes.
+var SKIN_CAP_BIG = 33, SKIN_CAP_STRIP = 66, SCOPE_N = 256;
+var skinInst = null, skinT0 = Date.now(), skinCalmT = 0;
+var skinSpec = { db: new Float64Array(NPTS), f: null, n: NPTS, floor: -90, top: DB_TOP, ok: false };
+var skinPeak = new Float64Array(NPTS), skinFreeze = new Float64Array(NPTS);
+function skinInfo() { return typeof SpektraSkins !== "undefined" ? SpektraSkins.get(cfg.skin) : { id: "classic", motion: false, analyzer: null }; }
+function skinDrawable() { var S = skinInfo(); return !!(S.analyzer && typeof AlienSkins !== "undefined" && AlienSkins[S.analyzer] && typeof AlienKit !== "undefined"); }
+function applyMotion() { if (gate) gate.setMotion(skinInfo().motion && !cfg.calm && skinDrawable() ? (cfg.big ? SKIN_CAP_BIG : SKIN_CAP_STRIP) : 0); }
+function skin(v) {
+    var id = typeof SpektraSkins !== "undefined" ? SpektraSkins.index(v) : "classic";
+    if (id !== cfg.skin) { cfg.skin = id; skinInst = null; pal = computePalette(pal ? pal.bg : null); }
+    applyMotion(); redraw();
+}
+function calm(v) {
+    var c = (+v) ? 1 : 0;
+    if (c !== cfg.calm) { cfg.calm = c; if (c) skinCalmT = Date.now() - skinT0; else skinT0 = Date.now() - skinCalmT; }
+    applyMotion(); redraw();
+}
+function skinTime(now) { return (cfg.calm ? skinCalmT : now - skinT0) / 1000; }
+function drawSkin(W, H, now) {
+    var S = skinInfo();
+    if (!skinInst || skinInst.id !== S.analyzer) skinInst = AlienSkins[S.analyzer]();
+    var e = eng, ok = !!(e && e.hasData), i;
+    skinSpec.ok = ok; skinSpec.floor = cfg.floor;
+    if (e) {
+        skinSpec.f = e.gridF;
+        for (i = 0; i < NPTS; i++) {
+            var sl = slopeDb(e.gridF[i], cfg.slope);
+            skinSpec.db[i] = e.dbRaw[i] + sl;
+            skinPeak[i] = e.peakRaw[i] + sl;
+            if (e.frozen) skinFreeze[i] = e.frozen[i] + sl;
+        }
+    }
+    var badges = [];                                      // the same badges as Classic, drawn by the skin
+    if (cfg.chan !== 0) badges.push([CHAN_LABELS[cfg.chan].toUpperCase(), "accent"]);
+    if (cfg.freeze) badges.push(["FROZEN", "ghost"]);
+    if (AVG_TAUS[cfg.avgIndex] < 0) badges.push(["\u221e AVG", "label"]);
+    var info = "FFT " + FFT_SIZES[cfg.fftIndex] + "  \u00b7  Avg " + AVG_LABELS[cfg.avgIndex] + "  \u00b7  " +
+               SMOOTH_LABELS[cfg.smoothIndex] + "  \u00b7  Slope " + cfg.slope.toFixed(1) + " dB/oct  \u00b7  " +
+               CHAN_LABELS[cfg.chan] + "  \u00b7  " + (cfg.sr / 1000).toFixed(1) + " kHz" + (cfg.calm ? "  \u00b7  calm" : "");
+    skinInst.draw(mgraphics, W, H, skinSpec, ok ? skinPeak : null, ok && e.frozen ? skinFreeze : null,
+                  e ? e.meters : null, skinTime(now), AlienKit.theme(pal.bg), { hover: hover, badges: badges, info: info });
+}
 
 // ------------------------------------------------------------------ group publishing
 // Ring channel 3 carries plugphasor~'s beat phase, written sample-aligned with L/R by poke~.
@@ -537,6 +585,10 @@ function updateMeters(e, L, R, off, count, dt, now) {
     var den = Math.sqrt(m.eLL * m.eRR);
     m.corr = den > 1e-10 ? clamp(m.eLR / den, -1, 1) : 0;
     m.active = den > 1e-10;
+    if (cfg.skin !== "classic") {                        // newest SCOPE_N sample pairs (decimated x2) for the Signal skin's sigil
+        var sc = m.scope || (m.scope = { L: new Float32Array(SCOPE_N), R: new Float32Array(SCOPE_N), n: SCOPE_N }), end = off + count;
+        for (i = 0; i < SCOPE_N; i++) { var j = end - (SCOPE_N - i) * 2; if (j < 0) j = 0; sc.L[i] = L[j]; sc.R[i] = R[j]; }
+    }
 }
 
 // ------------------------------------------------------------------ palette
@@ -546,7 +598,7 @@ function luma(c) { return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]; }
 function mix(a, b, t) { return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t, 1]; }
 
 var DEFAULT_BG = [0.08, 0.085, 0.095, 1];
-function computePalette(bg) { return SpektraSkins.palette("analyzer", "classic", bg, pal); }   // src/shared/skin-theme.js
+function computePalette(bg) { return SpektraSkins.palette("analyzer", cfg.skin, bg, pal); }   // src/shared/skin-theme.js
 
 // ------------------------------------------------------------------ geometry
 function freqToX(f, r) { return r.x + r.w * Math.log(f / F_MIN) / Math.log(F_MAX / F_MIN); }
@@ -590,6 +642,14 @@ function paint() {
 
     var sz = mgraphics.size, W = sz[0], H = sz[1];
     var Lo = layout(W, H);
+    if (cfg.skin !== "classic" && skinDrawable()) {      // alien skin: it draws background, plot, badges, meters and readout
+        ok = layer(function drawSkinLayer() { drawSkin(W, H, now); }) && ok;
+        var sg = frameSig(Lo);
+        idle.frames = sg === idle.sig ? idle.frames + 1 : 0; idle.sig = sg;
+        if (idle.frames === 0) idle.idx = -1;
+        gate.painted(now, Date.now() - now, !ok);
+        return;
+    }
     ok = layer(drawBackground, Lo) && ok;
     ok = layer(drawGrid, Lo.plot, Lo) && ok;
     if (eng && eng.hasData) {

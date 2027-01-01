@@ -10,11 +10,13 @@ import { performance } from 'node:perf_hooks';
 
 export const SR = 48000, BPM = 145, SPB = SR * 60 / BPM, RING = 65536, TICK = 33;
 
+// alien branch: AlienKit + the analyzer skins, when the tree has them
+function alien(read) { try { return ['kit.js', 'radar.js', 'terrain.js', 'crt.js', 'glyphs.js', 'bloom.js'].map(read).join('\n') + '\n'; } catch (e) { return ''; } }
 function bundles(dist) {
   const read = (f) => readFileSync(dist ? `${dist}/${f}` : srcPath(f), 'utf8');
   const gate = (() => { try { return read('render-gate.js') + '\n' + read('skin-theme.js'); } catch (e) { try { return read('render-gate.js'); } catch (e2) { return ''; } } })();
   return dist ? { spektra: read('spektra.js'), groups: read('spektra-groups.js') } : {
-    spektra: ['group-core.js', 'group-store.js'].map(read).join('\n') + '\n' + gate + '\n' + read('spektra.js'),
+    spektra: ['group-core.js', 'group-store.js'].map(read).join('\n') + '\n' + gate + '\n' + alien(read) + read('spektra.js'),
     groups: ['group-core.js', 'group-store.js'].map(read).join('\n') + '\n' + gate + '\n' + ['group-glue.js', 'group-ui.js', 'issue-board.js', 'issue-view.js'].map(read).join('\n'),
   };
 }

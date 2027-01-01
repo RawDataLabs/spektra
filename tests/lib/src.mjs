@@ -1,9 +1,9 @@
-// Finds a device source by file name in src/shared, src/spektra or src/pump.
+// Finds a device source by file name in src/shared, src/spektra, src/pump or src/alien (+ skins).
 import { existsSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
 export function srcPath(file) {
-  for (const dir of ['shared', 'spektra', 'pump']) {
+  for (const dir of ['shared', 'spektra', 'pump', 'alien', 'alien/skins']) {
     const p = fileURLToPath(new URL(`../../src/${dir}/${file}`, import.meta.url));
     if (existsSync(p)) return p;
   }
