@@ -177,7 +177,7 @@ a.cat .badge{align-self:flex-start;margin-top:3px}
     <li><a href="#bpm">1. Tempo map</a></li>
     <li><a href="#genres">2. The genres</a></li>
     <li><a href="#lab">3. Pattern lab + MIDI</a></li>
-    <li><a href="#psytech">4. Psytech and five artists</a></li>
+    <li><a href="#psytech">4. Psytech: what defines it</a></li>
     <li><a href="#live">5. Entering it in Live 12</a></li>
     <li><a href="#acid-line">6. The acid line</a></li>
     <li><a href="#dbbpm">7. Why database BPMs lie</a></li>
@@ -193,7 +193,7 @@ a.cat .badge{align-self:flex-start;margin-top:3px}
     <button id="themeBtn" type="button" aria-label="Toggle light or dark theme">◐ Theme</button>
   </div>
   <h1>Psy, psytech, tekno and acid: tempos, and kick + bass MIDI that fits them</h1>
-  <p class="lead">What defines progressive psy, full-on, psytech, dark psy, forest, hi-tech, free tekno, hardtekk and acid techno; their tempo ranges and where sources disagree; and playable, editable 16-step kick and bass patterns for each, with .mid files you can drag into Live. Ends with what is known about La Kajofol, Molec(c), Dekel, Loud and Headroom (SA).</p>
+  <p class="lead">What defines progressive psy, full-on, psytech, dark psy, forest, hi-tech, free tekno, hardtekk and acid techno; their tempo ranges and where sources disagree; and playable, editable 16-step kick and bass patterns for each, with .mid files you can drag into Live. Also: psytech as a scene label, and an acid line built stage by stage.</p>
 <div class="acc-bar"><button type="button" data-acc="open">Expand all</button><button type="button" data-acc="close">Collapse all</button><span class="dim" style="font-size:.86rem">Sections open when you follow a link to them.</span></div>
 </header>
 
@@ -211,7 +211,7 @@ a.cat .badge{align-self:flex-start;margin-top:3px}
 </details></section>
 
 <section id="bpm"><details class="acc"><summary><h2>1. Tempo map</h2><span class="acc-sum">Tempo ranges per genre, with their sources.</span></summary>
-<p>Bars are ranges as stated by each source; two bars on one row mean two sources disagree. On the psytech row, <span style="color:var(--amber)">filled dots</span> are psy-tagged track BPMs on Beatport for Molecc, Dekel, Loud and Headroom (SA), and <span style="color:var(--red)">open circles</span> are La Kajofol's techno-tagged tracks (section <a href="#psytech">4</a>; doubtful half-time values left out). The top scale shows how long one 16th note lasts, which is the time a psy kick has before the first rolling-bass note (see <a href="kick-bass.html#builder">the kick + bass lab</a>).</p>
+<p>Bars are ranges as stated by each source; two bars on one row mean two sources disagree. Where released psytech tracks actually sit is in section <a href="#psytech">4</a>. The top scale shows how long one 16th note lasts, which is the time a psy kick has before the first rolling-bass note (see <a href="kick-bass.html#builder">the kick + bass lab</a>).</p>
 <canvas class="plot" id="c_map" height="470" aria-label="Genre tempo ranges"></canvas>
 <div class="tablewrap"><table>
 <thead><tr><th>Genre</th><th>Tempo per source</th><th class="num">16th at the middle</th><th>Disagreement</th></tr></thead>
@@ -342,19 +342,21 @@ a.cat .badge{align-self:flex-start;margin-top:3px}
 </ul>
 </details></section>
 
-<section id="psytech"><details class="acc"><summary><h2>4. Psytech and the five artists</h2><span class="acc-sum">Psytech as a scene label, and the tempos of five artists.</span></summary>
-<p>"Psytech" is a scene label more than a store category: Beatport only added <em>Psy-Techno</em> in January 2026, under Techno, and almost every psy track by these artists is tagged <em>Psy-Trance</em> or <em>Progressive Psy</em> on Beatport. What could be confirmed for each name is below. BPMs are Beatport's numbers as I read them on 30 Dec 2026; values in the "doubtful" column are almost certainly half-time or wrong metadata (section <a href="#dbbpm">6</a>). Style descriptions are quoted from the linked pages; I haven't heard the tracks.</p>
-<div class="tablewrap"><table>
-<thead><tr><th>Name as given</th><th>Who it is (confirmed from)</th><th>Track BPMs read on Beatport</th><th>Doubtful</th><th>How sources describe the style</th></tr></thead>
-<tbody>
-<tr><td><strong>La Kajofol</strong></td><td>French producer and DJ; label NŸX (Mystical) Records (<a href="https://www.sncmag.co.uk/music/la-kajofol/">SNCMAG interview</a>, <a href="https://www.beatport.com/artist/la-kajofol/772441/tracks">Beatport</a>; one 2026 release also credits Marion Di Napoli). <span class="badge b-fact">confirmed</span></td><td>Karma Queen 130 (Techno, Peak Time) · Wild Child 147 · My Ghost 150 (<a href="https://www.beatport.com/release/my-ghost/3754632">release text: "Mystical Techno BPM 150"</a>) · Mayem Tales, Gate 53, Kombat (with Square One) 150 · Black Rhapsody 153 · The Rave Warriors 155 · Bipolar 160 · Salazar 162</td><td>Madness 83 · Rave or Die 100</td><td>SNCMAG: "mystical brand of techno", "Mixing psytrance, techno, and ambient soundscapes". Beatport tags her tracks Hard Techno, Neo Rave and Techno, not psy.</td></tr>
-<tr><td><strong>Molec</strong></td><td><strong>Not confirmed.</strong> No artist spelt "Molec" was found. The closest match is <strong>Molecc</strong>, a Germany-based psytrance project on Zenon Records (<a href="https://www.trance.com.br/dj/molecc">trance.com.br</a>, <a href="https://www.beatport.com/artist/molecc/1221785/tracks">Beatport</a>); a 2026 <a href="https://www.youtube.com/watch?v=BaXqe52zGsw">live mix</a> is titled "zenonesque | psytechno | darkprog". <span class="badge b-gap">likely, unconfirmed</span></td><td>Primordial 132 · Evolution 136 · Dystophian Progressive 137 · Reflections 140 · Broken String Theory 142 (Dark &amp; Forest) · Particelzz, Glasperlenspiel 147 · Reduktion 150 · Irrlycht 156 · Spotlights 159</td><td>Imperfektionismus 68 · We Wired Up The Temple 74 · Delirium Delivery 85 · Fragmenzz 107 · Patterns 114 · Grainy Souls 123</td><td>trance.com.br (pt): dark, psychedelic atmospheres with precise glitchy rhythms, field recordings and modular synthesis.</td></tr>
-<tr><td><strong>Dekel</strong></td><td>Dekel Kamiosky, Israeli psytrance producer; debut 2017 on HOMmega; own label Deepnotic (<a href="https://www.trance.com.br/dj/dekel">trance.com.br</a>, <a href="https://set79.com/dj/DEKEL">set79</a>, <a href="https://www.beatport.com/artist/dekel/608654/tracks">Beatport</a>). <span class="badge b-fact">confirmed</span></td><td>Shade (with SHTUBY) 133 · Goa Mission (with Sandman, Goa Trance) 140 · <a href="https://www.beatport.com/track/dracula-original-mix/9104191">Dracula (with Gorovich, Progressive Psy) 143</a> · Luna 153</td><td>Bear Line 68 · Floyd 70 · Milford 105</td><td>set79: tracks that "blend psychedelic trance with techno". The same Beatport profile also lists Nu Disco and Drum &amp; Bass releases; I can't tell whether that is the same Dekel.</td></tr>
-<tr><td><strong>Loud</strong></td><td>Israeli duo Eitan Reiter and Kobi Toledano (<a href="https://mastersofpsytrance.bandcamp.com/album/masters-of-psytrance-vol-12">Masters of Psytrance Bandcamp</a>); Kobi now also releases solo with "techno elements" (<a href="https://kobitoledano.bandcamp.com/album/collision">Kobi Bandcamp</a>). <span class="badge b-fact">confirmed</span></td><td><a href="https://www.beatport.com/track/africa-101/14706920">Africa 101 (Iboga) 143</a> · If (Shulman &amp; Loud, Psy-Trance) 135 (probably the duo; not confirmed)</td><td>—</td><td>Masters of Psytrance: "stretching the boundaries of the genre", "adhering to no trends or fashions". Beatport's <a href="https://www.beatport.com/artist/loud/21812/tracks">Loud profile</a> mixes the duo with unrelated hip-hop and pop artists also called Loud.</td></tr>
-<tr><td><strong>Headroom SA</strong></td><td>Headroom (SA) = Adam Metcalfe, South African, Iboga Records (<a href="https://headroomusic.com/">headroomusic.com</a>, <a href="https://festival101.co.za/artist/headroom-festival101-artist-profile/">Festival101</a>, <a href="https://www.beatport.com/artist/headroom-sa/241778/tracks">Beatport</a>). <span class="badge b-fact">confirmed</span></td><td>Headbanger Boogie (Miles From Mars remix) 138 · The Terrible Twos, Alligator Man, 16Bit Masterchef (Dead Head edit) 140 · <a href="https://www.beatport.com/track/origin-and-tonic/22394482">Origin and Tonic 141</a> · The Big Banger 142</td><td>Way out West Africa 104 · Acid Trip Advisor (Talpa remix) 110</td><td>headroomusic.com: "an evolving and distinctive tech-psy style", "a warm gateway into the world Psytrance".</td></tr>
-</tbody></table></div>
-<div class="callout tip"><p><strong>What the numbers suggest</strong> <span class="badge b-meas">Measured</span>: the psy-tagged tracks from Dekel, Loud, Headroom and Molecc mostly sit between 138 and 147 BPM. That is above Beatport's "early psy-techno" 128–138 and at the bottom of trance.com.br's 140–155, so <strong>140–143 BPM</strong> is a sensible place to start a psytech sketch. La Kajofol's techno-tagged tracks run faster (147–162). This is a small sample from one store, not a survey.</p></div>
-<p>Beatport's Beatportal article names Sensient, Beat Bizarre, Luis M and Miles From Mars as defining the early psy-techno sound, and quotes Iboga's Michael Banel saying IbogaTech is "embracing" psy-tech.</p>
+<section id="psytech"><details class="acc"><summary><h2>4. Psytech: what defines it</h2><span class="acc-sum">Psytech as a scene label, its sound, and where its tempos sit.</span></summary>
+<p>"Psytech" (psy-techno) is a scene label more than a store category. Beatport only added <em>Psy-Techno</em> in January 2026, as a sub-genre of Techno, and most psytech-leaning releases are still tagged <em>Psy-Trance</em> or <em>Progressive Psy</em> (<a href="https://www.beatportal.com/articles/1257068-beatport-launches-new-sub-genre-psy-techno">Beatportal</a>).</p>
+<div class="grid2">
+<div class="card"><h4>The sound</h4><ul>
+<li>Techno's hypnotic pulse with psytrance sound design and driving basslines (Beatportal).</li>
+<li>Dry, very percussive kicks; few melodic elements; texture and development over big drops (trance.com.br).</li>
+<li>Kick and bass usually take turns: a rolling 16th bass in the gaps, or an off-beat 8th bass (patterns in section <a href="#genres">2</a>).</li>
+</ul><p><span class="badge b-conv">Convention</span></p></div>
+<div class="card"><h4>The scene</h4><ul>
+<li>Grew out of progressive psy and techno crossovers; psy labels opened techno-leaning outlets (Beatportal quotes Iboga Records saying its IbogaTech imprint is "embracing" psy-tech).</li>
+<li>"Also called psytech" (Doubleclap).</li>
+<li>On stores the same producers often release under both psy and techno tags, so genre tags alone don't pin the style down.</li>
+</ul><p><span class="badge b-conv">Convention</span></p></div>
+</div>
+<div class="callout tip"><p><strong>Where the tempos sit</strong> <span class="badge b-meas">Measured</span>: in a small sample of psy-tagged psytech releases on Beatport (labels such as Iboga, Zenon and HOMmega), most tracks sit between <strong>138 and 147 BPM</strong>. That is above Beatport's "early psy-techno" 128–138 and at the bottom of trance.com.br's 140–155, so <strong>140–143 BPM</strong> is a sensible place to start a psytech sketch. Techno-tagged "mystical techno" releases from the same circles run faster, about 147–162. Several tracks in the sample were listed at 68–85 BPM, which is half time (section <a href="#dbbpm">7</a>). A small sample from one store, not a survey.</p></div>
 </details></section>
 
 <section id="live"><details class="acc"><summary><h2>5. Entering it in Live 12</h2><span class="acc-sum">Entering the patterns in Live 12.</span></summary>
@@ -414,9 +416,9 @@ a.cat .badge{align-self:flex-start;margin-top:3px}
 
 <section id="dbbpm"><details class="acc"><summary><h2>7. Why database BPMs lie</h2><span class="acc-sum">Why database BPMs can be off by half or double.</span></summary>
 <ul>
-  <li><strong>Half time:</strong> a 140 BPM psy track can be tagged 70 if the detector locks onto every other kick. Molecc's 68/74, Dekel's 68/70 and La Kajofol's 83 fit that pattern (×2 = 136–166).</li>
+  <li><strong>Half time:</strong> a 140 BPM psy track can be tagged 70 if the detector locks onto every other kick. Psytech releases listed at 68–85 BPM fit that pattern (×2 = 136–170).</li>
   <li><strong>Other errors:</strong> 104, 105, 107, 110, 114 or 123 on psy-tagged tracks fit neither 1× nor 2×; they could be intros, beatless edits or detector mistakes. The numbers alone can't tell which.</li>
-  <li><strong>Same name, different artists:</strong> Beatport's "Loud" profile mixes the psy duo with hip-hop and pop acts; "Dekel"'s includes Nu Disco and Drum &amp; Bass. Check label and genre before trusting a number.</li>
+  <li><strong>Same name, different artists:</strong> a store profile can merge unrelated acts that share a name, so a psy producer's page may list hip-hop, Nu Disco or Drum &amp; Bass releases. Check label and genre before trusting a number.</li>
   <li><strong>Check yourself:</strong> drop the track into Live (warp markers / tap tempo), or count kicks over 15 s and multiply by 4.</li>
 </ul>
 </details></section>
@@ -432,7 +434,7 @@ a.cat .badge{align-self:flex-start;margin-top:3px}
 <tr><td><a href="https://psychedelicisland.com/en/articles/what-is-psytrance">Psychedelic Island: What is psytrance?</a></td><td>Progressive "low to mid 130s", full-on 140–148</td></tr>
 <tr><td><a href="https://trance-nexus.com/blog/what-is-psytrance">Trance Nexus: What is psytrance?</a></td><td>Dark/forest 145–155; calls the bass a "rolling triplet"</td></tr>
 <tr><td><a href="https://djkaden.com.br/blog/hi-tech-psytrance-guia/">DJ Kaden: Hi-Tech Psytrance (pt)</a></td><td>Hi-tech 175–200</td></tr>
-<tr><td><a href="https://www.beatportal.com/articles/1257068-beatport-launches-new-sub-genre-psy-techno">Beatportal: Beatport launches Psy-Techno</a></td><td>Definition, 128–138, early artists, IbogaTech quote</td></tr>
+<tr><td><a href="https://www.beatportal.com/articles/1257068-beatport-launches-new-sub-genre-psy-techno">Beatportal: Beatport launches Psy-Techno</a></td><td>Definition, 128–138, IbogaTech quote</td></tr>
 <tr><td><a href="https://doubleclap.dance/what-is-psy-techno/">Doubleclap: What is psy-techno?</a></td><td>"Also called psytech"</td></tr>
 <tr><td><a href="https://www.trance.com.br/estilo/psytech">trance.com.br: Psytech (pt)</a></td><td>140–155, percussive kicks, texture over drops</td></tr>
 <tr><td><a href="https://www.zynthion.com/guides/how-to-make-techno">Zynthion: How to make techno</a></td><td>Kick on steps 1, 5, 9, 13; techno 125–140</td></tr>
@@ -450,8 +452,7 @@ a.cat .badge{align-self:flex-start;margin-top:3px}
 <tr><td><a href="https://www.ableton.com/en/live-manual/12/editing-midi/">Live 12: Editing MIDI</a></td><td>Grid, Draw Mode, Velocity Editor</td></tr>
 <tr><td><a href="https://www.ableton.com/en/live-manual/12/midi-tools/">Live 12: MIDI Tools</a></td><td>Rhythm, Connect</td></tr>
 <tr><td><a href="https://www.ableton.com/en/live-manual/12/live-instrument-reference/">Live 12: Instrument Reference</a></td><td>Drift Legato/Glide, Operator Voices/Glide</td></tr>
-<tr><td>Artist pages: <a href="https://www.sncmag.co.uk/music/la-kajofol/">SNCMAG</a>, <a href="https://headroomusic.com/">headroomusic.com</a>, <a href="https://festival101.co.za/artist/headroom-festival101-artist-profile/">Festival101</a>, <a href="https://set79.com/dj/DEKEL">set79</a>, <a href="https://www.trance.com.br/dj/dekel">trance.com.br Dekel</a>, <a href="https://www.trance.com.br/dj/molecc">trance.com.br Molecc</a>, <a href="https://mastersofpsytrance.bandcamp.com/album/masters-of-psytrance-vol-12">Masters of Psytrance</a>, <a href="https://kobitoledano.bandcamp.com/album/collision">Kobi Bandcamp</a>, <a href="https://www.youtube.com/watch?v=BaXqe52zGsw">Molecc live mix</a></td><td>Identities and style quotes (section 4)</td></tr>
-<tr><td>Beatport: <a href="https://www.beatport.com/artist/la-kajofol/772441/tracks">La Kajofol</a>, <a href="https://www.beatport.com/artist/molecc/1221785/tracks">Molecc</a>, <a href="https://www.beatport.com/artist/dekel/608654/tracks">Dekel</a>, <a href="https://www.beatport.com/artist/loud/21812/tracks">Loud</a>, <a href="https://www.beatport.com/artist/headroom-sa/241778/tracks">Headroom (SA)</a>, plus the track pages linked in section 4</td><td>Track BPMs, labels, tags</td></tr>
+<tr><td>Beatport track pages (psy-tagged releases on psytech-leaning labels)</td><td>Track BPMs, labels, tags (section <a href="#psytech">4</a>)</td></tr>
 </tbody></table></div>
 </details></section>
 
@@ -559,7 +560,7 @@ a.cat .badge{align-self:flex-start;margin-top:3px}
     { g: "Goa trance (reference)", r: [[130, 150, "Wikipedia"]] },
     { g: "Progressive psy", r: [[132, 138, "tipworld"]], d: "Psychedelic Island: \"low to mid 130s\"" },
     { g: "Full-on", r: [[140, 148, "Wikipedia"], [138, 144, "tipworld"]], d: "≈ 2–4 BPM apart" },
-    { g: "Psytech / psy-techno", r: [[128, 138, "Beatport (early style)"], [140, 155, "trance.com.br"]], dots: [132, 136, 137, 140, 142, 147, 147, 150, 156, 159, 133, 140, 143, 153, 143, 135, 138, 140, 140, 140, 141, 142], dots2: [130, 147, 150, 150, 150, 150, 153, 155, 160, 162], d: "Sources barely overlap; the artist tracks I read cluster at 138–147" },
+    { g: "Psytech / psy-techno", r: [[128, 138, "Beatport (early style)"], [140, 155, "trance.com.br"]], d: "Sources barely overlap; released psy-tagged tracks cluster at 138–147" },
     { g: "Forest", r: [[145, 155, "Trance Nexus (dark/forest)"]] },
     { g: "Dark psy", r: [[150, 170, "tipworld (dark + hitech)"]], d: "Wikipedia: \"from around 150 bpm, but may often go faster\"" },
     { g: "Hi-tech", r: [[155, 170, "tipworld"], [175, 200, "DJ Kaden"]], d: "No overlap: 155–170 vs 175–200" },
