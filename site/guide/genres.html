@@ -45,7 +45,7 @@ button,.btn{font:inherit;font-size:.9rem;background:var(--panel);color:var(--tex
 button:hover{border-color:var(--ice)}
 button.play{border-color:var(--green);color:var(--green)}
 button.play.on{background:var(--green);color:var(--bg)}
-#labacid button.on:not(.play){border-color:var(--ice);background:var(--ice);color:var(--bg)}
+#labacid button.on:not(.play),#labpoly button.on:not(.play),#labcurve button.on:not(.play){border-color:var(--ice);background:var(--ice);color:var(--bg)}
 .badge{display:inline-block;font-size:.72rem;font-weight:700;letter-spacing:.05em;text-transform:uppercase;border-radius:4px;padding:.1em .5em;vertical-align:middle;border:1px solid}
 .b-fact{color:var(--green);border-color:var(--green)}
 .b-conv{color:var(--violet);border-color:var(--violet)}
@@ -181,8 +181,10 @@ a.cat .badge{align-self:flex-start;margin-top:3px}
     <li><a href="#psytech">4. Psytech: what defines it</a></li>
     <li><a href="#live">5. Entering it in Live 12</a></li>
     <li><a href="#acid-line">6. The acid line</a></li>
-    <li><a href="#dbbpm">7. Why database BPMs lie</a></li>
-    <li><a href="#sources">8. Sources</a></li>
+    <li><a href="#layers">7. Writing the layers</a></li>
+    <li><a href="#automation">8. Automation arcs</a></li>
+    <li><a href="#dbbpm">9. Why database BPMs lie</a></li>
+    <li><a href="#sources">10. Sources</a></li>
   </ol>
 </nav>
 
@@ -194,7 +196,7 @@ a.cat .badge{align-self:flex-start;margin-top:3px}
     <button id="themeBtn" type="button" aria-label="Toggle light or dark theme">◐ Theme</button>
   </div>
   <h1>Psy, psytech, tekno and acid: tempos, and kick + bass MIDI that fits them</h1>
-  <p class="lead">What defines progressive psy, full-on, psytech, dark psy, forest, hi-tech, free tekno, hardtekk and acid techno; their tempo ranges and where sources disagree; and playable, editable 16-step kick and bass patterns for each, with .mid files you can drag into Live. Also: psytech as a scene label, and an acid line built stage by stage.</p>
+  <p class="lead">What defines progressive psy, full-on, psytech, dark psy, forest, hi-tech, free tekno, hardtekk and acid techno; their tempo ranges and where sources disagree; and playable, editable 16-step kick and bass patterns for each, with .mid files you can drag into Live. Also: psytech as a scene label, an acid line built stage by stage, writing the other layers against each other, and automation arcs for a whole track.</p>
 <div class="acc-bar"><button type="button" data-acc="open">Expand all</button><button type="button" data-acc="close">Collapse all</button><span class="dim" style="font-size:.86rem">Sections open when you follow a link to them.</span></div>
 </header>
 
@@ -204,6 +206,7 @@ a.cat .badge{align-self:flex-start;margin-top:3px}
   <li><span class="badge b-conv">Convention</span> is common practice in the genre, documented in the guides and tutorials cited in brackets. Genre borders overlap and the sources often disagree; both sides are shown.</li>
   <li><span class="badge b-meas">Measured</span> means a value read from published catalogue data (track BPMs on a store).</li>
   <li><span class="badge b-gap">Original pattern</span> marks every MIDI pattern on this page: genre-typical starting points built from the conventions cited next to them, <strong>not transcribed from any track</strong>. Nothing here describes an artist's actual bassline.</li>
+  <li><span class="badge b-own">Own construction</span> marks an idea constructed for this guide (a pattern, curve or table), offered as a starting point rather than as common practice.</li>
 </ul>
 <div class="callout warn">
   <p><strong>Note names:</strong> Live calls middle C (MIDI 60) "C3"; Spektra and most acoustics sources call it C4. The kick is written on <strong>MIDI 36</strong>, which Live shows as <strong>C1</strong> (General MIDI also puts a bass drum on 36). Bass roots are written in the lowest octave Live shows as E0–D♯1 (MIDI 28–39, 41.2–77.8 Hz); your synth's octave/transpose decides what actually sounds.</p>
@@ -358,7 +361,7 @@ a.cat .badge{align-self:flex-start;margin-top:3px}
 <li>The same release can be filed under psy or techno tags depending on the store, so tags alone don't define the style.</li>
 </ul><p><span class="badge b-conv">Convention</span></p></div>
 </div>
-<div class="callout tip"><p><strong>Where the tempos sit</strong> <span class="badge b-meas">Measured</span>: in a small sample of psy-tagged psytech releases in one download store's catalogue, most tracks sit between <strong>138 and 147 BPM</strong>. That is above the store's early band (128–138) and at the bottom of 140–155 (trance.com.br), so <strong>140–143 BPM</strong> is a reasonable starting tempo for a psytech sketch. Techno-tagged releases in the same sample run faster, about 147–162. Several listings read 68–85 BPM, which is half time (section <a href="#dbbpm">7</a>).</p></div>
+<div class="callout tip"><p><strong>Where the tempos sit</strong> <span class="badge b-meas">Measured</span>: in a small sample of psy-tagged psytech releases in one download store's catalogue, most tracks sit between <strong>138 and 147 BPM</strong>. That is above the store's early band (128–138) and at the bottom of 140–155 (trance.com.br), so <strong>140–143 BPM</strong> is a reasonable starting tempo for a psytech sketch. Techno-tagged releases in the same sample run faster, about 147–162. Several listings read 68–85 BPM, which is half time (section <a href="#dbbpm">9</a>).</p></div>
 </details></section>
 
 <section id="live"><details class="acc"><summary><h2>5. Entering it in Live 12</h2><span class="acc-sum">Entering the patterns in Live 12.</span></summary>
@@ -407,7 +410,7 @@ a.cat .badge{align-self:flex-start;margin-top:3px}
 <li><b>Saturator Drive</b>: push for the peak, pull back for the breakdown.</li>
 <li><b>Phaser-Flanger Feedback</b> or <b>Dry/Wet</b>: from subtle to swirling.</li>
 <li>Goa: <b>Echo Feedback</b> or Dry/Wet throws at phrase ends.</li>
-</ol></div>
+</ol><p class="dim" style="font-size:.86rem;margin-bottom:0">Curve shapes and lengths, with a listening lab: section <a href="#automation">8</a>.</p></div>
 <div class="card"><h4>Accents and slides</h4>
 <p><b>Accent</b> = a higher velocity (e.g. 120 against 88). In Drift, Velocity → low-pass Freq opens the filter on accents. <b>Slide</b> = a note that overlaps the next one: with Mono + Legato, Drift glides over the overlap and doesn't restart the envelopes. Section <a href="#live">5</a> has the MIDI steps.</p></div>
 </div>
@@ -416,7 +419,164 @@ a.cat .badge{align-self:flex-start;margin-top:3px}
 <p><span class="spkl">Or in Spektra: select Kick → Acid and Bass → Acid, BAND Low. Tuning and phase say the acid "changes notes", which is expected for a melody; Clash should stay OK and the acid should read "no sub". Two lines that play together always "overlap": that reading is for a kick-to-bass handover, so ignore it here.</span></p>
 </details></section>
 
-<section id="dbbpm"><details class="acc"><summary><h2>7. Why database BPMs lie</h2><span class="acc-sum">Why database BPMs can be off by half or double.</span></summary>
+<section id="layers"><details class="acc"><summary><h2>7. Writing the layers, top-down</h2><span class="acc-sum">Each part written against the ones already playing: hats, a lead cell that doesn't fit the bar, call and response, stabs, arps and more bass moves, with the MIDI Tools that make them.</span></summary>
+<p>Start from the part that carries the most energy and write each new part against the ones already playing: it takes the time slots, the register or the bars they leave free <span class="badge b-conv">Convention</span>. The lanes below are in that order. The table is a starting point <span class="badge b-own">Own construction</span>.</p>
+<div class="tablewrap"><table class="stk">
+<thead><tr><th>Lane</th><th>Plays on</th><th>Register</th><th>Written against</th><th>In Live 12</th></tr></thead>
+<tbody>
+<tr><td data-th="Lane"><b>Kick</b></td><td data-th="Plays on">every beat (16ths 1, 5, 9, 13)</td><td data-th="Register">tail 40–60 Hz, click 2–5 kHz</td><td data-th="Written against">nothing: it sets the grid</td><td data-th="In Live 12">DS Kick or a Drum Rack pad on C1; Rhythm generator, 4 steps</td></tr>
+<tr><td data-th="Lane"><b>Bass</b></td><td data-th="Plays on">the three 16ths after each kick, or off-beat 8ths</td><td data-th="Register">sub and low, below about 150 Hz</td><td data-th="Written against">the kick: never on its steps</td><td data-th="In Live 12">Drift or Operator; Rhythm generator, then Velocity Shaper</td></tr>
+<tr><td data-th="Lane"><b>Acid</b></td><td data-th="Plays on">16ths with rests; at fast tempos, between the kicks</td><td data-th="Register">about 150 Hz–5 kHz after the high-pass</td><td data-th="Written against">kick and bass: high-passed, out of their steps</td><td data-th="In Live 12">Drift Mono + Legato (section <a href="#acid-line">6</a>)</td></tr>
+<tr><td data-th="Lane"><b>Lead</b></td><td data-th="Plays on">a short cell repeated over 16ths</td><td data-th="Register">mids, above the acid or in other bars</td><td data-th="Written against">the acid: another register or other bars</td><td data-th="In Live 12">Wavetable; Arpeggiate, or a short clip loop</td></tr>
+<tr><td data-th="Lane"><b>Answer</b></td><td data-th="Plays on">off-beats in the bars the lead leaves empty</td><td data-th="Register">mids, short</td><td data-th="Written against">the lead: it replies, it doesn't double</td><td data-th="In Live 12">A second track; Stacks generator</td></tr>
+<tr><td data-th="Lane"><b>Hats</b></td><td data-th="Plays on">loud off-beat 8ths, quiet 16ths, nothing on the beat</td><td data-th="Register">highs</td><td data-th="Written against">the kick: the beat stays empty</td><td data-th="In Live 12">Drum Rack with a Choke group; Velocity Shaper</td></tr>
+</tbody></table></div>
+<ol class="steps">
+<li>Loop kick and bass until the handover is right (<a href="kick-bass.html#builder">kick + bass lab</a>).</li>
+<li>Add one lane. Listen to it only with the lanes above it. Check the grid for notes on the same steps, and EQ Eight's analyzer or Spectrum for the same range.</li>
+<li>If it collides, move the notes, change the octave or give it other bars before reaching for EQ.</li>
+<li>Mute each lane in turn. If the loop doesn't miss it, change it or cut it.</li>
+<li>Then arrange: which lanes play in which section (section <a href="#automation">8</a>).</li>
+</ol>
+
+<h3 id="hats">7.1 Hats: off-beat, ghosts and an accent ramp</h3>
+<div class="grid2">
+<div class="card"><h4>Off-beat with quiet 16ths <span class="badge b-conv">Convention</span></h4>
+<p>The open hat sits on every off-beat 8th, quiet closed hats fill the other 16ths, and the beat stays empty for the kick.</p>
+<p><b>In Live:</b> Drum Rack, closed hat on F♯1 (MIDI 42), open hat on A♯1 (MIDI 46), both chains in the same <b>Choke</b> group so a closed hat cuts the open one. Velocity Shaper brings the in-between 16ths down to a ghost level (about 40–60).</p></div>
+<div class="card"><h4>Accent ramp into the next bar <span class="badge b-own">Own construction</span></h4>
+<p>Every 16th plays, the off-beats loudest. Over the last beat the velocities ramp up, and one open hat on 16th 15 pushes into bar 1.</p>
+<p><b>In Live:</b> Velocity Shaper on a selection of beat 4; the open hat in the Choke group, as above.</p></div>
+</div>
+
+<h3 id="polymeter">7.2 A lead cell that doesn't fit the bar</h3>
+<p>A 3-note cell repeated over 16ths starts on a different 16th each beat and lines up with the bar again only after 3 bars, because the least common multiple of 3 and 16 is 48 steps <span class="badge b-fact">Physics</span>. A 1-bar loop with a 3-step cell sounds longer than it is. Two cells of different lengths on two tracks drift against each other and meet again after the least common multiple of their lengths (3 and 4: every 12 steps).</p>
+<div class="lab" id="labpoly">
+  <h4>A cell against the bar</h4>
+  <p class="dim" style="font-size:.88rem;margin-top:0">Kick, a rolling bass and a lead cell at 144 BPM in F minor, played in your browser only when you press Play. Filled squares mark where the cell starts again.</p>
+  <div class="ctrls" style="grid-template-columns:1fr">
+    <div class="chk" style="flex-wrap:wrap;gap:6px" role="group" aria-label="Cell length">Cell <button type="button" data-poly="3" class="on">3 steps: F C A♭</button><button type="button" data-poly="5">5 steps</button><button type="button" data-poly="7">7 steps</button></div>
+    <label class="chk"><input type="checkbox" id="polyB"> Second cell of 4 steps (they drift against each other)</label>
+  </div>
+  <canvas class="plot" id="c_poly" height="150" aria-label="Polymeter grid"></canvas>
+  <div class="readout" id="r_poly"></div>
+  <p><button type="button" class="play" id="polyPlay">▶ Play</button></p>
+</div>
+<div class="grid2">
+<div class="card"><h4>In Live 12</h4><ul>
+<li><b>A short clip loop:</b> in Session View, set the lead clip's loop length to 3 sixteenths (0.0.3). Each clip loops at its own length, so it drifts against the 1-bar clips <span class="badge b-bi">Built-in</span>.</li>
+<li><b>Arpeggiate:</b> hold a 3-note chord across the clip and apply the Arpeggiate Transformation with Rate 1/16.</li>
+<li><b>Written out:</b> repeat the 3 notes across a 4-bar clip. The cell then restarts on each clip loop; that is a different, also usable, pattern.</li>
+</ul></div>
+<div class="card"><h4>Make it phase <span class="badge b-own">Own construction</span></h4><ul>
+<li>Lift one note in bars 3–4 (F C A♭ becomes F D♭ A♭) so the loop has a question and an answer.</li>
+<li>Move the tone, not the notes: Wavetable with an LFO on Osc 2 Wave Position and on its pan, one cycle over several bars.</li>
+<li>Phaser-Flanger with a slow, synced rate on top (section <a href="#acid-line">6</a>).</li>
+</ul></div>
+</div>
+
+<h3 id="call-response">7.3 Call and response</h3>
+<p>One part asks, another answers in the space it leaves: the lead plays in bars 1 and 3, short stabs reply on the off-beats of bars 2 and 4 <span class="badge b-conv">Convention</span>. The patterns below are constructed for this guide <span class="badge b-own">Own construction</span>.</p>
+<div class="grid2">
+<div class="card"><h4>A-A-A-B phrasing</h4>
+<p>Three bars repeat one phrase; the fourth climbs (4th, 5th, minor 6th) and resolves into bar 1, so the loop breathes every 4 bars. The acid lab in section <a href="#acid-line">6</a> uses this form.</p>
+<p><b>In Live:</b> write it out in a 4-bar clip, or use two clips with Follow Actions: clip A (1 bar) with Follow Action Time 3 bars and Action Next, clip B (1 bar) with Action Previous.</p></div>
+<div class="card"><h4>Acid call, acid answer</h4>
+<p>Over two bars: bar 1 asks around the minor 3rd, bar 2 answers higher (4th, minor 10th) and falls back by step.</p>
+<p><b>In Live:</b> one 2-bar clip. The Ornament Transformation adds a flam or grace note to a single accent.</p></div>
+<div class="card"><h4>Lead against acid</h4>
+<p>When both play, give them different registers or different bars, and thin the one that matters less in that section. If they must overlap, the acid stays in 16ths and the lead plays fewer, longer notes.</p></div>
+<div class="card"><h4>Acid between the kicks</h4>
+<p>At tekno tempos (about 175 BPM) the line leaves out the kick steps (1, 5, 9, 13), so it stays audible without ducking. A note held up to a rest keeps the squelch ringing into the gap.</p>
+<p><b>In Live:</b> delete the notes on the kick steps; lengthen the note before each rest.</p></div>
+</div>
+
+<h3 id="stabs">7.4 Stabs, arps and more bass moves</h3>
+<div class="grid2">
+<div class="card"><h4>Off-beat stab, moving top note <span class="badge b-own">Own construction</span></h4>
+<p>A short chord on every off-beat 8th; only the top note moves each beat and lifts at the end of bar 2.</p>
+<p><b>In Live:</b> the Stacks generator for the chords, then move only the top voice. Wavetable with a short amp decay.</p></div>
+<div class="card"><h4>Up-and-back arpeggio <span class="badge b-own">Own construction</span></h4>
+<p>Root, 5th, minor 3rd, octave, then back down, with rests on 16ths 2 and 10 so it doesn't drone.</p>
+<p><b>In Live:</b> the Arpeggiate Transformation with an up-and-down Style on a held chord, Rate 1/16; then delete steps 2 and 10.</p></div>
+<div class="card"><h4>Minor-3rd pickup <span class="badge b-conv">Convention</span></h4>
+<p>The roll stays on the root and steps up a minor 3rd on 16th 15, falling back on the downbeat.</p>
+<p><b>In Live:</b> move one note +3 semitones.</p></div>
+<div class="card"><h4>Push into the bar <span class="badge b-own">Own construction</span></h4>
+<p>A harder, drier roll with the last 16th accented into the next bar.</p>
+<p><b>In Live:</b> a Velocity Shaper ramp over the last beat. In the Groove Pool, set the groove's <b>Velocity</b> to 0 so a groove doesn't flatten the accent.</p></div>
+<div class="card"><h4>Tek rumble <span class="badge b-own">Own construction</span></h4>
+<p>Long off-beat root notes under a short kick; drive and a 16th filter wobble do the moving.</p>
+<p><b>In Live:</b> Wavetable low in the octave → Roar → Auto Filter with its LFO synced to 1/16 → Utility Bass Mono.</p></div>
+<div class="card"><h4>The missing note <span class="badge b-conv">Convention</span></h4>
+<p>Leaving out one bass note per bar pulls the ear into bar 1 (Myloops).</p>
+<p><b>In Live:</b> delete it, or set its Chance to less than 100 % in the Chance Editor for a note that is sometimes there.</p></div>
+</div>
+
+<h3 id="midi-tools">7.5 The MIDI Tools for these patterns</h3>
+<p>Clip View › Generate and Transform panels <span class="badge b-bi">Built-in</span>. Generators add notes to the loop or time selection; Transformations change the selected notes.</p>
+<div class="tablewrap"><table class="stk">
+<thead><tr><th>Tool</th><th>Kind</th><th>Use here</th></tr></thead>
+<tbody>
+<tr><td data-th="Tool"><b>Rhythm</b></td><td data-th="Kind">Generator</td><td data-th="Use here">Four-on-the-floor kick; a repeating bass cell to fill a bar</td></tr>
+<tr><td data-th="Tool"><b>Euclidean</b></td><td data-th="Kind">Generator</td><td data-th="Use here">Evenly spread hits for percussion and ghost hats, up to four voices</td></tr>
+<tr><td data-th="Tool"><b>Seed</b></td><td data-th="Kind">Generator</td><td data-th="Use here">Random notes within a pitch, length and velocity range: acid variations with more notes each time</td></tr>
+<tr><td data-th="Tool"><b>Stacks</b></td><td data-th="Kind">Generator</td><td data-th="Use here">Chords for off-beat stabs</td></tr>
+<tr><td data-th="Tool"><b>Shape</b></td><td data-th="Kind">Generator</td><td data-th="Use here">A line from a drawn contour, for a lead or an answer</td></tr>
+<tr><td data-th="Tool"><b>Arpeggiate</b></td><td data-th="Kind">Transformation</td><td data-th="Use here">The 3-step cell; the up-and-back arpeggio</td></tr>
+<tr><td data-th="Tool"><b>Velocity Shaper</b></td><td data-th="Kind">Transformation</td><td data-th="Use here">Bass accents, ghost hats, ramps into the next bar</td></tr>
+<tr><td data-th="Tool"><b>Recombine</b></td><td data-th="Kind">Transformation</td><td data-th="Use here">Moves pitch, position, duration or velocity between notes: a new variation of the same material</td></tr>
+<tr><td data-th="Tool"><b>Ornament</b></td><td data-th="Kind">Transformation</td><td data-th="Use here">Flams and grace notes on single accents</td></tr>
+<tr><td data-th="Tool"><b>Span</b></td><td data-th="Kind">Transformation</td><td data-th="Use here">Legato (slides on a mono synth), tenuto or staccato lengths</td></tr>
+</tbody></table></div>
+<p class="spkl">Or check with Spektra: in the Group window, Clash in BAND Low shows whether a new lane lands in the same range at the same moments as the kick or bass.</p>
+</details></section>
+
+<section id="automation"><details class="acc"><summary><h2>8. Automation arcs and section density</h2><span class="acc-sum">Long curves over 8–64 bars, a listening lab for each, and which layers play in which section.</span></summary>
+<p>A loop that doesn't change for 16 bars sounds static; a few long curves make the same notes develop <span class="badge b-conv">Convention</span>. The acid-specific moves are in section <a href="#acid-line">6</a>; this section is about the shape of the curves and the arc of a whole track.</p>
+<h3 id="curves">8.1 Drawing long curves in Live 12</h3>
+<ul>
+<li><b>Arrangement automation:</b> draw breakpoints on a device parameter's lane. Alt (Win) / Option (Mac)-drag a line segment to curve it; the context menu inserts automation shapes <span class="badge b-bi">Built-in</span>.</li>
+<li><b>Clip envelopes, unlinked:</b> a clip envelope can have its own loop length, so a 16-bar sweep runs over a 1-bar clip (Clip Envelopes › Unlinking Clip Envelopes From Clips).</li>
+<li><b>One Macro, many targets:</b> map filter, drive and send levels to one Rack Macro and automate only the Macro. Macro Variations store settings you can jump between, for example intro and drop.</li>
+</ul>
+<div class="lab" id="labcurve">
+  <h4>Eight curves: see them, hear them</h4>
+  <p class="dim" style="font-size:.88rem;margin-top:0">The picture shows each curve over its real length. Play renders the acid line from section 6 for 8 bars at 144 BPM with the curve squeezed into those 8 bars, so you hear the shape quickly. Nothing renders until you press Play.</p>
+  <div class="ctrls" style="grid-template-columns:1fr">
+    <div class="chk" style="flex-wrap:wrap;gap:6px" role="group" aria-label="Curve" id="curveBtns"></div>
+  </div>
+  <canvas class="plot" id="c_curve" height="200" aria-label="Automation curve"></canvas>
+  <div class="readout" id="r_curve"></div>
+  <p><button type="button" class="play" id="curvePlay">▶ Play 8 bars</button> <span class="dim" id="curveNote" style="font-size:.86rem"></span></p>
+</div>
+<div class="tablewrap"><table class="stk">
+<thead><tr><th>Curve</th><th>Length, shape</th><th>What it does</th><th>In Live 12</th><th>Label</th></tr></thead>
+<tbody id="t_curves"></tbody>
+</table></div>
+
+<h3 id="density">8.2 The energy arc and per-section density</h3>
+<p>A track rises and falls in sections of 8, 16 and 32 bars; energy comes as much from how many layers play, how busy they are and how open the filters are as from level <span class="badge b-conv">Convention</span>. The main guide has a bar-by-bar <a href="index.html#psytrance">arrangement template</a>; the table below says which lanes and curves carry each section <span class="badge b-own">Own construction</span>.</p>
+<div class="tablewrap"><table class="stk">
+<thead><tr><th>Section</th><th>Lanes playing</th><th>Density</th><th>Curves</th></tr></thead>
+<tbody>
+<tr><td data-th="Section"><b>Intro</b> (32 bars)</td><td data-th="Lanes playing">kick, hats (closed only), a filtered atmosphere; bass filtered or absent</td><td data-th="Density">2–3 lanes; hats without the open hat</td><td data-th="Curves">energy arc low (about 10–20 %)</td></tr>
+<tr><td data-th="Section"><b>Build</b> (32)</td><td data-th="Lanes playing">bass enters; one new lane every 8 bars: open hats, acid (filtered), lead</td><td data-th="Density">3 → 5 lanes</td><td data-th="Curves">filter opening over 16 bars; energy arc rising</td></tr>
+<tr><td data-th="Section"><b>Drop</b> (64)</td><td data-th="Lanes playing">everything: kick, bass, hats, acid, lead and its answer</td><td data-th="Density">5–6 lanes; acid busier each 8-bar phrase</td><td data-th="Curves">acid density build in 4 steps; a table sweep on the lead every 8 bars; pump depth full</td></tr>
+<tr><td data-th="Section"><b>Break</b> (32)</td><td data-th="Lanes playing">kick and bass out; lead or pad, filtered; long reverb sends</td><td data-th="Density">1–3 lanes, fewer notes</td><td data-th="Curves">filter close into the break (last 8 bars before it); energy arc pulled back to about 25 %</td></tr>
+<tr><td data-th="Section"><b>Build 2</b> (16)</td><td data-th="Lanes playing">kick returns, then bass; riser</td><td data-th="Density">rising</td><td data-th="Curves">resonance rise over the last 8 bars, snapping back on the drop; silence on the last 16th</td></tr>
+<tr><td data-th="Section"><b>Drop 2</b> (64)</td><td data-th="Lanes playing">everything, with variations every 8–16 bars</td><td data-th="Density">5–6 lanes</td><td data-th="Curves">phaser rate rising over 16 bars, reset at the turn</td></tr>
+<tr><td data-th="Section"><b>Outro</b> (32)</td><td data-th="Lanes playing">drums and bass, then drums</td><td data-th="Density">falling to 2 lanes</td><td data-th="Curves">energy arc down; filters closing</td></tr>
+</tbody></table></div>
+<ul>
+<li>Change one thing at a time, on an 8-bar boundary: a new lane, a curve starting, or a lane leaving <span class="badge b-conv">Convention</span>.</li>
+<li>Density is a control like level: fewer notes, fewer lanes or a closed filter make the next section feel bigger without raising the fader.</li>
+<li>Bring the pump depth down in the break and back a couple of bars before the drop (<a href="index.html#transitions">transitions</a>).</li>
+</ul>
+<p class="spkl">Or check with Spektra: Infinite averaging and Freeze over a whole break and a whole drop show how much the low end and the top change between sections.</p>
+</details></section>
+
+<section id="dbbpm"><details class="acc"><summary><h2>9. Why database BPMs lie</h2><span class="acc-sum">Why database BPMs can be off by half or double.</span></summary>
 <ul>
   <li><strong>Half time:</strong> a 140 BPM psy track can be tagged 70 if the detector locks onto every other kick. Psytech releases listed at 68–85 BPM fit that pattern (×2 = 136–170).</li>
   <li><strong>Other errors:</strong> 104, 105, 107, 110, 114 or 123 on psy-tagged tracks fit neither 1× nor 2×; they could be intros, beatless edits or detector mistakes. The numbers alone can't tell which.</li>
@@ -425,7 +585,7 @@ a.cat .badge{align-self:flex-start;margin-top:3px}
 </ul>
 </details></section>
 
-<section id="sources"><details class="acc"><summary><h2>8. Sources</h2><span class="acc-sum">Where the numbers and conventions come from.</span></summary>
+<section id="sources"><details class="acc"><summary><h2>10. Sources</h2><span class="acc-sum">Where the numbers and conventions come from.</span></summary>
 <p>A reference list: each entry records which fact or convention it documents. Weight comes from the claim labels in section <a href="#start">0</a>, not from the source.</p>
 <div class="tablewrap"><table class="src stk">
 <thead><tr><th>Title</th><th>Publisher</th><th>Type</th><th>Cited for</th></tr></thead>
@@ -453,9 +613,14 @@ a.cat .badge{align-self:flex-start;margin-top:3px}
 <tr><td data-th="Title"><a href="https://wtfplugins.com/en/learn/how-to-make-psytrance-bass/">How to make psytrance bass</a></td><td data-th="Publisher">WTF Plugins</td><td data-th="Type">Article</td><td data-th="Cited for">Kick and bass take turns</td></tr>
 <tr><td data-th="Title"><a href="https://en.wikipedia.org/wiki/General_MIDI">General MIDI</a></td><td data-th="Publisher">Wikipedia</td><td data-th="Type">Article</td><td data-th="Cited for">Note 36 = bass drum</td></tr>
 <tr><td data-th="Title"><a href="https://www.ableton.com/en/live-manual/12/editing-midi/">Editing MIDI</a></td><td data-th="Publisher">Ableton</td><td data-th="Type">Manual</td><td data-th="Cited for">Grid, Draw Mode, Velocity Editor</td></tr>
-<tr><td data-th="Title"><a href="https://www.ableton.com/en/live-manual/12/midi-tools/">MIDI Tools</a></td><td data-th="Publisher">Ableton</td><td data-th="Type">Manual</td><td data-th="Cited for">Rhythm, Connect</td></tr>
-<tr><td data-th="Title"><a href="https://www.ableton.com/en/live-manual/12/live-instrument-reference/">Live Instrument Reference</a></td><td data-th="Publisher">Ableton</td><td data-th="Type">Manual</td><td data-th="Cited for">Drift Legato and Glide; Operator Voices and Glide</td></tr>
+<tr><td data-th="Title"><a href="https://www.ableton.com/en/live-manual/12/midi-tools/">MIDI Tools</a></td><td data-th="Publisher">Ableton</td><td data-th="Type">Manual</td><td data-th="Cited for">Rhythm, Connect; Generators and Transformations in section 7.5</td></tr>
+<tr><td data-th="Title"><a href="https://www.ableton.com/en/live-manual/12/live-instrument-reference/">Live Instrument Reference</a></td><td data-th="Publisher">Ableton</td><td data-th="Type">Manual</td><td data-th="Cited for">Drift Legato and Glide; Operator Voices and Glide; Wavetable Wave Position</td></tr>
 <tr><td data-th="Title">Psy-Trance, Progressive Psy and Psy-Techno track listings</td><td data-th="Publisher">Beatport</td><td data-th="Type">Store page</td><td data-th="Cited for">Track BPMs and genre tags (section <a href="#psytech">4</a>)</td></tr>
+<tr><td data-th="Title"><a href="https://www.ableton.com/en/live-manual/12/clip-envelopes/">Clip Envelopes</a></td><td data-th="Publisher">Ableton</td><td data-th="Type">Manual</td><td data-th="Cited for">Unlinking clip envelopes from clips (long sweeps over short loops)</td></tr>
+<tr><td data-th="Title"><a href="https://www.ableton.com/en/live-manual/12/automation-and-editing-envelopes/">Automation and Editing Envelopes</a></td><td data-th="Publisher">Ableton</td><td data-th="Type">Manual</td><td data-th="Cited for">Curved segments (Alt/Option-drag); inserting automation shapes</td></tr>
+<tr><td data-th="Title"><a href="https://www.ableton.com/en/live-manual/12/instrument-drum-and-effect-racks/">Instrument, Drum and Effect Racks</a></td><td data-th="Publisher">Ableton</td><td data-th="Type">Manual</td><td data-th="Cited for">Macro Variations; Drum Rack Choke groups</td></tr>
+<tr><td data-th="Title"><a href="https://www.ableton.com/en/live-manual/12/launching-clips/">Launching Clips</a></td><td data-th="Publisher">Ableton</td><td data-th="Type">Manual</td><td data-th="Cited for">Follow Actions and Follow Action Time</td></tr>
+<tr><td data-th="Title"><a href="https://www.ableton.com/en/live-manual/12/using-grooves/">Using Grooves</a></td><td data-th="Publisher">Ableton</td><td data-th="Type">Manual</td><td data-th="Cited for">Groove Pool Velocity amount</td></tr>
 </tbody></table></div>
 </details></section>
 
@@ -794,10 +959,11 @@ a.cat .badge{align-self:flex-start;margin-top:3px}
     return o;
   }
   function lastLoop(x) { return x.subarray(x.length - LOOP); }
-  function phaser(x, periodBeats, offs, fb, mix, lo, hi) {
-    var o = buf(x.length), st = [0, 0, 0, 0, 0, 0], prev = 0, per = periodBeats * SPB;
+  function phaser(x, periodBeats, offs, fb, mix, lo, hi, rate) {
+    var o = buf(x.length), st = [0, 0, 0, 0, 0, 0], prev = 0, per = periodBeats * SPB, lph = offs;
     for (var k = 0; k < x.length; k++) {
-      var lfo = 0.5 - 0.5 * Math.cos(2 * Math.PI * (k / per + offs)), fc = lo * Math.pow(hi / lo, lfo);
+      var lfo = 0.5 - 0.5 * Math.cos(2 * Math.PI * (rate ? lph : k / per + offs)), fc = lo * Math.pow(hi / lo, lfo);
+      if (rate) lph += rate(k) / SR;
       var tn = Math.tan(Math.PI * fc / SR), a = (tn - 1) / (tn + 1), v = x[k] + fb * prev;
       for (var j = 0; j < 6; j++) { var y = a * v + st[j]; st[j] = v - a * y; v = y; }
       prev = v; o[k] = (1 - mix) * x[k] + mix * v;
@@ -810,35 +976,38 @@ a.cat .badge{align-self:flex-start;margin-top:3px}
   };
   var ACID_STAGES = ['dry', 'filter', 'drive', 'phaser', 'pulse', 'delay'];
   function renderAcid(o) {
-    var S = ACID_STYLE[o.acidStyle || "psy"], stage = o.acidStage === undefined ? 6 : o.acidStage, N = LOOP * 4, k, j;
-    var ev = P.acid.map(function (e) { return { s: Math.round(e.t * S16), off: Math.round((e.t + (e.slide ? 1.05 : S.len)) * S16), note: e.note, acc: e.acc, slide: e.slide }; });
+    var S = ACID_STYLE[o.acidStyle || "psy"], stage = o.acidStage === undefined ? 6 : o.acidStage, A = o.auto || null, N = LOOP * (A ? 3 : 4), k, j;
+    function ap(k) { return Math.max(0, Math.min(1, (k - LOOP) / (2 * LOOP))); }   // automation position over the last 8 bars
+    var ev = P.acid.map(function (e) { return { t: e.t, s: Math.round(e.t * S16), off: Math.round((e.t + (e.slide ? 1.05 : S.len)) * S16), note: e.note, acc: e.acc, slide: e.slide }; });
     var at = {}; ev.forEach(function (e) { at[e.s] = e; });
     var x = buf(N), env = buf(N), gate = buf(N), f = hz(41), ft = f, ph = 0, amp = 0, fenv = 0, cur = null, accNow = false;
     for (k = 0; k < N; k++) {
       var kk = k % LOOP, e = at[kk];
+      if (e && A && A.keep && !A.keep(ap(k), e)) e = null;
       if (e) { var legato = cur && cur.slide && k < cur.offAbs; ft = hz(e.note); if (!legato) { f = ft; fenv = 1; ph = 0; } accNow = e.acc; cur = { slide: e.slide, offAbs: k - kk + e.off }; }
       var on = cur && k < cur.offAbs ? 1 : 0;
       f += (ft - f) * (1 - Math.exp(-1 / (S.glide * SR)));
       amp += ((on ? (accNow ? 1 : 0.78) : 0) - amp) * (on ? 0.02 : 0.004);
-      fenv *= Math.exp(-1 / (S.dec * SR));
+      fenv *= Math.exp(-1 / (S.dec * (A && A.dec ? A.dec(ap(k)) : 1) * SR));
       var dt = f / SR; ph += dt; if (ph >= 1) ph -= 1;
       var v = 2 * ph - 1; if (ph < dt) { var u = ph / dt; v -= u + u - u * u - 1; } else if (ph > 1 - dt) { var w = (ph - 1) / dt; v -= w * w + w + w + 1; }
-      x[k] = v * amp; env[k] = fenv * (accNow ? 1 : 0.7); gate[k] = accNow ? 1 : 0;
+      x[k] = v * amp; env[k] = fenv * (accNow ? 1 : 0.7) * (A && A.env ? A.env(ap(k)) : 1); gate[k] = accNow ? 1 : 0;
     }
     var y = x;
     if (stage >= 2) {                                       // resonant low-pass (TPT state-variable), cutoff = sweep x envelope
       var ic1 = 0, ic2 = 0, kq = 1 / S.q; y = buf(N);
       for (k = 0; k < N; k++) {
-        var sweep = 0.5 - 0.5 * Math.cos(2 * Math.PI * (k % LOOP) / LOOP);
-        var fc = Math.min(9000, S.base * Math.pow(2, S.sweep * sweep + env[k] * (S.envOct + (gate[k] ? S.accOct : 0))));
-        var g = Math.tan(Math.PI * fc / SR), a1 = 1 / (1 + g * (g + kq)), a2 = g * a1, a3 = g * a2;
+        var sweep = 0.5 - 0.5 * Math.cos(2 * Math.PI * (k % LOOP) / LOOP), pos = A ? ap(k) : 0;
+        var fc = Math.min(9000, S.base * Math.pow(2, (A && A.cut ? A.cut(pos) : S.sweep * sweep) + env[k] * (S.envOct + (gate[k] ? S.accOct : 0))));
+        var kqk = A && A.q ? 1 / (S.q * A.q(pos)) : kq;
+        var g = Math.tan(Math.PI * fc / SR), a1 = 1 / (1 + g * (g + kqk)), a2 = g * a1, a3 = g * a2;
         var v3 = x[k] - ic2, v1 = a1 * ic1 + a2 * v3, v2 = ic2 + a2 * ic1 + a3 * v3;
         ic1 = 2 * v1 - ic1; ic2 = 2 * v2 - ic2; y[k] = v2;
       }
     }
     if (stage >= 3) for (k = 0; k < N; k++) y[k] = Math.tanh(S.drive * y[k]) / Math.tanh(S.drive) * 0.8;
     var L = y, R = y;
-    if (stage >= 4) { L = phaser(y, S.phPer, 0, S.phFb, S.phMix, 300, 4000); R = phaser(y, S.phPer, 0.25, S.phFb, S.phMix, 300, 4000); }
+    if (stage >= 4) { var prate = A && A.ph ? function (k) { return A.ph(ap(k)); } : null; L = phaser(y, S.phPer, 0, S.phFb, S.phMix, 300, 4000, prate); R = phaser(y, S.phPer, 0.25, S.phFb, S.phMix, 300, 4000, prate); }
     if (stage >= 5) {                                       // pulse: tremolo synced to 1/16 (psy, gated) or 1/8 (goa, sine)
       var per = SPB / S.pulseDiv, sm = 0, L2 = buf(N), R2 = buf(N);
       for (k = 0; k < N; k++) {
@@ -859,8 +1028,10 @@ a.cat .badge{align-self:flex-start;margin-top:3px}
       var hi = biq(biq(L, 'hp', mf, 0.707), 'hp', mf, 0.707), hi2 = biq(biq(R, 'hp', mf, 0.707), 'hp', mf, 0.707);
       L = hi.map(function (v, i) { return v + (lo[i] + lo2[i]) / 2; }); R = hi2.map(function (v, i) { return v + (lo[i] + lo2[i]) / 2; });
     }
+    if (A) { var n2 = 2 * LOOP, L4 = new Float32Array(n2), R4 = new Float32Array(n2); for (k = 0; k < n2; k++) { L4[k] = L[N - n2 + k] * 0.21; R4[k] = R[N - n2 + k] * 0.21; } return { L: L4, R: R4 }; }
     return scale({ L: lastLoop(L), R: lastLoop(R) }, 0.3);
   }
+  window.AcidLab = { render: renderAcid, SR: SR, LOOP: LOOP };
   function scale(p, g) { g *= 0.7; var L = new Float32Array(LOOP), R = new Float32Array(LOOP); for (var k = 0; k < LOOP; k++) { L[k] = p.L[k] * g; R[k] = p.R[k] * g; } return { L: L, R: R }; }
   var TXT = ["Dry: a plain saw with glide on the slides. No movement yet.",
     "+ Filter: a resonant low-pass. The envelope opens it on every note, accents open it further, and a slow 4-bar sweep moves it. This is the acid sound.",
@@ -889,6 +1060,213 @@ a.cat .badge{align-self:flex-start;margin-top:3px}
   Array.prototype.forEach.call(document.querySelectorAll("[data-acid-stage]"), function (b) { b.addEventListener("click", function () { stage = +b.getAttribute("data-acid-stage"); sel("data-acid-stage", stage); show(); if (src) start(); }); });
   document.addEventListener("toggle", function (e) { if (!e.target.open && src && e.target.contains(playBtn)) stop(); }, true);
   show();
+})();
+</script>
+<script>
+/* Sections 7 and 8: polymeter lab and automation-curve lab. Audio starts only on Play. */
+(function () {
+  "use strict";
+  var $ = function (id) { return document.getElementById(id); };
+  function css(n) { return getComputedStyle(document.documentElement).getPropertyValue(n).trim(); }
+  function prep(c) {
+    var dpr = window.devicePixelRatio || 1, W = c.clientWidth || 600, H = c._h || (c._h = +c.getAttribute("height") || 150);
+    c.width = Math.round(W * dpr); c.height = Math.round(H * dpr); c.style.height = H + "px";
+    var g = c.getContext("2d"); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, W, H); g.font = "11px system-ui, sans-serif";
+    return { g: g, W: W, H: H };
+  }
+  function gcd(a, b) { return b ? gcd(b, a % b) : a; }
+  function lcm(a, b) { return a / gcd(a, b) * b; }
+  function hz(m) { return 440 * Math.pow(2, (m - 69) / 12); }
+  function badge(k) { var c = { "Convention": "b-conv", "Own construction": "b-own", "Physics": "b-fact" }[k] || "b-conv"; return "<span class=\"badge " + c + "\">" + k + "</span>"; }
+  var AC = window.AudioContext || window.webkitAudioContext, actx = null, master = null;
+  function audio() { if (!AC) return null; if (!actx) { actx = new AC(); master = actx.createGain(); master.gain.value = 0.26; master.connect(actx.destination); } if (actx.state === "suspended") actx.resume(); return actx; }
+
+  // ------------------------------------------------------------ 7.2 polymeter
+  var CELLS = { 3: [0, 7, 3], 5: [0, 7, 3, 10, 5], 7: [0, 7, 3, 10, 5, 12, 8] }, CELL_B = [12, 15, 19, 15];
+  var polyLen = 3, polyB = false, polyTimer = null, polyStep = 0, polyNext = 0, polyStart = 0, polyRaf = 0, polyCur = -1;
+  function polyBars() { var n = lcm(polyLen, 16); if (polyB) n = lcm(n, lcm(polyLen, 4)); return n / 16; }
+  function drawPoly() {
+    var c = $("c_poly"); if (!c || !c.clientWidth) return;
+    var o = prep(c), g = o.g, W = o.W, H = o.H, L = 46, R = 8, bars = polyBars(), n = bars * 16, cw = (W - L - R) / n;
+    var rows = polyB ? ["Kick", "Cell", "Cell 4"] : ["Kick", "Cell"], rh = (H - 22) / rows.length;
+    g.fillStyle = css("--dim"); rows.forEach(function (r, i) { g.fillText(r, 4, 14 + i * rh + rh / 2); });
+    for (var s = 0; s < n; s++) {
+      var x = L + s * cw;
+      if (s % 16 === 0) { g.fillStyle = css("--faint") || css("--dim"); g.fillRect(x, 4, 1, H - 20); g.fillStyle = css("--dim"); g.fillText(String(s / 16 + 1), x + 2, H - 4); }
+      if (s % 4 === 0) { g.fillStyle = css("--kick"); g.fillRect(x + 1, 8, Math.max(1, cw - 1), rh - 8); }
+      var k = s % polyLen; g.fillStyle = k === 0 ? css("--amber") : css("--ice"); g.globalAlpha = k === 0 ? 1 : 0.45;
+      g.fillRect(x + 1, 8 + rh, Math.max(1, cw - 1), rh - 8);
+      if (polyB) { var kb = s % 4; g.fillStyle = css("--violet"); g.globalAlpha = kb === 0 ? 0.95 : 0.35; g.fillRect(x + 1, 8 + 2 * rh, Math.max(1, cw - 1), rh - 8); }
+      g.globalAlpha = 1;
+    }
+    if (polyCur >= 0) { g.strokeStyle = css("--text"); g.lineWidth = 2; g.strokeRect(L + (polyCur % n) * cw, 5, cw, H - 22); }
+  }
+  function polyText() {
+    var bars = lcm(polyLen, 16) / 16, starts = [], s;
+    for (s = 0; s < 16 * bars && starts.length < 8; s += polyLen) starts.push((s % 16) + 1);
+    var t = "<span>Cell of <b>" + polyLen + "</b>: starts on 16ths " + starts.join(", ") + "… and lines up with bar 1 again after <b>" + bars + " bars</b> (" + (16 * bars) + " steps = lcm(" + polyLen + ", 16)).</span>";
+    if (polyB) t += "<span>With the cell of 4, the two cells start together every <b>" + lcm(polyLen, 4) + " steps</b>; the whole pattern repeats after " + polyBars() + " bars.</span>";
+    $("r_poly").innerHTML = t;
+  }
+  function polySchedule() {
+    var s16 = 60 / 144 / 4, n = polyBars() * 16;
+    while (polyNext < actx.currentTime + 0.12) {
+      var s = polyStep % n, t = polyNext, beat = s % 4;
+      if (beat === 0) blip(t, "sine", 190, hz(41), 0.9, 0.11, 0.03);
+      else blip(t, "sawtooth", null, hz(41), 0.35, 0.07, 0, 600);
+      var m = 65 + CELLS[polyLen][s % polyLen]; blip(t, "triangle", null, hz(m), s % polyLen === 0 ? 0.42 : 0.3, 0.09, 0, 0, -0.3);
+      if (polyB) blip(t, "square", null, hz(65 + CELL_B[s % 4]), 0.11, 0.06, 0, 2400, 0.35);
+      polyNext += s16; polyStep++;
+    }
+  }
+  function blip(t, type, f0, f1, v, dec, sweep, lp, pan) {
+    var o = actx.createOscillator(), g = actx.createGain(), out = g; o.type = type;
+    if (f0) { o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(f1, t + sweep); } else o.frequency.setValueAtTime(f1, t);
+    g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(v, t + 0.003); g.gain.setTargetAtTime(0.0001, t + dec * 0.3, dec * 0.35);
+    var node = o;
+    if (lp) { var f = actx.createBiquadFilter(); f.type = "lowpass"; f.frequency.value = lp; o.connect(f); node = f; }
+    node.connect(g);
+    if (pan && actx.createStereoPanner) { var p = actx.createStereoPanner(); p.pan.value = pan; g.connect(p); out = p; }
+    out.connect(master); o.start(t); o.stop(t + dec * 3 + 0.05);
+  }
+  function polyFrame() {
+    if (!polyTimer) return; var s16 = 60 / 144 / 4, s = Math.floor((actx.currentTime - polyStart) / s16);
+    if (s !== polyCur && s >= 0) { polyCur = s; drawPoly(); }
+    polyRaf = requestAnimationFrame(polyFrame);
+  }
+  function polyStop() { if (polyTimer) clearInterval(polyTimer); polyTimer = null; cancelAnimationFrame(polyRaf); polyCur = -1; var b = $("polyPlay"); if (b) { b.textContent = "▶ Play"; b.classList.remove("on"); } drawPoly(); }
+  function polyPlay() {
+    if (polyTimer) return polyStop(); if (!audio()) return;
+    polyStep = 0; polyNext = polyStart = actx.currentTime + 0.06; polySchedule(); polyTimer = setInterval(polySchedule, 25);
+    $("polyPlay").textContent = "■ Stop"; $("polyPlay").classList.add("on"); polyFrame();
+  }
+  if ($("labpoly")) {
+    Array.prototype.forEach.call(document.querySelectorAll("[data-poly]"), function (b) {
+      b.addEventListener("click", function () { polyLen = +b.getAttribute("data-poly"); Array.prototype.forEach.call(document.querySelectorAll("[data-poly]"), function (x) { x.classList.toggle("on", x === b); }); if (polyTimer) { polyStep = Math.max(0, polyStep); } polyText(); drawPoly(); });
+    });
+    $("polyB").addEventListener("change", function () { polyB = this.checked; polyText(); drawPoly(); });
+    $("polyPlay").addEventListener("click", polyPlay);
+    polyText();
+  }
+
+  // ------------------------------------------------------------ 8.1 curves
+  var CURVES = [
+    { id: "filter-open", name: "Filter opening", bars: 16, shape: "smooth", pts: [[0, 0], [0.75, 0.7], [1, 1]], kind: "Convention",
+      what: "Opens the low-pass slowly at first, then faster, with a little more envelope as it opens: brighter without new notes.",
+      live: "Auto Filter Frequency, or Drift's low-pass Freq, as an unlinked 16-bar clip envelope or Arrangement automation; curve the segment.",
+      audio: { cut: [0.2, 4.3], env: [0.5, 1.3] } },
+    { id: "res-rise", name: "Resonance rise before a drop", bars: 8, shape: "exp", pts: [[0, 0], [1, 1]], kind: "Convention",
+      what: "Resonance and cutoff creep up, rush in the last 2 bars, and snap back on the drop's downbeat.",
+      live: "Auto Filter Resonance and Frequency with an exponential curve; a hard step back on the drop.",
+      audio: { cut: [1.43, 3.32], q: [0.5, 1.7] } },
+    { id: "break-close", name: "Filter close into a break", bars: 8, shape: "smooth", pts: [[0, 1], [1, 0]], kind: "Convention",
+      what: "Closes the filter and lengthens the decay, so the break sounds further away and thinner.",
+      live: "Auto Filter Frequency down and the synth's envelope Decay up, as Arrangement automation; optionally a rising send to a reverb return.",
+      audio: { cut: [0.2, 4.3], dec: [3, 1] } },
+    { id: "acid-build", name: "Acid density build", bars: 32, shape: "step", pts: [[0, 0.1], [0.25, 0.35], [0.5, 0.6], [0.75, 0.85], [1, 0.85]], kind: "Own construction",
+      what: "Each 8-bar phrase is busier and squelchier than the last: more notes, accents and resonance.",
+      live: "Four clip variations (the Seed generator with more notes each time), plus Drift Res and the Env 2 amount as stepped automation.",
+      audio: { cut: [0.6, 1.6], env: [0.4, 1.4], q: [0.6, 1.5], keep: true } },
+    { id: "phaser-rate", name: "Phaser rate", bars: 16, shape: "linear", pts: [[0, 0], [0.9, 1], [1, 0.2]], kind: "Own construction",
+      what: "The phaser speeds up from one cycle per 2 bars to several per beat, then drops back at the turn.",
+      live: "Phaser-Flanger Rate automated (Sync off, or stepped synced values); Feedback up slightly at the top.",
+      audio: { ph: [0.15, 3] } },
+    { id: "trip-arc", name: "Energy arc (one Macro)", bars: 64, shape: "linear", pts: [[0, 0.1], [0.25, 0.2], [0.375, 0.6], [0.49, 0.85], [0.5, 1], [0.75, 1], [0.76, 0.25], [1, 0.15]], kind: "Own construction",
+      what: "One control shapes a whole section: low in the intro, rising through the build, full in the drop, pulled back in the break.",
+      live: "A Rack Macro mapped to filter, drive and send levels, on one 64-bar automation lane; Macro Variations for the intro and drop settings.",
+      audio: { cut: [1.79, 4.27], q: [0.8, 1.2] }, sections: [[0, 0.25, "Intro"], [0.25, 0.5, "Build"], [0.5, 0.75, "Drop"], [0.75, 1, "Break"]] },
+    { id: "table-sweep", name: "Wavetable position sweep", bars: 8, shape: "smooth", pts: [[0, 0], [0.5, 1], [1, 0]], kind: "Convention",
+      what: "Osc 1 scans its wavetable while Osc 2 goes the other way: the tone moves, the notes don't.",
+      live: "Wavetable's Osc 1 and Osc 2 Wave Position, one clip envelope each, or one Macro mapped to both with the second range inverted.",
+      audio: null, second: true },
+    { id: "sub-duck", name: "Sub duck, deeper over 8 bars", bars: 8, shape: "linear", pts: [[0, 0.3], [1, 1]], kind: "Convention",
+      what: "The sub dips on every kick and recovers before the next 16th; the dip deepens as the track fills up.",
+      live: "Compressor on the sub, sidechained from the kick (fast attack, release about 90 ms), or Auto Pan-Tremolo in Tremolo mode synced to the beat; automate the depth. Or check with Spektra Pump (Psy roll, Band Sub).",
+      audio: null, beats: true }
+  ];
+  function curveAt(cv, t) {
+    var p = cv.pts, i = 0; t = Math.max(0, Math.min(1, t));
+    while (i < p.length - 2 && t > p[i + 1][0]) i++;
+    var a = p[i], b = p[i + 1], u = b[0] > a[0] ? (t - a[0]) / (b[0] - a[0]) : 1;
+    if (cv.shape === "step") return t >= b[0] ? b[1] : a[1];
+    if (cv.shape === "smooth") u = 0.5 - 0.5 * Math.cos(Math.PI * u);
+    else if (cv.shape === "exp") u = (Math.exp(4 * u) - 1) / (Math.exp(4) - 1);
+    return a[1] + (b[1] - a[1]) * u;
+  }
+  var cur = CURVES[0], cSrc = null, cStart = 0, cDur = 0, cRaf = 0, cBusy = false;
+  function drawCurve(head) {
+    var c = $("c_curve"); if (!c || !c.clientWidth) return;
+    var o = prep(c), g = o.g, W = o.W, H = o.H, L = 34, R = 10, T = 12, B = 22, pw = W - L - R, ph = H - T - B;
+    var X = function (t) { return L + pw * t; }, Y = function (v) { return T + ph * (1 - v); };
+    if (cur.sections) cur.sections.forEach(function (s, i) { g.fillStyle = i % 2 ? "rgba(128,128,128,.10)" : "rgba(128,128,128,.04)"; g.fillRect(X(s[0]), T, X(s[1]) - X(s[0]), ph); g.fillStyle = css("--dim"); g.fillText(s[2], X(s[0]) + 4, T + 12); });
+    var step = cur.bars <= 8 ? 1 : cur.bars <= 16 ? 4 : 8;
+    for (var b = 0; b <= cur.bars; b++) { g.fillStyle = css("--line"); g.fillRect(X(b / cur.bars), T, 1, ph); if (b % step === 0 && b < cur.bars) { g.fillStyle = css("--dim"); g.fillText(String(b + 1), X(b / cur.bars) + 2, H - 6); } }
+    g.fillStyle = css("--dim"); g.fillText("max", 4, Y(1) + 4); g.fillText("min", 4, Y(0)); g.textAlign = "right"; g.fillText("bar", W - R, H - 6); g.textAlign = "left";
+    function line(fn, color, dash, width) { g.beginPath(); for (var k = 0; k <= 400; k++) { var t = k / 400, v = fn(t); if (k) g.lineTo(X(t), Y(v)); else g.moveTo(X(t), Y(v)); } g.strokeStyle = color; g.setLineDash(dash || []); g.lineWidth = width || 2; g.stroke(); g.setLineDash([]); }
+    if (cur.beats) {
+      g.beginPath(); var nb = cur.bars * 4;
+      for (var k = 0; k <= 1600; k++) { var t = k / 1600, fr = (t * nb) % 1, d = curveAt(cur, t) * 0.8, v = 1 - d * (1 - Math.min(1, fr / 0.35)); if (k) g.lineTo(X(t), Y(v)); else g.moveTo(X(t), Y(v)); }
+      g.strokeStyle = css("--green"); g.lineWidth = 1.2; g.stroke();
+      line(function (t) { return 1 - curveAt(cur, t) * 0.8; }, css("--amber"), [5, 4], 1.5);
+      g.fillStyle = css("--green"); g.fillText("sub level", X(0.02), Y(0.08)); g.fillStyle = css("--amber"); g.fillText("deepest dip", X(0.62), Y(0.9) - 4);
+    } else {
+      line(function (t) { return curveAt(cur, t); }, css("--ice"));
+      if (cur.second) { line(function (t) { return 1 - curveAt(cur, t); }, css("--violet"), [5, 4]); g.fillStyle = css("--ice"); g.fillText("Osc 1", X(0.52), Y(0.98) + 12); g.fillStyle = css("--violet"); g.fillText("Osc 2", X(0.52), Y(0.02) - 4); }
+    }
+    if (head !== undefined) { g.fillStyle = css("--amber"); g.fillRect(X(head) - 1, T, 2, ph); }
+  }
+  function curveText() {
+    $("r_curve").innerHTML = "<span><b>" + cur.name + "</b> · " + cur.bars + " bars · " + cur.shape + " " + badge(cur.kind) + "</span><span>" + cur.what + "</span>";
+    $("curvePlay").disabled = !cur.audio;
+    $("curveNote").textContent = cur.audio ? (cur.bars === 8 ? "Heard at its real length." : "Heard squeezed from " + cur.bars + " to 8 bars.") : "Picture only: this curve drives " + (cur.beats ? "the sub" : "Wavetable") + ", which the acid synth here doesn't have.";
+  }
+  function lerp(r, v) { return r[0] + (r[1] - r[0]) * v; }
+  function autoFor(cv) {
+    var a = cv.audio, f = function (p) { return curveAt(cv, p); }, o = {};
+    if (a.cut) o.cut = function (p) { return lerp(a.cut, f(p)); };
+    if (a.env) o.env = function (p) { return lerp(a.env, f(p)); };
+    if (a.q) o.q = function (p) { return lerp(a.q, f(p)); };
+    if (a.dec) o.dec = function (p) { return lerp(a.dec, f(p)); };
+    if (a.ph) o.ph = function (p) { return a.ph[0] * Math.pow(a.ph[1] / a.ph[0], f(p)); };
+    if (a.keep) o.keep = function (p, e) { if (e.acc) return true; var h = ((e.t * 7 + 3) % 10) / 10; return h < 0.15 + f(p); };
+    return o;
+  }
+  function cStop() { if (cSrc) { try { cSrc.stop(); } catch (e) {} cSrc = null; } cancelAnimationFrame(cRaf); var b = $("curvePlay"); if (b) { b.textContent = "▶ Play 8 bars"; b.classList.remove("on"); } drawCurve(); }
+  function cFrame() { if (!cSrc) return; drawCurve(((actx.currentTime - cStart) % cDur) / cDur); cRaf = requestAnimationFrame(cFrame); }
+  function cPlay() {
+    if (cSrc) return cStop(); if (!cur.audio || !window.AcidLab || cBusy || !audio()) return;
+    var b = $("curvePlay"); b.textContent = "… rendering"; b.disabled = true; cBusy = true;
+    setTimeout(function () {
+      var A = window.AcidLab, r = A.render({ acidStyle: "psy", acidStage: 6, auto: autoFor(cur) }), n = r.L.length, buf = actx.createBuffer(2, n, A.SR);
+      buf.copyToChannel(r.L, 0); buf.copyToChannel(r.R, 1);
+      cSrc = actx.createBufferSource(); cSrc.buffer = buf; cSrc.loop = true; cSrc.connect(master); cStart = actx.currentTime + 0.02; cDur = n / A.SR; cSrc.start(cStart);
+      cBusy = false; b.disabled = false; b.textContent = "■ Stop"; b.classList.add("on"); cFrame();
+    }, 20);
+  }
+  if ($("labcurve")) {
+    var box = $("curveBtns");
+    box.innerHTML = "Curve " + CURVES.map(function (c, i) { return "<button type=\"button\" data-curve=\"" + c.id + "\"" + (i ? "" : " class=\"on\"") + ">" + c.name + "</button>"; }).join("");
+    Array.prototype.forEach.call(box.querySelectorAll("[data-curve]"), function (b) {
+      b.addEventListener("click", function () {
+        var id = b.getAttribute("data-curve"); CURVES.forEach(function (c) { if (c.id === id) cur = c; });
+        Array.prototype.forEach.call(box.querySelectorAll("[data-curve]"), function (x) { x.classList.toggle("on", x === b); });
+        var was = !!cSrc; cStop(); curveText(); drawCurve(); if (was && cur.audio) cPlay();
+      });
+    });
+    $("curvePlay").addEventListener("click", cPlay);
+    $("t_curves").innerHTML = CURVES.map(function (c) { return "<tr><td data-th=\"Curve\"><b>" + c.name + "</b></td><td data-th=\"Length, shape\">" + c.bars + " bars, " + c.shape + "</td><td data-th=\"What it does\">" + c.what + "</td><td data-th=\"In Live 12\">" + c.live + "</td><td data-th=\"Label\">" + badge(c.kind) + "</td></tr>"; }).join("");
+    curveText();
+  }
+
+  function drawAll() { drawPoly(); drawCurve(); }
+  var rt = null; window.addEventListener("resize", function () { clearTimeout(rt); rt = setTimeout(drawAll, 60); });
+  document.addEventListener("toggle", function (e) {
+    if (e.target.open) { setTimeout(drawAll, 40); return; }
+    if (polyTimer && e.target.contains($("polyPlay"))) polyStop();
+    if (cSrc && e.target.contains($("curvePlay"))) cStop();
+  }, true);
+  document.addEventListener("visibilitychange", function () { if (document.hidden) { if (polyTimer) polyStop(); if (cSrc) cStop(); } });
+  drawAll();
 })();
 </script>
 </body>
