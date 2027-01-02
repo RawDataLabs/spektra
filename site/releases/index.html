@@ -19,10 +19,38 @@
 <p class="lead">Each release links to its download, its changes and the guide written for it.</p>
 <p>All of them need Live 12 Suite with Max 9.</p>
 
-<article class="release" id="v1.5.1">
-<h2>Spektra 1.5.1 <span class="tag ok">Latest</span></h2>
+<article class="release" id="v1.6.0">
+<h2>Spektra 1.6.0 <span class="tag ok">Latest</span></h2>
 <p>
-<a class="btn" href="https://github.com/RawDataLabs/spektra/releases/download/v1.5.1/Spektra-1.5.1.zip">Download zip</a>
+<a class="btn" href="https://github.com/RawDataLabs/spektra/releases/download/v1.6.0/Spektra-1.6.0.zip">Download zip</a>
+<a class="btn alt" href="../v1.6.0/guide/index.html">Guide for 1.6.0</a>
+<a class="btn alt" href="https://github.com/RawDataLabs/spektra/blob/main/CHANGELOG.md#160">Changes</a>
+</p>
+<p>Spektra, Spektra Pump and the new Spektra XenoPineal.</p>
+<ul>
+<li><strong>Spektra XenoPineal</strong>, a MIDI effect that generates psy and tek parts for the track it sits on: nine chained pedals and a Trip pedal over the patterns of the Spektra pack (<a href="../guide/index.html#xenopineal">how it fits into a track</a>, <a href="../guide/mockup/xenopineal.html">its display in the browser</a>).</li>
+<li><strong>Modes:</strong> Play (generates in time with Live), Write clip (selected clip or a new clip in an empty slot), Write arrangement (at sections or locators), Transform clip (the pedals over a clip's notes), and Revert last write.</li>
+<li><strong>Drum Rack aware:</strong> lanes play the pads whose names match (kick, hat, open hat, clap or perc), with a pad override; pitched lanes play in the set key.</li>
+<li><strong>Ten skins</strong>, four of them XenoPineal's own stompbox looks (Psychedelic, Tek Industrial, Rave Metal, New Age).</li>
+<li><strong>Guides:</strong> writing the layers top-down, and automation arcs with section density (<a href="../guide/genres.html#layers">layers</a>, <a href="../guide/genres.html#automation">automation arcs</a>).</li>
+<li>Spektra and Spektra Pump are unchanged; Live Sets from 1.5.1 open as before.</li>
+</ul>
+<h3 id="v1.6.0-issues">Known issues</h3>
+<ol>
+<li><strong>Overlap is also measured for parts that play together</strong>, such as two leads or a bass and an acid line, and can show a long overlap there that isn't a fault. Read it for a kick into a bass.</li>
+<li><strong>For time shifts, use Align Delay placed before Spektra.</strong> Spektra may not see a Track Delay.</li>
+<li><strong>A device that adds latency before Spektra can shift that track's timing readings.</strong> Spektra shows the latency but doesn't correct the readings. Move the device after Spektra.</li>
+<li><strong>Pump's Band Sub and Low turn the bass's phase</strong> even with no ducking, because of the crossover. Insert Pump before you correct phase.</li>
+<li><strong>Spektra XenoPineal counts four beats per bar</strong>, and after a start at a new song position the first bar plays what was prepared for the old one.</li>
+<li><strong>A XenoPineal write can take two or three steps of Live's Undo</strong>: the Live 12 API has no call to group them. Revert last write undoes it in one press.</li>
+</ol>
+<p class="dim"><a href="https://github.com/RawDataLabs/spektra/releases/tag/v1.6.0">Release on GitHub</a></p>
+</article>
+
+<article class="release" id="v1.5.1">
+<h2>Spektra 1.5.1</h2>
+<p>
+<a class="btn alt" href="https://github.com/RawDataLabs/spektra/releases/download/v1.5.1/Spektra-1.5.1.zip">Download zip</a>
 <a class="btn alt" href="../v1.5.1/guide/index.html">Guide for 1.5.1</a>
 <a class="btn alt" href="https://github.com/RawDataLabs/spektra/blob/main/CHANGELOG.md#151">Changes</a>
 </p>

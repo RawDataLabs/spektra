@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=1260">
+<title>Spektra XenoPineal · UI mockup</title>
+<style>
+  :root { --page:#141414; --chain:#1c1c1c; --dev:#2b2b2b; --title:#373737; --text:#d4d4d4; --muted:#8c8c8c; --ctl:#1b1b1b; --ctlb:#0e0e0e; --la:#ffad56; --latext:#111; }
+  body.mid   { --page:#6c6c6c; --chain:#828282; --dev:#a6a6a6; --title:#979797; --text:#151515; --muted:#3e3e3e; --ctl:#c3c3c3; --ctlb:#7d7d7d; --la:#f2a73b; --latext:#151515; }
+  body.light { --page:#b9b9b9; --chain:#cdcdcd; --dev:#e3e3e3; --title:#d2d2d2; --text:#1e1e1e; --muted:#666; --ctl:#f5f5f5; --ctlb:#a9a9a9; --la:#2f7de1; --latext:#fff; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--page); color:var(--text); font: 500 12px "Ableton Sans", "Ableton Sans Medium", -apple-system, "Helvetica Neue", Arial, sans-serif; }
+  header { display:flex; align-items:center; gap:14px; padding:12px 20px; flex-wrap:wrap; }
+  header h1 { font-size:15px; margin:0; } header .sub { color:var(--muted); }
+  .seg { display:flex; border:1px solid var(--ctlb); border-radius:3px; overflow:hidden; }
+  .seg button { all:unset; cursor:pointer; padding:5px 10px; background:var(--ctl); color:var(--text); border-right:1px solid var(--ctlb); }
+  .seg button:last-child { border-right:0; } .seg button.on { background:var(--la); color:var(--latext); }
+  .row { display:flex; gap:14px; margin:0 20px 12px; align-items:flex-start; flex-wrap:wrap; }
+  .chain { padding:10px; background:var(--chain); border-radius:4px; display:flex; gap:6px; }
+  .chain .track { writing-mode:vertical-rl; transform:rotate(180deg); font-size:11px; color:var(--muted); padding:4px 2px; }
+  .device { background:var(--dev); border-radius:3px; overflow:hidden; box-shadow:0 1px 0 rgba(0,0,0,.35); }
+  .dtitle { height:20px; background:var(--title); display:flex; align-items:center; gap:6px; padding:0 6px; font-size:11px; }
+  .power { width:11px; height:11px; border-radius:50%; background:var(--la); box-shadow: inset 0 0 0 2px var(--title); border:1px solid var(--la); }
+  .content { position:relative; height:169px; } .content > * { position:absolute; }
+  canvas { display:block; }
+  .ltext { height:16px; border:1px solid var(--ctlb); border-radius:2px; background:var(--ctl); text-align:center; font-size:9.5px; line-height:14px; cursor:pointer; user-select:none; white-space:nowrap; overflow:hidden; }
+  .ltext.on { background:var(--la); color:var(--latext); } .ltext.off { opacity:.45; cursor:default; }
+  .lbl { font-size:9.5px; line-height:15px; }
+  .lmenu { height:15px; background:var(--ctl); border:1px solid var(--ctlb); border-radius:2px; font-size:9.5px; line-height:13px; padding:0 14px 0 5px; white-space:nowrap; overflow:hidden; }
+  .lmenu select { position:absolute; inset:0; opacity:0; cursor:pointer; font-size:12px; width:100%; }
+  .cmt { font-size:9px; line-height:11px; overflow:hidden; color:var(--text); }
+  #win { margin:0 20px 16px; width:1180px; background:var(--dev); border-radius:6px; box-shadow:0 12px 40px rgba(0,0,0,.45); border:1px solid rgba(0,0,0,.5); overflow:hidden; }
+  #wbar { height:24px; background:var(--title); display:flex; align-items:center; padding:0 8px; font-size:11px; color:var(--muted); justify-content:center; }
+  .note { color:var(--muted); font-size:11px; max-width:1180px; line-height:1.45; margin:0 20px 20px; }
+</style>
+</head>
+<body class="dark">
+<!-- sitebar -->
+<style>
+.sitebar{display:flex;flex-wrap:wrap;gap:4px 18px;align-items:center;padding:9px 20px;background:#14171c;border-bottom:1px solid #262b33;color:#9aa4b1;font:14px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
+.sitebar a{color:#4ddbf2;text-decoration:none} .sitebar a:hover{text-decoration:underline}
+.sitebar b{color:#f2f5f8}
+@media (pointer:coarse){.sitebar{font-size:26px;padding:16px 24px}}
+</style>
+<nav class="sitebar" aria-label="Site">
+<a href="../../index.html"><b>Spektra</b></a>
+<a href="../index.html">Guide</a>
+<span>Interactive mockup with a made-up transport, from <a href="../../releases/index.html#v1.6.0">release 1.6.0</a></span>
+<a href="../../releases/index.html">Releases</a>
+<a href="https://github.com/RawDataLabs/spektra">GitHub</a>
+</nav>
+<script>if(new URLSearchParams(location.search).has('shot'))document.querySelector('.sitebar').remove()</script>
+<!-- /sitebar -->
+<header>
+  <h1>Spektra · XenoPineal</h1>
+  <span class="sub">UI mockup: the device's own scripts drawing the strip and the Big View; a made-up transport, no Live (writes need Live)</span>
+  <div class="seg" id="variants"><button data-v="dark" class="on">Dark</button><button data-v="mid">Mid</button><button data-v="light">Light</button></div>
+  <div class="seg" id="skins"></div>
+  <div class="seg"><button id="calm">Calm</button><button id="play">▶ Transport</button></div>
+</header>
+<div class="row">
+  <div class="chain">
+    <div class="track">1 · Bass</div>
+    <div class="device" style="width:1096px">
+      <div class="dtitle"><div class="power"></div><span>Spektra XenoPineal</span></div>
+      <div class="content">
+        <canvas id="strip" style="left:4px;top:4px;width:700px;height:161px"></canvas>
+        <div class="ltext" id="pPlay" style="left:710px;top:4px;width:104px;height:20px;line-height:18px">▶ Play</div>
+        <div class="lbl" style="left:710px;top:27px">Lane</div><div class="lmenu" style="left:742px;top:28px;width:72px"><span></span><select id="lane"></select></div>
+        <div class="lmenu" style="left:710px;top:46px;width:104px"><span>Pad: —</span></div>
+        <div class="lbl" style="left:710px;top:65px">Kit</div><div class="lmenu" style="left:742px;top:66px;width:72px"><span></span><select id="kit"></select></div>
+        <div class="lbl" style="left:710px;top:83px">Auto</div><div class="lmenu" style="left:742px;top:84px;width:72px"><span></span><select id="curve"></select></div>
+        <div class="lbl" style="left:710px;top:103px">Skin</div><div class="lmenu" style="left:742px;top:104px;width:72px"><span></span><select id="skinSel"></select></div>
+        <div class="ltext" id="sCalm" style="left:710px;top:124px;width:50px">Calm</div><div class="ltext on" style="left:764px;top:124px;width:50px">Thru</div>
+        <div class="ltext" id="bigBtn" style="left:710px;top:146px;width:104px">⤢ Big View</div>
+        <div class="lbl" style="left:820px;top:3px">Write</div><div class="lmenu" style="left:858px;top:4px;width:72px"><span>16 bars</span></div>
+        <div class="ltext off" style="left:820px;top:22px;width:110px">Replace · Merge</div>
+        <div class="ltext off" style="left:820px;top:42px;width:110px;height:18px">Write clip</div>
+        <div class="ltext off" style="left:820px;top:64px;width:110px">Sections · Locators</div>
+        <div class="ltext off" style="left:820px;top:84px;width:110px;height:18px">Write arrangement</div>
+        <div class="ltext off" style="left:820px;top:106px;width:110px;height:18px">Transform clip</div>
+        <div class="ltext off" style="left:820px;top:128px;width:110px">Revert last write</div>
+        <div class="ltext" id="pFill" style="left:820px;top:148px;width:53px">Fill</div><div class="ltext" id="pMut" style="left:877px;top:148px;width:53px">Mutate</div>
+        <div class="cmt" style="left:936px;top:4px;width:156px;height:50px"></div>
+        <div class="cmt" style="left:936px;top:58px;width:156px;height:50px"></div>
+        <div class="cmt" style="left:936px;top:112px;width:156px;height:52px"></div>
+      </div>
+    </div>
+  </div>
+</div>
+<div id="win"><div id="wbar">Spektra XenoPineal · Big View</div><canvas id="wtop" style="width:1180px;height:262px"></canvas><canvas id="wlanes" style="width:1180px;height:498px"></canvas></div>
+<p class="note">Everything drawn here is the device's own code (the v8ui scripts of Spektra XenoPineal.amxd) running on a browser canvas. Drag knobs, click footswitches, drag a pedal's name to reorder the chain, edit steps in the lane stack. The write buttons need Live: see the <a href="../index.html#xenopineal" style="color:inherit">guide</a>.</p>
+<script>/*__SHIM_JS__*/</script>
+<script id="pedals-src" type="text/plain">/*__PEDALS_JS__*/</script>
+<script id="lanes-src" type="text/plain">/*__LANES_JS__*/</script>
+<script>
+(() => {
+  const q = new URLSearchParams(location.search), $ = (id) => document.getElementById(id);
+  const SKIN_IDS = /*__SKIN_IDS__*/, SKIN_MENU = /*__SKIN_MENU__*/, KITS = /*__KITS__*/, CURVES = /*__CURVES__*/, LANES = ['Auto', 'Kick', 'Bass', 'Acid', 'Lead', 'Lead 2', 'Hats', 'Stab'];
+  const THEMES = { dark: [0.075, 0.08, 0.09, 1], mid: [0.36, 0.37, 0.39, 1], light: [0.93, 0.94, 0.95, 1] }, SURF = { dark: [0.17, 0.17, 0.17, 1], mid: [0.65, 0.65, 0.65, 1], light: [0.89, 0.89, 0.89, 1] };
+  window.arrayfromargs = (a) => Array.prototype.slice.call(a);
+  const store = new Map();
+  window.Dict = class { constructor(n) { this.n = String(n); if (!store.has(this.n)) store.set(this.n, new Map()); this.m = store.get(this.n); } set(k, v) { this.m.set(k, v); } get(k) { return this.m.get(k); } };
+  const EX = ['paint', 'onidle', 'onidleout', 'onclick', 'ondrag', 'ondblclick', 'anything', 'init', 'skin', 'calm', 'bigview', 'active'];
+  const msg = (v, name, ...a) => { window.messagename = name; return v.anything(...a); };
+  const cmts = document.querySelectorAll('.cmt'), views = [];
+  // the strip owns the core; "param" writes are the Live parameters: here they go straight back as parameter values
+  const strip = SpektraShim.createV8ui($('strip'), $('pedals-src').textContent, (a) => {
+    if (a[0] === 'sync') views.forEach((w) => msg(w, 'sync'));
+    if (a[0] === 'info' && cmts[a[1] - 1]) cmts[a[1] - 1].textContent = a.slice(2).join(' ');
+    if (a[0] === 'param') setTimeout(() => msg(strip, 'k', ...String(a[1]).split('_'), a[2]), 0);
+  }, EX);
+  msg(strip, 'dictname', '---pedals_state');
+  [['Scale Key', 5], ['Scale Mode', 0], ['Kit', 0], ['Lane', 0], ['Chance Prob', 85], ['Chance Cond', 1], ['Acid Accent', 35], ['Acid Slide', 30], ['Acid Octave', 15], ['Acid Density', 50], ['Fill On', 1], ['Chance On', 1], ['Acid On', 1], ['Scale On', 1], ['Seed On', 1]].forEach(([n, v]) => msg(strip, 'k', ...n.split(' '), v));
+  strip.init(); strip.active(1);
+  const mk = (id, src) => { const v = SpektraShim.createV8ui($(id), $(src).textContent, (a) => { if (a[0] === 'act') msg(strip, 'act', a[1]); }, EX); v.bigview(1); msg(v, 'dictname', '---pedals_state'); views.push(v); return v; };
+  mk('wtop', 'pedals-src'); mk('wlanes', 'lanes-src');
+  // controls
+  const fill = (sel, items) => items.forEach((t, i) => sel.add(new Option(t, i)));
+  fill($('lane'), LANES); fill($('kit'), KITS); fill($('curve'), ['Off'].concat(CURVES)); fill($('skinSel'), SKIN_MENU);
+  const showMenus = () => document.querySelectorAll('.lmenu select').forEach((s) => { s.previousElementSibling.textContent = s.options[s.selectedIndex].text; });
+  $('lane').onchange = () => { msg(strip, 'k', 'Lane', +$('lane').value); showMenus(); };
+  $('kit').onchange = () => { msg(strip, 'k', 'Kit', +$('kit').value); showMenus(); };
+  $('curve').onchange = () => { msg(strip, 'k', 'Automation', +$('curve').value); showMenus(); };
+  let skinIdx = Math.max(0, SKIN_IDS.indexOf(q.get('skin') || 'psychedelic')), calmOn = 0, variant = q.get('variant') || 'dark';
+  $('skins').innerHTML = SKIN_MENU.map((s, i) => `<button data-i="${i}">${s}</button>`).join('');
+  const setSkin = (i) => { skinIdx = i; [strip, ...views].forEach((v) => v.skin(i)); $('skinSel').value = i; document.querySelectorAll('#skins button').forEach((b) => b.classList.toggle('on', +b.dataset.i === i)); showMenus(); };
+  const setCalm = (c) => { calmOn = c; [strip, ...views].forEach((v) => v.calm(c)); $('calm').classList.toggle('on', !!c); $('sCalm').classList.toggle('on', !!c); };
+  const setVariant = (v) => { variant = v; document.body.className = v; SpektraShim.setTheme({ live_lcd_bg: THEMES[v], live_surface_bg: SURF[v] }); document.querySelectorAll('#variants button').forEach((b) => b.classList.toggle('on', b.dataset.v === v)); msg(strip, 'k', 'Trip', 0); };
+  document.querySelectorAll('#skins button').forEach((b) => b.onclick = () => setSkin(+b.dataset.i));
+  document.querySelectorAll('#variants button').forEach((b) => b.onclick = () => setVariant(b.dataset.v));
+  $('skinSel').onchange = () => setSkin(+$('skinSel').value);
+  $('calm').onclick = $('sCalm').onclick = () => setCalm(calmOn ? 0 : 1);
+  $('pFill').onclick = () => msg(strip, 'k', 'Fill', 1);
+  $('pMut').onclick = () => msg(strip, 'k', 'Mutate', 1);
+  $('bigBtn').onclick = () => $('win').scrollIntoView({ behavior: 'smooth' });
+  // a made-up transport: beats at 144 BPM; Play generates while it runs
+  let playing = 0, play = 0, beat = q.has('pos') ? +q.get('pos') : 0, last = performance.now(), bar = -1;
+  const setPlay = (v) => { play = v; msg(strip, 'k', 'Play', v); $('pPlay').classList.toggle('on', !!v); $('pPlay').textContent = v ? '■ Playing' : '▶ Play'; };
+  const setTransport = (v) => { playing = v; [strip, ...views].forEach((w) => msg(w, 'transport', v)); $('play').classList.toggle('on', !!v); if (v && !play) setPlay(1); };
+  $('pPlay').onclick = () => setPlay(play ? 0 : 1);
+  $('play').onclick = () => setTransport(playing ? 0 : 1);
+  setInterval(() => {
+    const now = performance.now(); if (playing) beat += (now - last) / 1000 * 144 / 60; last = now;
+    [strip, ...views].forEach((w) => msg(w, 'beat', beat));
+    const b = Math.floor(beat / 4); if (playing && b !== bar) { bar = b; msg(strip, 'bar', b); }
+  }, 66);
+  setVariant(variant); setSkin(skinIdx); showMenus();
+  if (q.get('calm') === '1') setCalm(1);
+  if (q.has('play')) setTransport(1);
+  [strip, ...views].forEach((w) => msg(w, 'beat', beat));
+  window.__pedals = { strip, views };
+})();
+</script>
+</body>
+</html>

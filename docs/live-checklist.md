@@ -179,7 +179,7 @@ Then try, one at a time, and note which one stops it:
 2. Open Big View and leave it open.
 3. Remove the Spektras on other tracks one by one, and note the count at which the flicker stops.
 
-## Spektra XenoPineal (unreleased)
+## Spektra XenoPineal (1.6.0)
 
 Set: 4 MIDI tracks named *Kick* (Drum Rack with pads named *Kick*, *Closed Hat*, *Open Hat*, *Clap*), *Bass* (Simpler or a synth), *Acid* (a synth), *Hats* (the same Drum Rack). Spektra XenoPineal first on each. Tempo 144, 4/4.
 

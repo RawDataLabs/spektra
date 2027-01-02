@@ -1,33 +1,38 @@
 # Spektra reference
 
-For Spektra 1.5.1 and Spektra Pump 1.5.1. Longer explanations with pictures are in the [guide](https://rawdatalabs.github.io/spektra/guide/).
+For Spektra 1.6.0, Spektra Pump 1.6.0 and Spektra XenoPineal 1.6.0. Longer explanations with pictures are in the [guide](https://rawdatalabs.github.io/spektra/guide/).
 
 - [Install](#install)
 - [Controls](#controls)
 - [Groups](#groups)
 - [Spektra Pump](#spektra-pump)
 - [How it works](#how-it-works)
-- [Known issues in 1.5.1](#known-issues-in-151)
+- [Spektra XenoPineal](#spektra-xenopineal)
+- [Known issues in 1.6.0](#known-issues-in-160)
 - [Known limitations](#known-limitations)
 
 ## Install
 
-1. Copy **all five** files from `devices/` (or the release zip) into one folder in your User Library:
+1. Copy **all eight** files from `devices/` (or the release zip) into one folder in your User Library:
 
    ```
    ~/Music/Ableton/User Library/Presets/Audio Effects/Max Audio Effect/Spektra/
        Spektra.amxd
        Spektra Pump.amxd
+       Spektra XenoPineal.amxd
        spektra.js
        spektra-groups.js
        spektra-pump.js
+       spektra-xenopineal.js
+       spektra-xenopineal-lanes.js
    ```
 
    All JavaScript and `gen~` code is embedded in the `.amxd` files. The `.js` files are fallbacks that Max loads from the device's folder if an embedded copy isn't used.
 2. In Live's browser go to **User Library → Presets → Audio Effects → Max Audio Effect → Spektra**. Drag **Spektra** onto each track you want to analyse; it works on any track, return or the master. Put it **last** on the track.
 3. **Groups:** put a Spektra on **each** track you want to compare and set the same **Group** (A by default) on all of them. Press Play, then press **⤢ Group** on any of them to open the Group window. See [Groups quick start](#quick-start).
 4. **Pump:** drag **Spektra Pump** onto the track to duck, and set its Group to match the Spektra on the track to follow. Choose **Follow**, then click *follows …* in its display to pick that track. See [Pump + Groups quick start](#pump--groups-quick-start).
-5. Optional, recommended before sharing: make each device a single file by freezing it (see below).
+5. **XenoPineal:** Spektra XenoPineal is a MIDI effect. Drag it from the same folder onto a MIDI track, first in the chain (before the instrument). It stays in the same folder as the other files (it needs the `.js` fallbacks next to it); Live loads it as a MIDI effect. See [Spektra XenoPineal](#spektra-xenopineal).
+6. Optional, recommended before sharing: make each device a single file by freezing it (see below).
 
 ### Edit, freeze, save in Max
 
@@ -193,7 +198,7 @@ When you stop the transport, the last analysed shapes stay on screen.
 
 ## Spektra XenoPineal
 
-*Unreleased: in `devices/` on this branch, not in a release yet.*
+*New in 1.6.0.*
 
 A Max for Live **MIDI effect** that generates patterns for the track it sits on. Nine pedals, chained left to right, turn a pattern from the Spektra pack into what the track plays: Seed, Roll, Acid, Scale, Phase, Mutate, Fill, Chance and Arc, plus the **Trip** expression pedal that sweeps all of them. One device plays one lane (Kick, Bass, Acid, Lead, Lead 2, Hats or Stab); put one on each track you want to generate.
 
@@ -310,12 +315,14 @@ Live runs tracks on separate threads, so Spektra never compares raw audio betwee
 - **Latency before Spektra:** Live's delay compensation ([Live 12 manual](https://www.ableton.com/en/live-manual/12/working-with-instruments-and-effects/#device-delay-compensation)) lines up the tracks' audio, but beat-time information can be out of sync for devices that sit after a device with latency ([Delay Compensation FAQ](https://help.ableton.com/hc/en-us/articles/209072409-Delay-Compensation-FAQ)). Spektra records each track's audio together with Live's beat position, so a track's timing readings can be off by up to that latency. Spektra adds up the latency Live reports for the devices before it. Inside a Rack it also counts what sits before the Rack. It shares the sum with the group (layout minor 5) and shows it. It doesn't shift any reading.
 - **Rule:** put Spektra last on each track, but keep devices that add latency after Spektra (a Limiter's lookahead, some plug-ins). Switching such a device off doesn't remove its latency; move it after Spektra.
 
-## Known issues in 1.5.1
+## Known issues in 1.6.0
 
 1. **Overlap is also measured for parts that play together**, such as two leads or a bass and an acid line, and can show a long overlap there that isn't a fault. Read Overlap for a kick into a bass.
 2. **For time shifts, use Align Delay placed before Spektra.** Spektra may not see a Track Delay.
 3. **A device that adds latency before Spektra can shift that track's timing readings.** Spektra shows the latency but doesn't correct the readings. Move the device after Spektra.
 4. **Pump's Band Sub and Low turn the bass's phase even with no ducking**, because of the crossover. Insert Pump before you correct phase.
+5. **Spektra XenoPineal counts four beats per bar**, and after a start at a new song position its first bar plays what was prepared for the old one.
+6. **A XenoPineal write can take two or three steps of Live's Undo**: the Live 12 API has no call to group them. **Revert last write** undoes it in one press.
 
 ## Known limitations
 

@@ -35,6 +35,24 @@ const groups = read('experiments/mockups/groups/page.html')
 writeFileSync(join(root, 'site/guide/mockup/groups.html'), groups);
 console.log('wrote site/guide/mockup/groups.html', groups.length, 'bytes');
 
+// Spektra XenoPineal mockup: the device's two v8ui scripts (as built into Spektra XenoPineal.amxd) through the shim
+const PED = ['patterns', 'engine', 'pack', 'core', 'common', 'pedal-skins'].map((f) => read(`src/pedals/${f}.js`)).join('\n') + '\n';
+const VERSION = /export const VERSION = '([\d.]+)'/.exec(read('tools/build-device.mjs'))[1];
+const pedBase = `var SPEKTRA_VERSION = "${VERSION}";\n` + GATE + KIT + PED;
+const pedalsJs = pedBase + read('src/pedals/pedals-ui.js') + '\n' + read('src/pedals/device-ui.js');
+const lanesJs = pedBase + read('src/pedals/lanes-ui.js') + '\n' + read('src/pedals/device-ui.js');
+if (pedalsJs.includes('</script') || lanesJs.includes('</script')) throw new Error('XenoPineal scripts must not contain </script');
+if (pedalsJs !== read('devices/spektra-xenopineal.js') || lanesJs !== read('devices/spektra-xenopineal-lanes.js')) throw new Error('run tools/build-device.mjs first: the XenoPineal mockup must run the built scripts');
+const packNames = (() => { const c = { }; new Function('ctx', read('src/pedals/pack.js') + '\nctx.P = SpektraPack.load();')(c); return { kits: c.P.kits.map((k) => k.name), curves: c.P.automation.map((a) => a.name) }; })();
+const pedals = read('experiments/mockups/pedals/page.html')
+  .replace('/*__SHIM_JS__*/', () => read('experiments/mockups/shim.js'))
+  .replace('/*__PEDALS_JS__*/', () => pedalsJs).replace('/*__LANES_JS__*/', () => lanesJs)
+  .replace('/*__SKIN_IDS__*/', () => JSON.stringify(['classic', 'dome', 'terrain', 'signal', 'glyph', 'bloom', 'psychedelic', 'tek', 'rave', 'newage']))
+  .replace('/*__SKIN_MENU__*/', () => JSON.stringify(['Classic', 'Dome', 'Terrain', 'Signal', 'Glyph', 'Bloom', 'Psychedelic', 'Tek Industrial', 'Rave Metal', 'New Age']))
+  .replace('/*__KITS__*/', () => JSON.stringify(packNames.kits)).replace('/*__CURVES__*/', () => JSON.stringify(packNames.curves));
+writeFileSync(join(root, 'site/guide/mockup/xenopineal.html'), pedals);
+console.log('wrote site/guide/mockup/xenopineal.html', pedals.length, 'bytes');
+
 // Spektra Alien preview: the skins page with its scripts inlined
 const alien = 'experiments/alien-skins';
 const preview = read(`${alien}/index.html`).replace(/<script src="([^"]+)"><\/script>/g, (_, f) => {

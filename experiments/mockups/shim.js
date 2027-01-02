@@ -124,13 +124,16 @@ function createV8ui(canvas, src, onOutlet, exportsList = SPEKTRA_EXPORTS, global
   mg.onpaint = () => { mg.begin(); api.paint(); };
   api.paintNow = () => { mg.begin(); api.paint(); };   // tests / timing: one synchronous paint
   const pos = (ev) => { const r = canvas.getBoundingClientRect(); return [ev.clientX - r.left, ev.clientY - r.top]; };
+  // Max's modifier list: x, y, button, cmd, shift, capslock, option, ctrl (Spektra XenoPineal uses option and ctrl)
+  const mods = (e) => [e.metaKey ? 1 : 0, e.shiftKey ? 1 : 0, 0, e.altKey ? 1 : 0, e.ctrlKey ? 1 : 0];
   let down = false;
-  canvas.addEventListener('mousemove', (ev) => { if (!down) api.onidle && api.onidle(...pos(ev)); });
+  canvas.addEventListener('mousemove', (ev) => { if (!down) api.onidle && api.onidle(...pos(ev), 0, ...mods(ev)); });
   canvas.addEventListener('mouseleave', () => api.onidleout && api.onidleout());
+  canvas.addEventListener('dblclick', (ev) => api.ondblclick && api.ondblclick(...pos(ev), 1, ...mods(ev)));
   canvas.addEventListener('mousedown', (ev) => {
-    down = true; api.onclick && api.onclick(...pos(ev), 1, ev.metaKey ? 1 : 0, ev.shiftKey ? 1 : 0);
-    const mv = (e) => api.ondrag && api.ondrag(...pos(e), 1);
-    const up = (e) => { down = false; api.ondrag && api.ondrag(...pos(e), 0); removeEventListener('mousemove', mv); removeEventListener('mouseup', up); };
+    down = true; api.onclick && api.onclick(...pos(ev), 1, ...mods(ev));
+    const mv = (e) => api.ondrag && api.ondrag(...pos(e), 1, ...mods(e));
+    const up = (e) => { down = false; api.ondrag && api.ondrag(...pos(e), 0, ...mods(e)); removeEventListener('mousemove', mv); removeEventListener('mouseup', up); };
     addEventListener('mousemove', mv); addEventListener('mouseup', up);
   });
   return api;

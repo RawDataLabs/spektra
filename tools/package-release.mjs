@@ -13,7 +13,7 @@ if (!m) throw new Error(`"${tag}" is not a release tag (v1.2.3 or alien-v1.1.0)`
 const [, alien, version] = m;
 const { dir, devices, scripts, zip } = alien
   ? { dir: 'experiments/alien-skins/dist', devices: ['Spektra Alien'], scripts: ['spektra-alien.js'], zip: `Spektra-Alien-${version}.zip` }
-  : { dir: 'devices', devices: ['Spektra', 'Spektra Pump'], scripts: ['spektra.js', 'spektra-groups.js', 'spektra-pump.js'], zip: `Spektra-${version}.zip` };
+  : { dir: 'devices', devices: ['Spektra', 'Spektra Pump', 'Spektra XenoPineal'], scripts: ['spektra.js', 'spektra-groups.js', 'spektra-pump.js', 'spektra-xenopineal.js', 'spektra-xenopineal-lanes.js'], zip: `Spektra-${version}.zip` };
 
 for (const name of devices) {
   const raw = readFileSync(join(root, dir, `${name}.amxd`));

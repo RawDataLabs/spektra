@@ -133,7 +133,7 @@ a.cat .badge{align-self:flex-start;margin-top:3px}
 </style>
 <nav class="sitebar" aria-label="Site">
 <a href="../index.html"><b>Spektra</b></a>
-<span>Guide for <a href="../releases/index.html#v1.5.1">release 1.5.1</a></span>
+<span>Guide for <a href="../releases/index.html#v1.6.0">release 1.6.0</a></span>
 <a href="../releases/index.html">Releases</a>
 <a href="https://github.com/RawDataLabs/spektra">GitHub</a>
 </nav>
@@ -199,6 +199,7 @@ a.cat .badge{align-self:flex-start;margin-top:3px}
         <li><a href="#darkpsy">Dark psy, forest, hi-tech</a></li>
         <li><a href="#tekno">Tekno and techno</a></li>
         <li><a href="#fx-recipes">FX bus recipes</a></li>
+        <li><a href="#xenopineal">Generating the parts with Spektra XenoPineal</a></li>
       </ol>
     </li>
     <li><a href="#devices">7. Live 12 Suite devices</a></li>
@@ -213,7 +214,7 @@ a.cat .badge{align-self:flex-start;margin-top:3px}
 <main>
 <header>
   <p class="dim" style="margin:0">Ableton Live 12 Suite · Max 9</p>
-  <div class="callout tip" style="margin-top:10px"><p>Spektra is the single-track analyzer described in section 3, plus <strong>Groups</strong> (compare any tracks you choose) and the <strong>Spektra Pump</strong> device (section <a href="#roadmap">3.12</a>). Kick and bass techniques, and which Live devices fix what, are in <a href="kick-bass.html#headroom">Kick, bass and sub</a>: <a href="kick-bass.html#fixes">fixes by problem</a>, the <a href="kick-bass.html#devices">device compendium</a> and <a href="kick-bass.html#spektra">checking with Spektra</a>. Known issues are listed on the <a href="../releases/index.html#v1.4.1-issues">releases page</a>.</p></div>
+  <div class="callout tip" style="margin-top:10px"><p>Spektra is the single-track analyzer described in section 3, plus <strong>Groups</strong> (compare any tracks you choose) and the <strong>Spektra Pump</strong> device (section <a href="#roadmap">3.12</a>). <strong>Spektra XenoPineal</strong>, a MIDI effect that generates the parts, is in <a href="#xenopineal">6.6</a>. Kick and bass techniques, and which Live devices fix what, are in <a href="kick-bass.html#headroom">Kick, bass and sub</a>: <a href="kick-bass.html#fixes">fixes by problem</a>, the <a href="kick-bass.html#devices">device compendium</a> and <a href="kick-bass.html#spektra">checking with Spektra</a>. Known issues are listed on the <a href="../releases/index.html#v1.4.1-issues">releases page</a>.</p></div>
   <h1>Hear it, see it, fix it: a practical guide to Spektra, Max for Live and mixing psytrance, dark psy and tekno</h1>
   <p class="lead">This page teaches you how spectrum analysis works, explains every line of what the Spektra device actually does, uses it as a way into Max for Live, and then turns that into mixing and arrangement techniques for fast, kick-driven dance music. It ends with a resource library and a practice plan.</p>
 <div class="acc-bar"><button type="button" data-acc="open">Expand all</button><button type="button" data-acc="close">Collapse all</button><span class="dim" style="font-size:.86rem">Sections open when you follow a link to them.</span></div>
@@ -587,7 +588,7 @@ node tools/build-mockup.mjs &amp;&amp; node tools/shot.mjs screenshots   # brows
 <tr><td>Pump triggered by the followed track's audio (<code>live.routing</code>), optional lookahead</td><td><span class="badge b-plan">Not built</span></td></tr>
 <tr><td>Musical-time stamping, shared results</td><td>Built: each Spektra folds its own audio by <code>plugphasor~</code> beat phase and publishes into its own <code>---spektra_pub</code> buffer; members find each other through a shared <code>Dict spektra_groups</code>. The Dict is kept referenced, so Max's garbage collector can't free it.</td></tr>
 </tbody></table></div>
-<p>Still not built: dual curves on one spectrum, and LUFS <span class="badge b-plan">Not built</span>. Known issues: <a href="../releases/index.html#v1.5.1-issues">releases page</a>.</p>
+<p>Still not built: dual curves on one spectrum, and LUFS <span class="badge b-plan">Not built</span>. Known issues: <a href="../releases/index.html#v1.6.0-issues">releases page</a>.</p>
 <p>The design lesson still applies: Live processes tracks on parallel threads, so audio sent between devices arrives with varying delay. Spektra therefore compares tracks by <strong>musical time</strong> and shares only small, beat-folded summaries, never raw audio.</p>
 </details></section>
 
@@ -943,6 +944,17 @@ node tools/build-mockup.mjs &amp;&amp; node tools/shot.mjs screenshots   # brows
 <tr><td>F · Parallel crush</td><td>Compressor or Glue Compressor (fast, high ratio) → Drum Buss</td><td>8–15 dB gain reduction, blend by send level</td><td>Drums that need density without losing transients</td></tr>
 </tbody></table></div>
 <p><strong>Check every return with Spektra:</strong> Range −120, Slope 4.5, Channel S: no sub, width only above ~200 Hz (except the rumble, which should be mono).</p>
+
+<h3 id="xenopineal">6.6 Generating the parts with Spektra XenoPineal</h3>
+<p>The parts of a psy or tek track are written against each other: the bass waits for the kick's tail, the acid fills the 16ths the bass leaves, a lead answers the acid, and how many layers play follows the section's energy (<a href="genres.html#layers">writing the layers, top-down</a>; <a href="genres.html#automation">automation arcs and section density</a>). <strong>Spektra XenoPineal</strong> is a MIDI effect that generates one of those parts for the track it sits on, from a pattern in the Spektra pack, through nine pedals in a chain.</p>
+<ul>
+  <li><strong>Where it sits:</strong> first on a MIDI track, before the instrument. One device plays one lane: Kick, Bass, Acid, Lead, Lead 2, Hats or Stab (<em>Auto</em> takes it from the track name). On a Drum Rack it plays the pads whose names match (kick, hat, open hat, clap or perc); on Simpler or a synth it plays the pitched lanes in the key and mode on its Scale pedal.</li>
+  <li><strong>The chain:</strong> Seed (morph toward another genre's pattern), Roll (K-B-B-B, gallop, off-beat), Acid (accents, slides, octaves, density), Scale (key and mode), Phase (a polymeter that drifts against the bar), Mutate (seeded variations you can keep), Fill, Chance (per-step probability) and Arc (which parts play as the energy rises over 8–64 bars). The <strong>Trip</strong> pedal sweeps all of them at once.</li>
+  <li><strong>Play:</strong> generates while Live's transport runs, in time with the song, so you hear changes at the next bar.</li>
+  <li><strong>Write clip:</strong> writes the part into the selected clip on its track, or into a new clip in the selected empty slot. <strong>Write arrangement:</strong> one clip per section (intro, build, drop, break, drop 2, outro) or per locator, each at its section's energy. <strong>Transform clip:</strong> runs the pedals over a clip you played in: notes into the mode, accents and slides, Live's note probability, fills. <strong>Revert last write</strong> puts the clip back.</li>
+</ul>
+<p><strong>A way to work:</strong> put one XenoPineal on each part's track and keep Play off. Write the kick and bass sections first and listen to the handover with Spektra (<a href="#kick-bass">5.5</a>). Then write the acid, leads, hats and stab top-down, each against what is already there. Move to the clips for the details: the pedals give a starting point, not a finished part.</p>
+<p>It doesn't write automation envelopes: the Live 12 API reference has no call for them. Draw the long curves yourself (<a href="genres.html#automation">automation arcs</a>). Every control and limit is in the <a href="https://github.com/RawDataLabs/spektra/blob/main/docs/reference.md#spektra-xenopineal">reference</a>. <a href="mockup/xenopineal.html">Try the device's display in the browser</a> (no Live, no sound).</p>
 </details></section>
 
 <!-- ============================================================ 7 -->
