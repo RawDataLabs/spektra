@@ -16,9 +16,20 @@
 - Parameter names, saved state and the data devices share with each other are the same as in the private 2.2.3, so Live Sets made with it should open as before.
 - [Spektra Alien](experiments/alien-skins/README.md) has its own version line. It wasn't renumbered.
 
+## 1.5.1
+
+Spektra shows the latency of the devices placed before it. [Download](https://github.com/RawDataLabs/spektra/releases/tag/v1.5.1) · [guide for this version](https://rawdatalabs.github.io/spektra/v1.5.1/guide/) · [known issues](docs/reference.md#known-issues-in-151)
+
+- **Latency before Spektra.** A device that adds latency before Spektra, such as a Limiter with lookahead, can shift that track's timing readings.
+  - The small view and Big View show *Latency before Spektra 6.0 ms*, in every skin. Hover it for the devices. Switched-off ones count too and are marked *(off)*.
+  - The Group window marks the track with *+6.0 ms latency*. When the two compared tracks differ by more than 0.1 ms, a line next to the overlap, phase and delay advice says which track has the latency.
+  - Readings and advice aren't corrected. Move devices that add latency after Spektra.
+- **PHASE and PITCH say why there is no picture,** for each track: the pitch is still falling, the notes change, the waveform varies from beat to beat, or there is no steady note. When the band hides the note, they suggest BAND Sub. What to fix and Pair give the same reason.
+- Without latency before Spektra, the displays look as in 1.5.0. Parameter names and saved state are unchanged. The shared buffer has one new block at the end, so 1.5.0 and 1.5.1 devices work in one group; the latency of a 1.5.0 device isn't shown.
+
 ## 1.5.0
 
-Skins for Spektra and Spektra Pump. [Download](https://github.com/RawDataLabs/spektra/releases/tag/v1.5.0) · [guide for this version](https://rawdatalabs.github.io/spektra/v1.5.0/guide/) · [known issues](docs/reference.md#known-issues-in-150)
+Skins for Spektra and Spektra Pump. [Download](https://github.com/RawDataLabs/spektra/releases/tag/v1.5.0) · [guide for this version](https://rawdatalabs.github.io/spektra/v1.5.0/guide/) · [known issues](https://rawdatalabs.github.io/spektra/releases/#v1.5.0-issues)
 
 - **Skin** (Spektra and Spektra Pump): Classic, or one of five animated displays: Dome, Terrain, Signal, Glyph and Bloom.
   - On Spektra the skin draws the spectrum, meters, badges and hover readout in the strip and in Big View. The Group window and the Grp view follow it with their colours and card frames; their layout and readings don't change.

@@ -1,13 +1,13 @@
 # Spektra reference
 
-For Spektra 1.5.0 and Spektra Pump 1.5.0. Longer explanations with pictures are in the [guide](https://rawdatalabs.github.io/spektra/guide/).
+For Spektra 1.5.1 and Spektra Pump 1.5.1. Longer explanations with pictures are in the [guide](https://rawdatalabs.github.io/spektra/guide/).
 
 - [Install](#install)
 - [Controls](#controls)
 - [Groups](#groups)
 - [Spektra Pump](#spektra-pump)
 - [How it works](#how-it-works)
-- [Known issues in 1.5.0](#known-issues-in-150)
+- [Known issues in 1.5.1](#known-issues-in-151)
 - [Known limitations](#known-limitations)
 
 ## Install
@@ -109,10 +109,17 @@ In the **Group window**:
 - **Waveforms › PITCH:** each track's pitch over time from its onset, one reading per cycle. The **tail note** is the last stretch of at least 2 cycles within ±8 c; the card also gives the sweep's start and when it comes within 20 c of the tail: for the lead as a time on the axis, for the compare as its onset on the axis and the time after that onset. Tuning and phase use these tail notes. A kick that never settles reads *still falling*, with no note and no phase advice. Uses the Low band (the Sub band cuts the start of a sweep); in the Full band the old single-window pitch is used.
 - **Waveforms** has three tabs, **WAVE | PHASE | PITCH**, and an enlarge button (⤢): enlarged, it takes the whole left column, over Groove and Clash, and the right column stays. Leaving it brings back your chosen cards.
 - **Waveforms › WAVE** (1.3.0): lead, compare and their **sum** on **one scale**, so real levels show (each track's beat-averaged waveform in the band). Amber shading: the overlap, from the compare's onset to the end of the lead's tail. Red tint: stretches where the sum is at least 3 dB below the parts (they cancel). The *sum vs parts* number is measured from the same waves. The badge includes the overlap drawn there. Enlarged, it adds a ±40 ms zoom around the handover, **wave r against shift** (−10 to +10 ms; a best shift is marked only for layers of one sound, |r| ≥ 0.5, the same rule as the advice), and one row per track on the same time axis, each scaled to itself with its peak level (click a row to compare it). Rows that don't fit are counted.
-- **Waveforms › PHASE** (1.3.0): two clean sine waves at the shared note, at the level and phase fitted at the handover (the lead's last 40 ms, the compare's first 40 ms), with their sum, the angle and shift between matching peaks, and a 0–60–120–180° scale. It's *simplified: only the N Hz part*; one delay lines up one frequency. An octave apart, both are drawn at the shared frequency. When phase advice is withheld (notes apart or changing, pitch still falling, waveform varies), it draws no sines and says why, with a link to PITCH where it helps.
+- **Waveforms › PHASE** (1.3.0): two clean sine waves at the shared note, at the level and phase fitted at the handover (the lead's last 40 ms, the compare's first 40 ms), with their sum, the angle and shift between matching peaks, and a 0–60–120–180° scale. It's *simplified: only the N Hz part*; one delay lines up one frequency. An octave apart, both are drawn at the shared frequency. When phase advice is withheld, it draws no sines and says why for each track, with a link to PITCH where it helps.
+- **When PHASE or PITCH shows no picture,** the line in the card names the reason. Both need:
+  - **LEAD** = the kick and **COMPARE** = the bass, both playing, with a handover from one to the other.
+  - **BAND** on Sub. In Full, hats and noise hide the note.
+  - **A steady tail:** at least two cycles on one pitch. *Still falling* means the kick's sweep never settles; *no steady note* usually means glide or a pitch envelope.
+  - **One repeating note** in the beat. *Notes change* and *varies beat to beat* mean there is no single note to compare; for the second, turn the bass oscillator's retrigger on.
+  - **Settling time:** about 10 beats after a change, with the transport running.
 - **Before ghost** (1.3.0): **Capture before** also keeps the pair's waves and sines; they stay faint behind the live lines in WAVE and PHASE, for the same two tracks and band only (otherwise a line says why the ghost is hidden). It isn't saved with the Set.
 - **Settling** (1.3.0): Spektra averages beats, so about 90 % of a change shows after 10 beats. While the pair's waves are still moving, WAVE and PHASE say *settling…*. When stopped, the last picture stays.
 - **Waveform r and phase advice** (in WAVE's text column): **wave r** (cross-correlation with lag) finds layers that are delayed or polarity-flipped. Polarity and delay advice (and a verdict colour, here, in the header's WAVE pill and in What to fix) appear only when |wave r| ≥ 0.5, i.e. the two tracks are layers of one sound; below that the card says *not a layer of the same sound* (1.2.1). Phase at the handover suggests *flip polarity of Bass*, *delay Bass x ms* or *move Bass x ms earlier*: the shortest shift on the compare track. There's no advice when the notes are apart, change, or vary from beat to beat. An octave apart, the phase is compared at the shared frequency (the lower track's 2nd harmonic), if it has the energy. The Pair card also shows what the suggested move does at the 2nd harmonics, and checks every transition in the beat (bass note to bass note, last bass note into the next kick).
+- **Latency before Spektra** (1.5.1): an amber chip, *Latency before Spektra 6.0 ms*, in the small view and in Big View's header. Hover it for the devices; switched-off ones are marked *(off)*. In the Group window the same track carries *+6.0 ms latency* next to its name (shorter in a small window). When two compared tracks differ by more than 0.1 ms, What to fix, Pair, WAVE, PHASE and the Issue board's chains add a line such as *Kicks has 6.0 ms latency before Spektra: timing readings can be off by up to that much. Move latency-inducing devices after Spektra.* That concerns Overlap, the phase readings and the delay advice; they are shown as measured, not corrected. Spectrum, meters, tuning and the mono check aren't affected.
 - **What to fix** (first tab of the right-hand card, 1.2.0): problems worst first. Its first line says what was checked: overlap, tuning, phase, layers and clash for the **selected pair** only, listing only the checks that could be judged now and naming the others with the reason (*not judged: tuning, phase, layers (Bass varies beat to beat)*, *Bass is silent*); the mono sub for every track that is playing and has a sub. The green *Nothing to fix* appears only when every check for the pair was judged; otherwise it says *Nothing found in what was checked* (chip PARTIAL). Other pairs are in the correlation matrix, and pairs over the clash limit there are named in one line (*Also loud together in the same range*), without a fix. Each row has the measured value, the target, and one fix with a stock Live device and a setting; hover a row for the full fix and a note. The problems and their fixes follow *site/guide/kick-bass.html* section 9:
   - **Overlap** (kick tail under the bass, > 5 ms): shape the kick: shorter decay (DS Kick Decay, Operator amp Decay), a Gate on the kick (Threshold about 12 dB under its peak, Release ~10 ms), or Shaper → Utility Gain on the kick. Ducking the bass doesn't shorten the overlap when the bass starts at a quarter of the beat (a rolling K-B-B-B): Pump's presets are back to 0 dB there. Spektra Pump on the bass is suggested only when bass notes sound under the kick's hit (1.3.0). The note says whether the overlap also costs peak: a shorter tail gives headroom back only when the bass level or the tail length makes them add up.
   - **Tuning** (> 15 c apart): retune the kick (DS Kick Pitch in Hz) or transpose the bass.
@@ -236,16 +243,19 @@ Live runs tracks on separate threads, so Spektra never compares raw audio betwee
   - Publishing runs on its own timer, independent of drawing.
   - A failed theme-colour read keeps the last good colours.
   - An error while drawing drops only one layer, never the whole frame.
-- **Rule:** put Spektra last on each track. A plug-in with latency *after* it would shift that track.
+- **Latency before Spektra:** Live's delay compensation ([Live 12 manual](https://www.ableton.com/en/live-manual/12/working-with-instruments-and-effects/#device-delay-compensation)) lines up the tracks' audio, but beat-time information can be out of sync for devices that sit after a device with latency ([Delay Compensation FAQ](https://help.ableton.com/hc/en-us/articles/209072409-Delay-Compensation-FAQ)). Spektra records each track's audio together with Live's beat position, so a track's timing readings can be off by up to that latency. Spektra adds up the latency Live reports for the devices before it. Inside a Rack it also counts what sits before the Rack. It shares the sum with the group (layout minor 5) and shows it. It doesn't shift any reading.
+- **Rule:** put Spektra last on each track, but keep devices that add latency after Spektra (a Limiter's lookahead, some plug-ins). Switching such a device off doesn't remove its latency; move it after Spektra.
 
-## Known issues in 1.5.0
+## Known issues in 1.5.1
 
 1. **Overlap is also measured for parts that play together**, such as two leads or a bass and an acid line, and can show a long overlap there that isn't a fault. Read Overlap for a kick into a bass.
 2. **For time shifts, use Align Delay placed before Spektra.** Spektra may not see a Track Delay.
-3. **Pump's Band Sub and Low turn the bass's phase even with no ducking**, because of the crossover. Insert Pump before you correct phase.
+3. **A device that adds latency before Spektra can shift that track's timing readings.** Spektra shows the latency but doesn't correct the readings. Move the device after Spektra.
+4. **Pump's Band Sub and Low turn the bass's phase even with no ducking**, because of the crossover. Insert Pump before you correct phase.
 
 ## Known limitations
 
+- Spektra can't see latency on other tracks that feed the one it sits on, such as the tracks inside a Live group. It reads the latency Live reports for devices, not Track Delay.
 - If the big window doesn't auto-resize, the analyzer stays at 900×500 (the JS window API is wrapped in `try`).
 - Groups need the transport running to analyse; stopped tracks are listed but not analysed. The analysis averages the last ~5 beats, so it takes a bar or two to settle after changes.
 - A Spektra hears only its own track. Groups can't read the tracks inside a Live group from the group track.

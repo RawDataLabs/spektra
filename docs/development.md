@@ -41,7 +41,7 @@ Node 22 or later. There are no npm dependencies.
 
 ```sh
 npm run build            # devices/, build/ and the interactive pages
-npm test                 # 150 tests; 2 mixed-version tests are skipped unless
+npm test                 # 169 tests; 2 mixed-version tests are skipped unless
                          # SPEKTRA_OLD=<folder with an older build's spektra.js> is set
 npm run setup:validator  # once: fetches Ableton's maxdevtools (MIT) into maxdevtools/
 npm run validate         # needs Python 3.12 or later

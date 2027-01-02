@@ -742,8 +742,11 @@ var AlienKit = (function () {
         g.move_to(ax, ay); g.line_to(bx < ax ? bx + w : bx, by + h / 2); g.stroke();
     }
     var BADGE_KEYS = { accent: "edge", ghost: "ghost", label: "ink" };
+    // where the last badges and header text ended: room for what the host draws on top
+    var last = { x: 0, y: 0, head: 0 };
     function badges(g, r, ui, P, big) {
         var items = ui.badges || [];
+        last.x = r.x + r.w - 4; last.y = r.y + 4;
         if (!items.length) return;
         g.select_font_face(FONT_BOLD);
         g.set_font_size(big ? 10 : 7.5);
@@ -756,6 +759,7 @@ var AlienKit = (function () {
             text(g, s, x + (big ? 6 : 4), y + h - (big ? 4.5 : 3));
             x -= 4;
         }
+        last.x = x;
     }
     function header(g, Lo, P, skin, info) {
         g.select_font_face(FONT_BOLD);
@@ -774,6 +778,7 @@ var AlienKit = (function () {
         x += textW(g, skin.label) + 14;
         rgba(g, P.ink, 0.5);
         if (info) text(g, info, x, 18);
+        last.head = x + (info ? textW(g, info) : 0);
     }
     // Alien meters: segmented L/R pods (RMS cells, peak line, 1.5 s hold, clip),
     // correlation as an almond "eye" whose pupil drifts −1 … +1.
@@ -879,7 +884,7 @@ var AlienKit = (function () {
              clamp: clamp, mix: mix, rgba: rgba, fx: fx, xf: xf, u2f: u2f, f2u: f2u, norm: norm, sampleDb: sampleDb,
              theme: theme, hash: hash, bands: bands, bandFreq: bandFreq, fmtHz: fmtHz, fmtDb: fmtDb, noteName: noteName,
              shortHz: shortHz, NG: NG, glyph: glyph, charGlyph: charGlyph, alienText: alienText, alienWidth: alienWidth,
-             layout: layout, text: text, textW: textW, chamfer: chamfer, readout: readout, badges: badges, header: header,
+             layout: layout, text: text, textW: textW, chamfer: chamfer, readout: readout, badges: badges, header: header, last: last,
              meters: meters, panel: panel, inPlot: inPlot, glow: glow, amp2db: amp2db };
 })();
 

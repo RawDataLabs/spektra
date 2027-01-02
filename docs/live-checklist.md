@@ -105,6 +105,52 @@ Spektra on 3+ tracks in one Group, one with Spektra Pump, transport playing.
 - [ ] CPU (Live's CPU meter, Max Console `stats` with alt-click): 8 Spektras on Dome or Terrain with one Big View open, playing and stopped; then the same with Calm on, and with Classic.
 - [ ] A 1.4.1 Spektra in the same Group as 1.5.0 Spektras: it is listed and analysed as before.
 
+## Latency before Spektra (1.5.1)
+
+About 10 minutes. The question: does a device with latency before Spektra shift that track's timing readings, which way, and by how much?
+
+**Set up**
+
+1. New Live Set, 145 BPM. Options menu: **Delay Compensation** on.
+2. Make an audio track named **Kick A** with a one-bar loop of a kick on every beat. Duplicate the track and name the copy **Kick B**.
+3. Put **Spektra** on both, as the only device. Set **Group** to **A** on both.
+4. Press Play. On Kick A, press **⤢ Group**. Set LEAD = **Kick A**, COMPARE = **Kick B**, **BAND** = Sub. Wait 4 bars before each reading below.
+
+**Where to look, every time**
+
+- The **chip**: the amber text in Kick B's Spektra (the small view).
+- The **card**: under **WHAT TO FIX** in the Group window, *Layers … out of time*. It reads, for example, *wave r 1.00, 6.0 ms apart* and *Align Delay on Kick A +6.0 ms*. Write down the **ms apart** and the **track** it names. Without a card, write "none".
+
+**Steps**
+
+- [ ] **1. Nothing added.** No chip, no card.
+- [ ] **2. Limiter before Spektra.** On Kick B, put Live's **Limiter** to the left of Spektra, **Lookahead** = 6 ms. Kick B's Spektra shows *Latency before Spektra … ms*, and the Group window shows *+… ms latency* next to Kick B. Write down the chip and the card.
+- [ ] **3. Limiter off.** Switch the Limiter off with its round button. Write down whether the chip stays (hover it: *Limiter … ms (off)*) and the card. Switch the Limiter on again.
+- [ ] **4. Limiter after Spektra.** Drag the Limiter to the right of Spektra. The chip goes. Write down the card.
+- [ ] **5. Track Delay.** Delete the Limiter. In the mixer, set Kick B's **Track Delay** to +5 ms. There is no chip. Write down the card. Set the Track Delay back to 0.
+
+**What to write down**
+
+| Step | Chip (ms) | Card: ms apart | Card: Align Delay on |
+|---|---|---|---|
+| 1. Nothing added | | | |
+| 2. Limiter before Spektra | | | |
+| 3. The same, Limiter off | | | |
+| 4. Limiter after Spektra | | | |
+| 5. Track Delay +5 ms | | | |
+
+**What it tells**
+
+- Step 2 has a card and step 4 doesn't: latency before Spektra shifts the readings. *Align Delay on Kick A* means Kick B reads behind Kick A; *on Kick B* means ahead of it.
+- Steps 2 and 4 both have no card: it doesn't shift them, and the chip isn't needed.
+- Step 5 has a card: Spektra sees Track Delay. No card: it doesn't.
+
+**If there's time**
+
+- [ ] Put the Limiter and Spektra in one Audio Effect Rack, then the Limiter before the Rack: the same chip both times.
+- [ ] Open **⤢ Big View** with the Limiter before Spektra: the same chip shows in its header within about 5 s, in Classic and in one other **Skin**.
+- [ ] Save, close and reopen the Set: the chip comes back, and the Max Console shows no errors.
+
 ## Small Spec view flicker (1.1.2)
 
 Fixed in 1.3.0; keep these checks to make sure it stays fixed.

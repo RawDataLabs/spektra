@@ -19,10 +19,33 @@
 <p class="lead">Each release links to its download, its changes and the guide written for it.</p>
 <p>All of them need Live 12 Suite with Max 9.</p>
 
-<article class="release" id="v1.5.0">
-<h2>Spektra 1.5.0 <span class="tag ok">Latest</span></h2>
+<article class="release" id="v1.5.1">
+<h2>Spektra 1.5.1 <span class="tag ok">Latest</span></h2>
 <p>
-<a class="btn" href="https://github.com/RawDataLabs/spektra/releases/download/v1.5.0/Spektra-1.5.0.zip">Download zip</a>
+<a class="btn" href="https://github.com/RawDataLabs/spektra/releases/download/v1.5.1/Spektra-1.5.1.zip">Download zip</a>
+<a class="btn alt" href="../v1.5.1/guide/index.html">Guide for 1.5.1</a>
+<a class="btn alt" href="https://github.com/RawDataLabs/spektra/blob/main/CHANGELOG.md#151">Changes</a>
+</p>
+<p>Spektra and Spektra Pump.</p>
+<ul>
+<li><strong>Latency before Spektra:</strong> Spektra shows the latency of the devices placed before it on its track, such as a Limiter with lookahead. The Group window marks the track and adds a note when the two compared tracks differ. Readings aren't corrected: move devices that add latency after Spektra (<a href="../guide/kick-bass.html#latency">delay compensation</a>).</li>
+<li><strong>PHASE and PITCH</strong> say why there is no picture, for each track, instead of one general message (<a href="../guide/kick-bass.html#spektra">what they need</a>).</li>
+<li>Live Sets from 1.5.0 open as before, and 1.5.0 and 1.5.1 devices work in one group.</li>
+</ul>
+<h3 id="v1.5.1-issues">Known issues</h3>
+<ol>
+<li><strong>Overlap is also measured for parts that play together</strong>, such as two leads or a bass and an acid line, and can show a long overlap there that isn't a fault. Read it for a kick into a bass.</li>
+<li><strong>For time shifts, use Align Delay placed before Spektra.</strong> Spektra may not see a Track Delay.</li>
+<li><strong>A device that adds latency before Spektra can shift that track's timing readings.</strong> Spektra shows the latency but doesn't correct the readings. Move the device after Spektra.</li>
+<li><strong>Pump's Band Sub and Low turn the bass's phase</strong> even with no ducking, because of the crossover. Insert Pump before you correct phase.</li>
+</ol>
+<p class="dim"><a href="https://github.com/RawDataLabs/spektra/releases/tag/v1.5.1">Release on GitHub</a></p>
+</article>
+
+<article class="release" id="v1.5.0">
+<h2>Spektra 1.5.0</h2>
+<p>
+<a class="btn alt" href="https://github.com/RawDataLabs/spektra/releases/download/v1.5.0/Spektra-1.5.0.zip">Download zip</a>
 <a class="btn alt" href="../v1.5.0/guide/index.html">Guide for 1.5.0</a>
 <a class="btn alt" href="https://github.com/RawDataLabs/spektra/blob/main/CHANGELOG.md#150">Changes</a>
 </p>

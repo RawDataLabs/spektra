@@ -189,7 +189,7 @@ a.cat .badge{align-self:flex-start;margin-top:3px}
 </style>
 <nav class="sitebar" aria-label="Site">
 <a href="../index.html"><b>Spektra</b></a>
-<span>Guide for <a href="../releases/index.html#v1.5.0">release 1.5.0</a></span>
+<span>Guide for <a href="../releases/index.html#v1.5.1">release 1.5.1</a></span>
 <a href="../releases/index.html">Releases</a>
 <a href="https://github.com/RawDataLabs/spektra">GitHub</a>
 </nav>
@@ -570,7 +570,7 @@ a.cat .badge{align-self:flex-start;margin-top:3px}
 </div>
 
 <h3 id="latency">6.3 Delay compensation and timing</h3>
-<p>Some devices need to see audio ahead of time, so they delay it. Live keeps tracks in sync by delaying every other track to match the longest one: if one track's devices add 100 ms, all tracks run 100 ms late together <span class="badge b-fact">Live behaviour</span> (<a href="https://help.ableton.com/hc/en-us/articles/209072409-Delay-Compensation-FAQ">Delay Compensation FAQ</a>). Delay compensation is on by default, in the Options menu.</p>
+<p>Some devices need to see audio ahead of time, so they delay it. Live keeps tracks in sync by delaying every other track to match the longest one: if one track's devices add 100 ms, all tracks are delayed by 100 ms together <span class="badge b-fact">Live behaviour</span> (<a href="https://help.ableton.com/hc/en-us/articles/209072409-Delay-Compensation-FAQ">Delay Compensation FAQ</a>). Delay compensation is on by default, in the Options menu.</p>
 <div class="svgbox" role="img" aria-label="Two tracks: a device with 10 ms latency on track 1, Live's compensating delay on track 2, and where a beat-synced analyzer sees the audio">
 <svg viewBox="0 0 900 250" xmlns="http://www.w3.org/2000/svg" font-family="-apple-system,Segoe UI,Helvetica,Arial,sans-serif" font-size="13">
   <text x="10" y="22" fill="var(--dim)">Track 1</text><text x="10" y="142" fill="var(--dim)">Track 2</text>
@@ -580,8 +580,8 @@ a.cat .badge{align-self:flex-start;margin-top:3px}
   </g>
   <g fill="var(--text)">
     <text x="92" y="68">Clip / synth</text><text x="242" y="60">Compressor, Lookahead</text><text x="242" y="78" fill="var(--amber)">adds 10 ms latency</text>
-    <text x="462" y="60">Beat-synced analyzer</text><text x="462" y="78" fill="var(--red)">sees audio 10 ms late</text><text x="682" y="68">Mixer</text>
-    <text x="92" y="188">Clip / synth</text><text x="242" y="180">Beat-synced analyzer</text><text x="242" y="198" fill="var(--green)">sees audio on time</text>
+    <text x="462" y="60">Beat-synced analyzer</text><text x="462" y="78" fill="var(--red)">beat and audio 10 ms apart</text><text x="682" y="68">Mixer</text>
+    <text x="92" y="188">Clip / synth</text><text x="242" y="180">Beat-synced analyzer</text><text x="242" y="198" fill="var(--green)">beat and audio line up</text>
     <text x="462" y="180">Live adds 10 ms</text><text x="462" y="198" fill="var(--green)">compensating delay</text><text x="682" y="188">Mixer</text>
   </g>
   <g stroke="var(--dim)" stroke-width="1.5" fill="none"><path d="M200 63h30M420 63h30M640 63h30M200 183h30M420 183h30M640 183h30"/></g>
@@ -599,7 +599,7 @@ a.cat .badge{align-self:flex-start;margin-top:3px}
 </ul></div>
 <div class="card"><h4>What it doesn't</h4>
 <ul>
-<li><b>Beat-synced devices after a latency-inducing one</b>: LFOs in Sync mode (the FAQ's example is Auto Filter's LFO), devices that generate quantized patterns, and anything that measures by beat position. Their modulation lands early against the audio, or the audio arrives late against their beat.</li>
+<li><b>Beat-synced devices after a latency-inducing one</b>: LFOs in Sync mode (the FAQ's example is Auto Filter's LFO), devices that generate quantized patterns, and anything that measures by beat position. Their beat and the audio they process no longer line up.</li>
 <li>Monitored tracks while <b>Reduced Latency When Monitoring</b> is on.</li>
 <li>A return routed back to an audio track while that track's send to it is active: right-click the send → <b>Disable Send</b>.</li>
 <li>Everything, if Delay Compensation is off in Options: turn it on before you export.</li>
@@ -607,7 +607,7 @@ a.cat .badge{align-self:flex-start;margin-top:3px}
 </ul></div>
 </div>
 <p><strong>What to do:</strong> put analyzers and beat-synced devices <em>before</em> any device that adds latency, or last only if nothing after them adds any. Check the title-bar latency when timing feels off after adding a plug-in. For a deliberate time shift, <b>Track Delay</b> acts on the whole track at the mixer; <b>Align Delay</b> is a device, so it sits at a known point in the chain (<a href="#trackdelay">6.2</a>).</p>
-<p class="spkl">Spektra tags each track's audio with Live's beat position and compares tracks by musical time. A device with latency before Spektra on a track makes that track read late by the latency, so keep latency-inducing devices after Spektra, and use Align Delay before it for time shifts; it may not see a Track Delay.</p>
+<p class="spkl">Spektra tags each track's audio with Live's beat position and compares tracks by musical time, so latency before Spektra can shift that track's timing readings. Keep devices that add latency after Spektra, and use Align Delay before it for time shifts; it may not see a Track Delay. Spektra shows the latency of devices placed before it on its track.</p>
 </details></section>
 
 <section id="correlation"><details class="acc"><summary><h2>7. Four kinds of "correlation"</h2><span class="acc-sum">Stereo, mono-sub, envelope and waveform correlation, and which of them to fix.</span></summary>
@@ -1410,12 +1410,19 @@ a.cat .badge{align-self:flex-start;margin-top:3px}
 <tr><td><b>stereo corr</b></td><td>Full-band L/R correlation, under each device's meters</td><td>kick, bass <mark class="tgt">≥ +0.98</mark>; others above 0</td><td><a href="#fix-stereo">width</a></td></tr>
 </tbody></table></div>
 <p id="issues"><b>WHAT TO FIX</b> lists the current problems worst first, each with a device setting; <b>◉ CAPTURE BEFORE</b> stores the readings so each row shows before → now. <b>ISSUES</b> keeps what it found while the song plays: an issue is kept after 2 of the last 4 bars and fixed after 4 judged bars in a row within target. <b>Spektra Pump</b> is a beat-synced ducker with a drawn curve; in Band Sub or Low its crossover turns the bass's low-end phase (<a href="#fx-xover">6.1</a>).</p>
+<p><b>No picture in PHASE or PITCH?</b> Both compare one steady note per track:</p>
+<ul>
+<li>Set BAND to <b>Sub</b>, LEAD to the kick and COMPARE to the bass.</li>
+<li>Give each sound a steady tail: shorten the kick's pitch sweep, and take glide or pitch envelope off the bass.</li>
+<li>Loop a bar where the bass repeats one note, with the oscillator's retrigger on.</li>
+<li>Let it play about 10 beats after each change.</li>
+</ul>
 <figure style="margin:.6em 0 1em">
 <img src="images/spektra-issues-dark.png" width="1180" height="690" loading="lazy" style="width:100%;height:auto;border-radius:8px" alt="The Issue board in the Group window: four issues listed in the order they were found, each with its pair and band, the typical and worst value against the target, a strip of the last 16 bars and a folded device chain; the first issue's chain is open">
 <figcaption class="dim" style="font-size:.88rem">The Issue board with the overlap's device chain open: three ways to shorten the kick's tail, and why ducking the bass doesn't help here. The mono sub on Atmospherics is fixed, and the Sub handover phase over 60° passes because the kick's tail is quiet there. Bars that couldn't be checked (silence, Stop, another pair or band selected) don't count either way; ✕ removes an issue and CLEAR FIXED removes the fixed ones.</figcaption>
 </figure>
 <p>Groups analyse only while Live plays. When every track in the group is stopped, the header says it's holding the last analysis, and the last picture stays on screen.</p>
-<p class="dim">Known limits: <a href="https://github.com/RawDataLabs/spektra/blob/main/docs/reference.md#known-issues-in-150">docs/reference.md</a> · history: <a href="https://github.com/RawDataLabs/spektra/blob/main/CHANGELOG.md">CHANGELOG.md</a>.</p>
+<p class="dim">Known limits: <a href="https://github.com/RawDataLabs/spektra/blob/main/docs/reference.md#known-issues-in-151">docs/reference.md</a> · history: <a href="https://github.com/RawDataLabs/spektra/blob/main/CHANGELOG.md">CHANGELOG.md</a>.</p>
 </details></section>
 
 <section id="labindex"><details class="acc"><summary><h2>14. Index: lab control → device</h2><span class="acc-sum">Every lab control and the Live device that does the same.</span></summary>
