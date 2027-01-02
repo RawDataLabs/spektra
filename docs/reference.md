@@ -1,6 +1,6 @@
 # Spektra reference
 
-For Spektra 1.6.0, Spektra Pump 1.6.0 and Spektra XenoPineal 1.6.0. Longer explanations with pictures are in the [guide](https://rawdatalabs.github.io/spektra/guide/).
+For Spektra 1.6.1, Spektra Pump 1.6.1 and Spektra XenoPineal 1.6.1. Longer explanations with pictures are in the [guide](https://rawdatalabs.github.io/spektra/guide/).
 
 - [Install](#install)
 - [Controls](#controls)
@@ -8,7 +8,7 @@ For Spektra 1.6.0, Spektra Pump 1.6.0 and Spektra XenoPineal 1.6.0. Longer expla
 - [Spektra Pump](#spektra-pump)
 - [How it works](#how-it-works)
 - [Spektra XenoPineal](#spektra-xenopineal)
-- [Known issues in 1.6.0](#known-issues-in-160)
+- [Known issues in 1.6.1](#known-issues-in-161)
 - [Known limitations](#known-limitations)
 
 ## Install
@@ -315,7 +315,7 @@ Live runs tracks on separate threads, so Spektra never compares raw audio betwee
 - **Latency before Spektra:** Live's delay compensation ([Live 12 manual](https://www.ableton.com/en/live-manual/12/working-with-instruments-and-effects/#device-delay-compensation)) lines up the tracks' audio, but beat-time information can be out of sync for devices that sit after a device with latency ([Delay Compensation FAQ](https://help.ableton.com/hc/en-us/articles/209072409-Delay-Compensation-FAQ)). Spektra records each track's audio together with Live's beat position, so a track's timing readings can be off by up to that latency. Spektra adds up the latency Live reports for the devices before it. Inside a Rack it also counts what sits before the Rack. It shares the sum with the group (layout minor 5) and shows it. It doesn't shift any reading.
 - **Rule:** put Spektra last on each track, but keep devices that add latency after Spektra (a Limiter's lookahead, some plug-ins). Switching such a device off doesn't remove its latency; move it after Spektra.
 
-## Known issues in 1.6.0
+## Known issues in 1.6.1
 
 1. **Overlap is also measured for parts that play together**, such as two leads or a bass and an acid line, and can show a long overlap there that isn't a fault. Read Overlap for a kick into a bass.
 2. **For time shifts, use Align Delay placed before Spektra.** Spektra may not see a Track Delay.

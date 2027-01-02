@@ -45,7 +45,7 @@
 <nav class="sitebar" aria-label="Site">
 <a href="../../index.html"><b>Spektra</b></a>
 <a href="../index.html">Guide</a>
-<span>Interactive mockup with a made-up transport, from <a href="../../releases/index.html#v1.6.0">release 1.6.0</a></span>
+<span>Interactive mockup with a made-up transport, from <a href="../../releases/index.html#v1.6.1">release 1.6.1</a></span>
 <a href="../../releases/index.html">Releases</a>
 <a href="https://github.com/RawDataLabs/spektra">GitHub</a>
 </nav>
@@ -298,7 +298,7 @@ function createFakeAudio() {
 window.SpektraShim = { createV8ui, createFakeAudio, setTheme: (t) => { THEME = t; }, SR,
   registerBuffer: (name, b) => { BUFFERS[name] = b; } };
 </script>
-<script id="pedals-src" type="text/plain">var SPEKTRA_VERSION = "1.6.0";
+<script id="pedals-src" type="text/plain">var SPEKTRA_VERSION = "1.6.1";
 /*
  * Spektra: redraw scheduling shared by the device's v8ui views (1.1.2).
  *
@@ -8522,7 +8522,7 @@ function init() { if (ROLE === "strip") core().init(); }
 function getvalueof() { return ROLE === "strip" ? core().save() : "{}"; }
 function setvalueof(v) { if (ROLE === "strip" && v) core().restore(String(v)); }
 </script>
-<script id="lanes-src" type="text/plain">var SPEKTRA_VERSION = "1.6.0";
+<script id="lanes-src" type="text/plain">var SPEKTRA_VERSION = "1.6.1";
 /*
  * Spektra: redraw scheduling shared by the device's v8ui views (1.1.2).
  *

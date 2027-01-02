@@ -16,9 +16,18 @@
 - Parameter names, saved state and the data devices share with each other are the same as in the private 2.2.3, so Live Sets made with it should open as before.
 - [Spektra Alien](experiments/alien-skins/README.md) has its own version line. It wasn't renumbered.
 
+## 1.6.1
+
+XenoPineal's Big View fixed. [Download](https://github.com/RawDataLabs/spektra/releases/tag/v1.6.1) · [guide for this version](https://rawdatalabs.github.io/spektra/v1.6.1/guide/) · [known issues](docs/reference.md#known-issues-in-161)
+
+- **XenoPineal's Big View** opens with the pedalboard and the lane stack drawn, on a fresh device and after reopening a Set, and follows the strip (kit changes, edits in either view). In 1.6.0 its views never drew (the scripts didn't initialise mgraphics) and read the device's state only once, so the window showed its patch objects. XenoPineal doesn't need Spektra on any track.
+- Every floating window (XenoPineal's Big View, Spektra's Big View and Group window) opens in presentation, with only its display in it. XenoPineal's window keeps its size.
+- The validator checks every floating window. Tests run the Big View the way the patch wires it: a fresh device, a Kit change before and after opening, a reopened Set, two devices on two tracks.
+- Parameters and saved state are unchanged: Live Sets from 1.6.0 open as before.
+
 ## 1.6.0
 
-Spektra XenoPineal, a third device. [Download](https://github.com/RawDataLabs/spektra/releases/tag/v1.6.0) · [guide for this version](https://rawdatalabs.github.io/spektra/v1.6.0/guide/) · [known issues](docs/reference.md#known-issues-in-160)
+Spektra XenoPineal, a third device. [Download](https://github.com/RawDataLabs/spektra/releases/tag/v1.6.0) · [guide for this version](https://rawdatalabs.github.io/spektra/v1.6.0/guide/) · [known issues](https://rawdatalabs.github.io/spektra/releases/#v1.6.0-issues)
 
 - **Spektra XenoPineal**, a new MIDI effect ([reference](docs/reference.md#spektra-xenopineal)): nine chained pedals (Seed, Roll, Acid, Scale, Phase, Mutate, Fill, Chance, Arc) and the Trip expression pedal generate psy and tek patterns from the Spektra pack (10 kits, 8 automation curves) for the track the device sits on.
   - **Play** generates in time with Live: the script fills a one-bar-ahead table, a transport-synced metro plays it through makenote.

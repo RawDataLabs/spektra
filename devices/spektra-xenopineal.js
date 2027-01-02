@@ -1,4 +1,4 @@
-var SPEKTRA_VERSION = "1.6.0";
+var SPEKTRA_VERSION = "1.6.1";
 /*
  * Spektra: redraw scheduling shared by the device's v8ui views (1.1.2).
  *
