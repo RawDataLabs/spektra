@@ -6,7 +6,8 @@
  * Publisher summary there in the flat layout below, and announces itself in
  * the shared Dict "spektra_groups" (any device in the Set can read both):
  *
- *   key <id>      -> {"id","group","name","color","buf","t","state","beats"}   (heartbeat ~1 s)
+ *   key <id>      -> {"id","group","name","color","buf","t","state","beats","lat"}   (heartbeat ~1 s)
+ *                    lat: {"b": ms before Spektra, "a": ms after it, "d": [[device, ms, 1 on / 0 off], ...] before it}
  *                    {"id","group","left":1,"t"}                (tombstone: left the group or deleted)
  *   key sel_<G>   -> {"lead","compare","band"}                  (shared pair selection, by track name)
  *
@@ -23,6 +24,7 @@
  *   minor >= 2 (1.0.6)  notes: [count, 0, 0, 0] + NOTE_HIST x 4 x [f, clarity, level dB, onset]
  *   minor >= 3 (1.1.0)  fine envelopes: full (FINE) | click 2-8 kHz (FINE), mean square per 1/FINE beat
  *   minor >= 4 (1.2.0)  peak: [sample peak (linear, max |L|,|R| over the last PEAK_HIST beats), beats in it, 0, 0]
+ *   minor >= 5          latency of the devices around Spektra: [ms before it, ms after it, 1 = known, 0]
  * A reader keeps working with a member of an older minor and shows "update Spektra on <track>"
  * for the readings that need the newer data.
  */
@@ -31,11 +33,12 @@ var SpektraStore = (function (G) {
     var MS_KEYS = ["sub", "side", "low", "full"], WAVE_KEYS = ["sub", "low", "full"], BAR_STRIDE = 13;
     var OFF_MS = H, OFF_W = OFF_MS + MS_KEYS.length * G.SLOTS, OFF_BARS = OFF_W + WAVE_KEYS.length * G.WN;
     var FRAMES_V1 = OFF_BARS + G.BAR_HIST * BAR_STRIDE;
-    var MINOR = 4, OFF_NOTES = FRAMES_V1, NOTE_STRIDE = 16;
+    var MINOR = 5, OFF_NOTES = FRAMES_V1, NOTE_STRIDE = 16;
     var FRAMES_V2 = OFF_NOTES + 4 + G.NOTE_HIST * NOTE_STRIDE, OFF_FINE = FRAMES_V2;
     var FRAMES_V3 = OFF_FINE + 2 * G.FINE, OFF_PEAK = FRAMES_V3;
-    var FRAMES = OFF_PEAK + 4;
-    var FRAMES_OF = { 1: FRAMES_V1, 2: FRAMES_V2, 3: FRAMES_V3, 4: FRAMES };
+    var FRAMES_V4 = OFF_PEAK + 4, OFF_LAT = FRAMES_V4;
+    var FRAMES = OFF_LAT + 4;
+    var FRAMES_OF = { 1: FRAMES_V1, 2: FRAMES_V2, 3: FRAMES_V3, 4: FRAMES_V4, 5: FRAMES };
     var DICT = "spektra_groups", GROUPS = ["Off", "A", "B", "C", "D"];
 
     function serialize(pub, out) {
@@ -60,6 +63,8 @@ var SpektraStore = (function (G) {
         var pk = 0, np = pub.peaks ? pub.peaks.length : 0;
         for (i = 0; i < np; i++) if (pub.peaks[i] > pk) pk = pub.peaks[i];
         out[OFF_PEAK] = pk; out[OFF_PEAK + 1] = np; out[OFF_PEAK + 2] = 0; out[OFF_PEAK + 3] = 0;
+        var lt = pub.latency;
+        out[OFF_LAT] = lt ? lt.beforeMs : 0; out[OFF_LAT + 1] = lt ? lt.afterMs : 0; out[OFF_LAT + 2] = lt ? 1 : 0; out[OFF_LAT + 3] = 0;
         return out;
     }
 
@@ -100,6 +105,7 @@ var SpektraStore = (function (G) {
             for (i = 0; i < G.FINE; i++) { p.fine.full[i] = a[OFF_FINE + i]; p.fine.click[i] = a[OFF_FINE + G.FINE + i]; }
         }
         if (minor >= 4 && a[OFF_PEAK + 1] > 0 && isFinite(a[OFF_PEAK])) p.peak = a[OFF_PEAK];
+        if (minor >= 5 && a[OFF_LAT + 2] === 1) p.latency = { beforeMs: a[OFF_LAT], afterMs: a[OFF_LAT + 1], devices: [] };
         return p;
     }
 
@@ -162,6 +168,13 @@ var SpektraStore = (function (G) {
         out.sort(function (a, b) { return (a.order || 0) - (b.order || 0) || String(a.name).localeCompare(String(b.name)); });
         return out;
     }
+    // The registry entry follows a latency change within a tick and names the devices; the buffer has the
+    // figures of the last written beat. null: not known (an older Spektra, or its chain can't be read).
+    function latencyOf(info, p) {
+        var l = info.lat;
+        if (l && isFinite(l.b) && isFinite(l.a)) return { beforeMs: +l.b, afterMs: +l.a, devices: l.d && l.d.length ? l.d : [] };
+        return (p && p.latency) || null;
+    }
     // Members with an analysed summary. Each member's buffer is re-read only when the beat count
     // in its header changes; a failed or invalid read keeps the last good summary.
     var cache = {};
@@ -178,7 +191,7 @@ var SpektraStore = (function (G) {
                     if (p) { c.pub = p; c.beats = beats; }
                 }
             } catch (e) { }
-            return { id: info.id, name: info.name, color: info.color, pub: c.pub, stale: !!info.stale, missing: !!info.missing, age: Date.now() - info.t };
+            return { id: info.id, name: info.name, color: info.color, pub: c.pub, stale: !!info.stale, missing: !!info.missing, age: Date.now() - info.t, latency: latencyOf(info, c.pub) };
         }).filter(function (m) { return m.pub && m.pub.beats > 0; });
         for (var id in cache) if (!seen[id]) delete cache[id];
         return out;

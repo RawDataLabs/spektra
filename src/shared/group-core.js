@@ -994,6 +994,18 @@ var SpektraGroup = (function () {
         if (ms >= 0) return full ? "Align Delay on " + bn + ", before Spektra: +" + x + " ms (or " + bn + "'s Track Delay +" + x + " ms)" : "Align Delay on " + bn + " +" + x + " ms";
         return full ? "Align Delay on " + an + ", before Spektra: +" + x + " ms, so " + bn + " comes " + x + " ms earlier (or " + bn + "'s Track Delay \u2212" + x + " ms)" : "Align Delay on " + an + " +" + x + " ms (" + bn + " earlier)";
     }
+    // Latency before Spektra can shift a track's timing readings (see spektra.js), so times between two tracks can
+    // be off by up to the difference. This only says so: the readings and the advice stay as measured. A member that doesn't
+    // report its latency (older Spektra) counts as 0. null below LATENCY_DIFF_MS.
+    var LATENCY_DIFF_MS = 0.1;
+    function beforeMs(m) { return m && m.latency && m.latency.beforeMs > 0 ? m.latency.beforeMs : 0; }
+    function pairLatency(a, b) {
+        var la = beforeMs(a), lb = beforeMs(b), d = la - lb, x = Math.abs(d);
+        if (!(x > LATENCY_DIFF_MS + 1e-6)) return null;
+        var who = d > 0 ? a.name : b.name, other = d > 0 ? b.name : a.name;
+        var short = who + " has " + x.toFixed(1) + " ms " + (Math.min(la, lb) > 0 ? "more latency before Spektra than " + other : "latency before Spektra");
+        return { diffMs: d, brief: who + ": +" + Math.max(la, lb).toFixed(1) + " ms latency", short: short, note: short + ": timing readings can be off by up to that much. Move latency-inducing devices after Spektra." };
+    }
     // Problems in the group, worst first: each with the measured value, the target and one fix with a
     // stock Live device and a setting (site/guide/kick-bass.html section 9). Nothing is listed when the
     // reading isn't reliable: a silent track, a waveform that varies from beat to beat, advice withheld.
@@ -1002,6 +1014,7 @@ var SpektraGroup = (function () {
         var an = A ? A.m.name : "", bn = B ? B.m.name : "", pairKey = an + " \u2192 " + bn, i;
         var add = function (kind, key, sev, score, title, value, target, fix, note, short) {
             out.push({ kind: kind, key: kind + "|" + key, severity: sev, score: score, title: title, value: value, target: target, fix: fix, note: note || null, short: short || fix,
+                   latency: P && P.latency && (kind === "overlap" || kind === "phase" || kind === "wave") ? P.latency.note : null,
                    tracks: kind === "mono" ? [key] : (kind === "headroom" ? [] : [an, bn]) });
         };
         var f1 = function (x) { return (Math.round(x * 10) / 10).toFixed(1); };
@@ -1145,7 +1158,7 @@ var SpektraGroup = (function () {
             var on = opts.wasActive && opts.wasActive[m.id] ? e.max > -76 : e.max > -70;
             // playing at all (any band): a high-passed track is not "silent" in the Sub band, it has nothing there (1.4.1)
             var fmax = -200; for (j = 0; j < SLOTS; j++) fmax = Math.max(fmax, m.pub.ms.full[j]);
-            var R = { id: m.id, name: m.name, color: m.color, env: e.env, envT: e.envT, max: e.max, active: on, playing: on || db(fmax) > -70, mono: mono, repeatDb: repeatability(m.pub, band), minor: m.pub.minor };
+            var R = { id: m.id, name: m.name, color: m.color, env: e.env, envT: e.envT, max: e.max, active: on, playing: on || db(fmax) > -70, mono: mono, repeatDb: repeatability(m.pub, band), minor: m.pub.minor, latency: m.latency || null };
             res.members.push(R); byId[m.id] = { m: m, R: R };
         });
         // pair: default lead = the loudest member in the band, compare = next loudest
@@ -1154,6 +1167,7 @@ var SpektraGroup = (function () {
         var compare = byId[opts.compare] && opts.compare !== lead ? opts.compare : (sorted.filter(function (x) { return x.id !== lead; })[0] || {}).id;
         res.lead = lead; res.compare = compare;
         if (compare) res.pair = analysePair(byId[lead].m, byId[compare].m, band, res.key, slotMs, waveSR, opts.lite);
+        if (res.pair) res.pair.latency = pairLatency(byId[lead].m, byId[compare].m);
         // every member relative to the lead (dip + recovery one 16th after the lead's peak)
         var pk = maxIdx(byId[lead].R.envT);
         res.members.forEach(function (R) {
@@ -1215,7 +1229,7 @@ var SpektraGroup = (function () {
         return res;
     }
 
-    return { SLOTS: SLOTS, WN: WN, BAR_HIST: BAR_HIST, NOTE_HIST: NOTE_HIST, FINE: FINE, PEAK_HIST: PEAK_HIST, headroomOf: headroomOf, whatToFix: whatToFix, fixValues: fixValues, LAYER_R: LAYER_R, CLASH_CONFLICT: CLASH_CONFLICT, BANDS: BANDS, BAND_LABEL: BAND_LABEL, SUB_HZ: SUB_HZ, LOW_HZ: LOW_HZ,
+    return { SLOTS: SLOTS, WN: WN, BAR_HIST: BAR_HIST, NOTE_HIST: NOTE_HIST, FINE: FINE, PEAK_HIST: PEAK_HIST, headroomOf: headroomOf, pairLatency: pairLatency, whatToFix: whatToFix, fixValues: fixValues, LAYER_R: LAYER_R, CLASH_CONFLICT: CLASH_CONFLICT, BANDS: BANDS, BAND_LABEL: BAND_LABEL, SUB_HZ: SUB_HZ, LOW_HZ: LOW_HZ,
              Publisher: Publisher, analyse: analyse, analysePair: analysePair, pitch: pitch, pitchCurve: pitchCurve, attackOf: attackOf, timeFreq: timeFreq, refine: refine, phaseAt: phaseAt, noteOf: noteOf,
              repeatability: repeatability, sumChange: sumChange, REPEAT_WARN_DB: REPEAT_WARN_DB, noteInfo: noteInfo, fit2: fit2, onsetsOf: onsetsOf,
              spectrum: spectrum, xcorr: xcorr, pearson: pearson, lowpass: lowpass, bq: bq, db: db };

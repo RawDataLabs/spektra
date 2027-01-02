@@ -44,7 +44,7 @@ function boardFeed() {
         else if (p) {
             r.state = "over"; r.sev = p.severity;
             r.value = c.kind === "clash" ? pctOf(p.value) : (v ? v.value : null);
-            r.info = { title: p.title, value: p.value, target: p.target, fix: p.fix, short: p.short, note: p.note, tracks: p.tracks };
+            r.info = { title: p.title, value: p.value, target: p.target, fix: p.fix, short: p.short, note: p.note, latency: p.latency, tracks: p.tracks };
             if (c.kind === "tuning" && P && P.tuning && P.tuning.keyOffCents > 50) r.extra = "off the key";
             r.pic = issuePic(c.kind, r.value);
         } else if (c.ok) {
@@ -159,6 +159,7 @@ function chainOf(it) {
         steps.push({ track: it.scope.track, devs: [["Utility", "Bass Mono on, 120 Hz"]] });
         warn.push("! Bass Mono splits the band: if this track is in a pair, read its Handover phase again afterwards.");
     }
+    if (I.latency) warn.unshift("! " + I.latency);
     if (!steps.length) steps.push({ track: an || it.scope.track, devs: [["", short || fix || "see What to fix"]] });
     return { steps: steps, warn: warn, note: note };
 }

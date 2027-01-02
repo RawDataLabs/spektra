@@ -109,7 +109,7 @@ class BufferShim {
 const maxShim = { getcolor: (name) => THEME[name] || [0, 0, 0, 1] };
 
 const SPEKTRA_EXPORTS = ['paint', 'onidle', 'onidleout', 'onclick', 'ondrag', 'ring', 'meta', 'sr', 'fft', 'avg',
-  'smooth', 'slope', 'chan', 'range', 'freeze', 'resetpeak', 'bigview', 'notifydeleted', 'skin', 'calm', 'stats', 'active'];
+  'smooth', 'slope', 'chan', 'range', 'freeze', 'resetpeak', 'bigview', 'latency', 'lat', 'notifydeleted', 'skin', 'calm', 'stats', 'active'];
 
 // Instantiate a device script on a canvas — the equivalent of one v8ui box.
 // exportsList: script functions to expose; globals: extra names injected (e.g. groupSource).
@@ -118,7 +118,7 @@ function createV8ui(canvas, src, onOutlet, exportsList = SPEKTRA_EXPORTS, global
   const host = { patcher: { wind: null }, box: { rect: [0, 0, canvas.clientWidth, canvas.clientHeight] } };
   const gNames = Object.keys(globals);
   const factory = new Function('mgraphics', 'Task', 'Buffer', 'max', 'post', 'outlet', 'module', ...gNames,
-    src + '\n;return {' + exportsList.map((n) => `${n}: typeof ${n} === "function" ? ${n} : undefined`).join(',') + '};');
+    src + '\n;return {' + exportsList.map((n) => `${n}: typeof ${n} === "undefined" ? undefined : ${n}`).join(',') + '};');
   const api = factory.call(host, mg, TaskShim, BufferShim, maxShim, (...a) => console.log(...a),
     (i, ...a) => onOutlet && onOutlet(a.flat()), undefined, ...gNames.map((n) => globals[n]));
   mg.onpaint = () => { mg.begin(); api.paint(); };

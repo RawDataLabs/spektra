@@ -78,7 +78,7 @@ test('layout: minor 3 adds the fine envelopes after the 1.0.6 data; a 1.0.6-size
   assert.ok(p.minor >= 3 && p.minor === St.MINOR);
   assert.equal(a.length, St.FRAMES);
   assert.ok(p.fine && Math.abs(p.fine.click[100] - M.pub.fine.click[100]) <= 1e-6 * Math.max(1e-9, M.pub.fine.click[100]) + 1e-12);
-  const old = a.slice(0, St.FRAMES - 2 * c.SpektraGroup.FINE - (St.MINOR >= 4 ? 4 : 0)); old[9] = 2;   // what a 1.0.6 device publishes
+  const old = a.slice(0, St.FRAMES - 2 * c.SpektraGroup.FINE - (St.MINOR >= 4 ? 4 : 0) - (St.MINOR >= 5 ? 4 : 0)); old[9] = 2;   // what a 1.0.6 device publishes
   const q = St.deserialize(old);
   assert.equal(q.minor, 2); assert.ok(q.notes && !q.fine);
 });

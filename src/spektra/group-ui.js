@@ -210,6 +210,21 @@ function wrapLines(s, w, maxLines) {
 function textLines(s, x, y, w, maxLines, lh) { var ls = wrapLines(s, w, maxLines); for (var i = 0; i < ls.length; i++) text(ls[i], x, y + i * lh); return ls.length; }
 // first candidate that fits, else the last one clipped
 function fitFirst(cands, w) { for (var i = 0; i < cands.length; i++) if (textW(cands[i]) <= w) return cands[i]; return clip(cands[cands.length - 1], w); }
+// Latency before Spektra on a member: a chip with the devices on hover; returns its width (0: none)
+function latencyChip(x, y, R, size, alignRight, form) {
+    var L = R && R.latency;
+    if (!L || !(L.beforeMs > 0)) return 0;
+    var ms = msOf(L.beforeMs), s = form === "mark" ? "!" : (form === "short" ? "+" + ms : "+" + ms + " latency"), w = chip(x, y, s, "caution", size, alignRight);
+    latencyLog.push(R.name + ":" + ms);
+    tip(alignRight ? x - w : x, y, w, size + 6, "Latency before Spektra on " + R.name + ": " + ms + ". Its timing readings here can be off by up to this much." +
+        L.devices.slice(0, 8).map(function (d) { return "\n" + d[0] + " " + msOf(d[1]) + (d[2] ? "" : " (off)"); }).join("") +
+        "\nMove " + (L.devices.length > 1 ? "these devices" : "this device") + " after Spektra." + (L.afterMs > 0 ? "\nLatency after Spektra " + msOf(L.afterMs) + ": no effect here." : ""));
+    return w;
+}
+// The note on a compared pair in at most maxLines lines: in full, else only which track and how much.
+function latencyText(T, w, maxLines) { return wrapLines(T.note, w, 9).length <= maxLines ? T.note : T.short + "."; }
+var latencyLog = [];
+function msOf(v) { return (v < 0.1 ? v.toFixed(2) : v.toFixed(1)) + " ms"; }
 // Card tabs (not stored with the Set): Waveforms WAVE | PITCH, Clash SPECTRA | TIME-FREQ.
 var view = { waves: "wave", clash: "spectra", pair: "fix", enlarge: 0 };
 function tab(key, v) { if (view[key] !== undefined) { view[key] = key === "enlarge" ? (+v ? 1 : 0) : String(v); wake(); } }   // message: tab waves pitch
@@ -401,7 +416,7 @@ function paint() {
     paintOk = true;
     if (big && winShown() === false) winTrusted = false;
     if (!pal) pal = computePalette();
-    hits = []; tips = [];
+    hits = []; tips = []; latencyLog = [];
     if (now - refreshedT > 250) guard(refresh, now);
     var sz = mgraphics.size, W = sz[0], H = sz[1];
     guard(drawBackground, W, H);
@@ -604,8 +619,11 @@ function drawHeader(W) {
     var y = 30, s = currentSel(), names = A.members.map(function (m) { return m.name; });
     var lead = member(A.lead), cmp = member(A.compare);
     x = 10;
-    x += pill(x, y, "LEAD", lead ? lead.name : "\u2014", colorOf(lead, memberIndex(A.lead)), function (dir) { cycle("lead", dir, names, s); }) + 8;
-    x += pill(x, y, "COMPARE", cmp ? cmp.name : "\u2014", colorOf(cmp, memberIndex(A.compare)), function (dir) { cycle("compare", dir, names, s); }) + 8;
+    var form = W >= 960 ? "full" : (W >= 760 ? "short" : "mark"), lw;
+    x += pill(x, y, "LEAD", lead ? lead.name : "\u2014", colorOf(lead, memberIndex(A.lead)), function (dir) { cycle("lead", dir, names, s); }) + 4;
+    lw = latencyChip(x, y + 2.5, lead, 9, false, form); x += lw ? lw + 8 : 4;
+    x += pill(x, y, "COMPARE", cmp ? cmp.name : "\u2014", colorOf(cmp, memberIndex(A.compare)), function (dir) { cycle("compare", dir, names, s); }) + 4;
+    lw = latencyChip(x, y + 2.5, cmp, 9, false, form); x += lw ? lw + 8 : 4;
     // swap
     font(true, 10); var sw = textW("\u21c4 swap") + 12;
     rgba(pal.text, 0.08); mgraphics.rectangle_rounded(x, y, sw, 20, 5, 5); mgraphics.fill();
@@ -735,6 +753,7 @@ function drawGroove(r0, big) {
         rgba(pal.grid); mgraphics.rectangle(lr.x, lr.y, lr.w, lr.h); mgraphics.fill();
         if (R.active) laneFill(R.env, R.max, lr, col, 0.28);
         font(true, 9); var nm = clip(R.name, 120); backing(lr.x + 2, lr.y + 2, textW(nm) + 6, 12); rgba(col); text(nm, lr.x + 5, lr.y + 11);
+        if (each >= 14) { var nw = textW(nm) + 12; latencyChip(lr.x + nw, lr.y + 1, R, 7.5, false, "full"); }
         if (each >= 14) {
             var m = !R.active ? "silent in this band" : (R.sustained ? "dips " + R.duckDb.toFixed(1) + " dB under " + (la ? la.name : "lead") + " \u00b7 " + Math.round(R.recovery * 100) + "% back a 16th later" : "percussive");
             font(false, 9); backing(lr.x + lr.w - textW(m) - 9, lr.y + 2, textW(m) + 8, 13);
@@ -1041,6 +1060,7 @@ function drawWave(r, P, en) {
         put("\u2192 " + (pq ? quietText() : fix), true, 9.5, pal.text, 2, 12);
         var detail = [at && !pq ? at[2] : null, ph.withheld || (ph.quiet && !pq ? "lead's tail is quiet there: phase barely matters" : null), "PHASE tab: the sines"].filter(Boolean).join(" \u00b7 ");
         put(detail, false, 9, pal.label, 2, 11);
+        if (P.latency) { font(false, 9); put(latencyText(P.latency, cw, 2), false, 9, pal.v.caution, 2, 11); }
         y += 5;
     }
     var W = P.wave;
@@ -1130,8 +1150,9 @@ function drawPhase(r, P, en) {
     var plot = { x: r.x, y: r.y, w: r.w - colW - 12, h: (en ? Math.round(r.h * 0.55) : r.h) - 34 };
     if (!S.ok) {
         // no sines: the reason, never a picture that contradicts What to fix
+        if (!(g && g.hidden)) plot.w = r.w;
         rgba(pal.grid); mgraphics.rectangle(plot.x, plot.y, plot.w, plot.h); mgraphics.fill();
-        var y = plot.y + 22;
+        var y = plot.y + 18;
         font(true, 11); rgba(pal.v.na); y += 13 * textLines("NO PHASE PICTURE", plot.x + 12, y, plot.w - 24, 1, 13);
         font(true, 10); rgba(pal.text); y += 13 * textLines(S.why, plot.x + 12, y + 4, plot.w - 24, 2, 13) + 4;
         font(false, 9.5); rgba(pal.label); y += 12 * textLines(S.help, plot.x + 12, y + 4, plot.w - 24, 3, 12) + 6;
@@ -1188,6 +1209,7 @@ function drawPhase(r, P, en) {
     var pq = phaseQuiet(P.phase), fix = pq ? quietText() : P.phase.fix.replace(/ \(at [^)]*\)$/, "");
     font(true, 9.5); rgba(pal.text); y += 12 * textLines("\u2192 " + fix, x, y, cw, 2, 12) + 3;
     font(false, 9); rgba(pal.label);
+    if (P.latency) { rgba(pal.v.caution); y += 11 * textLines(latencyText(P.latency, cw, 2), x, y, cw, 2, 11) + 3; rgba(pal.label); }
     if (S.octave) { y += 11 * textLines(S.octave, x, y, cw, 2, 11) + 3; }
     if (P.phase.quiet && !pq) { rgba(pal.v.na); y += 11 * textLines(nameOf(A.lead) + "'s tail is quiet there: phase barely matters", x, y, cw, 2, 11) + 3; }
     rgba(pal.label); y += 11 * textLines("simplified: only the " + Math.round(S.f) + " Hz part", x, y, cw, 2, 11) + 3;
@@ -1413,6 +1435,7 @@ function drawFix(r0) {
     y += lh * textLines(coverageText(cv), r.x, y, r.w, 2, lh);
     var ot = othersText(cv);
     if (ot) { font(true, 8.5); rgba(pal.text); y += lh * textLines(ot, r.x, y, r.w, 2, lh); }
+    if (A.pair && A.pair.latency && !A.pair.silent) { font(true, 8.5); rgba(pal.v.caution); y += lh * textLines(latencyText(A.pair.latency, r.w, 2), r.x, y, r.w, 2, lh); }
     y += 5;
     var hl = headroomText(H, fixSnap ? fixSnap.values["headroom|group"] : undefined);
     var bottom = r.y + r.h - 4 - 4 * lh, rowH = 27, shown = 0, keys = {};
@@ -1429,7 +1452,7 @@ function drawFix(r0) {
         rgba(col); text(clip(val, r.w * 0.5), r.x + r.w - vw, y);
         rgba(pal.text); text(clip(p.title, r.w - vw - 24), r.x + 12, y);
         if (rowH > 15) { font(false, 9); rgba(pal.label); text(clip("target " + p.target + "  \u2192  " + p.short, r.w - 12), r.x + 12, y + 12); }
-        tip(r.x, y - 10, r.w, rowH - 2, p.title + ": " + p.value + " (target " + p.target + ")\nFix: " + p.fix + (p.note ? "\n" + p.note : ""));
+        tip(r.x, y - 10, r.w, rowH - 2, p.title + ": " + p.value + " (target " + p.target + ")\nFix: " + p.fix + (p.note ? "\n" + p.note : "") + (p.latency ? "\n" + p.latency : ""));
         y += rowH;
     }
     if (F.length > shown) { font(false, 9); rgba(pal.label); text("+" + (F.length - shown) + " more: make the window taller", r.x + 12, y - 8); y += 6; }
@@ -1496,6 +1519,7 @@ function drawPair(r0) {
         rows.push(["Pitch", pitchOf(P.noteA, nA, P.noNote && P.noNote.a) + "  /  " + pitchOf(P.noteB, nB, P.noNote && P.noNote.b) + (P.tuning ? "  \u00b7  " + Math.abs(P.tuning.centsApart).toFixed(0) + " c apart" : ""), pv,
             noteTip(la, nA, P.noteA) + "\n" + noteTip(cm, nB, P.noteB) + "\n" + TIP.pitch]);
     }
+    if (P.latency) rows.push(["Latency", P.latency.short, "caution", P.latency.note + "\nThis concerns Handover, phase and the delay advice."]);
     var old = [la, cm].filter(function (m) { return m && m.minor !== undefined && m.minor < 2; });
     if (old.length) rows.push(["Notes", "update Spektra on " + old.map(function (m) { return m.name; }).join(" + ") + " (1.0.6+) to check note changes", null]);
     if (P.phase) rows.push(["Handover phase", (P.phase.deg === null ? P.phase.withheld : Math.round(P.phase.deg) + "\u00b0") + " \u2192 " + (phaseQuiet(P.phase) ? quietText() : P.phase.fix), phaseV(P.phase)]);
@@ -1703,9 +1727,11 @@ function drawCompactFix(W, H) {
     font(false, 8); rgba(pal.label); text(clip("target " + top.target, tw), tx, yy + 12); yy += 11;
     font(false, 8.5); rgba(pal.text); yy += 14;
     var rest = Math.max(1, Math.floor((y + h - 14 - yy) / 11) + 1);
-    textLines("\u2192 " + top.short, tx, yy, tw, rest, 11);
+    var lt = top.latency && rest > 1 && A.pair.latency;
+    textLines("\u2192 " + top.short, tx, yy, tw, lt ? rest - 1 : rest, 11);
+    if (lt) { font(true, 7.5); rgba(pal.v.caution); text(clip(lt.brief, tw), tx, y + h - (F.length > 1 ? 15 : 5)); }
     if (F.length > 1) { font(false, 7.5); rgba(pal.label); text("+" + (F.length - 1) + " more in \u2922 Group", tx, y + h - 5); }
-    tip(x, y, w, h, top.title + ": " + top.value + " (target " + top.target + ")\nFix: " + top.fix + (top.note ? "\n" + top.note : ""));
+    tip(x, y, w, h, top.title + ": " + top.value + " (target " + top.target + ")\nFix: " + top.fix + (top.note ? "\n" + top.note : "") + (top.latency ? "\n" + top.latency : ""));
 }
 
 // phase advice, longest first; every form keeps the direction (earlier / later / flip)
@@ -1720,7 +1746,7 @@ function phaseShort(ph) {
 function inspect() {
     var P = A && A.pair;
     if (P && !P.silent && P.waves) { wavePic(P); phasePic(P); }
-    return { layout: lastLayout, drawn: drawnCards.slice(), chips: chipLog.slice(), cards: getvalueof()[3], viewsOpen: viewsOpen, enlarge: +view.enlarge, waves: view.waves,
+    return { layout: lastLayout, latency: latencyLog.slice(), latencyNote: P && P.latency ? P.latency.note : null, drawn: drawnCards.slice(), chips: chipLog.slice(), cards: getvalueof()[3], viewsOpen: viewsOpen, enlarge: +view.enlarge, waves: view.waves,
              gate: { req: gate.st.req, paints: gate.st.paints, unasked: gate.st.unasked, errors: gate.st.errors, active: gate.active }, settling: A ? !!A.settling : null, settleD: A ? A.settleD : null,
              pair: P && !P.silent ? { overlapMs: P.handover ? P.handover.overlapMs : null, onsetMs: P.onsetMs, tailMs: P.tailMs, sum: P.sum, deg: P.phase ? P.phase.deg : null, withheld: P.phase ? P.phase.withheld || null : "no phase",
              fix: P.phase ? P.phase.fix : null, cents: P.tuning ? P.tuning.centsApart : null, tune: P.tuning ? P.tuning.verdict : null } : null,

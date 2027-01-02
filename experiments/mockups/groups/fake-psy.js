@@ -27,7 +27,7 @@ var FakePsy = (function (G) {
         this.pumpF = [G.lowpass(120, this.sr), G.lowpass(120, this.sr)];
         this.pumpBand = 0;
         this.rng = 12345;
-        this.blk = {};
+        this.blk = {}; this.delays = {}; this.tails = {};
         this.lastBpm = this.p.bpm;
     }
     Mix.prototype.rand = function () { this.rng = (this.rng * 1664525 + 1013904223) >>> 0; return this.rng / 4294967296 * 2 - 1; };
@@ -143,8 +143,28 @@ var FakePsy = (function (G) {
         }
         this.t += n;
         var self = this;
-        this.roles.forEach(function (r) { self.pubs[r].process(B[r][0], B[r][1], B.phase, B.beat, n, spb); });
+        this.roles.forEach(function (r) { var d = self.delayed(r, B[r], n); self.pubs[r].process(d[0], d[1], B.phase, B.beat, n, spb); });
         return B;
+    };
+    // Latency before Spektra, modelled as a delay of the track's audio against the beat phase.
+    Mix.prototype.setLatency = function (role, ms, device) {
+        var m = this.members.filter(function (x) { return x.id === role; })[0];
+        m.latency = { beforeMs: ms, afterMs: 0, devices: ms > 0 ? [[device || "Limiter", ms, 1]] : [] };
+        m.pub.latency = m.latency;
+        this.delays[role] = Math.round(ms * this.sr / 1000);
+    };
+    Mix.prototype.delayed = function (role, ch, n) {
+        var d = this.delays[role] || 0;
+        if (!d) { delete this.tails[role]; return ch; }
+        var old = this.tails[role], tails = [];
+        var out = ch.map(function (x, c) {
+            var all = new Float32Array(d + n), o = old && old[c];
+            if (o) all.set(o.subarray(Math.max(0, o.length - d)), Math.max(0, d - o.length));
+            all.set(x, d); tails.push(all.slice(n));
+            return all.subarray(0, n);
+        });
+        this.tails[role] = tails;
+        return out;
     };
     Mix.prototype.bar = function () { return Math.floor(this.t / (this.sr * 60 / this.p.bpm) / 4); };
 

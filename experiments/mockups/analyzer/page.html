@@ -70,7 +70,7 @@
 <nav class="sitebar" aria-label="Site">
 <a href="../../index.html"><b>Spektra</b></a>
 <a href="../index.html">Guide</a>
-<span>Interactive mockup with a made-up test signal, from <a href="../../releases/index.html#v1.5.0">release 1.5.0</a></span>
+<span>Interactive mockup with a made-up test signal, from <a href="../../releases/index.html#v1.5.1">release 1.5.1</a></span>
 <a href="../../releases/index.html">Releases</a>
 <a href="https://github.com/RawDataLabs/spektra">GitHub</a>
 </nav>
@@ -244,13 +244,16 @@
   };
   win.querySelector('.dots span').onclick = () => win.classList.remove('open');
 
-  // screenshot / demo hooks: ?big=1&demo=1
+  // screenshot / demo hooks: ?big=1&demo=1&latency=6 (latency before Spektra, in ms)
   if (q.get('skin')) setSkin(q.get('skin'));
   if (q.get('calm') === '1') setCalm(1);
   if (q.get('big') === '1') openBig();
+  const latMs = +(q.get('latency') || 0);
+  if (latMs > 0) send('latency', latMs, 0, `Limiter ${latMs.toFixed(1)} ms`);
   if (q.get('demo') === '1') {
     setTimeout(() => { fz.click(); }, 1500);
     setTimeout(() => {
+      if (q.get('tip') === 'latency') { views.forEach((v) => { const b = v.lat.box; if (b) v.onidle(b.x + 5, b.y + 5); }); return; }
       views[0].onidle(118, 70);
       if (bigView) bigView.onidle(330, 170);
     }, 2600);

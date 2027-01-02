@@ -16,7 +16,8 @@
  * Group publishing (inline instance only, sent directly, needs group-core.js + group-store.js):
  *   pub <buffer>   this device's ---spektra_pub buffer~ (its name prefix is the member id)
  *   group <0-4>    Off / A-D     songbeat <beats>  (plugsync~, for bar numbers)     init (after live.thisdevice)
- *   out: selfid <id> | resetpeak
+ *   out: selfid <id> | resetpeak | latency
+ *   latency <ms before> <ms after> [<device and ms>...]   strip -> every view of this device (see "latency around Spektra")
  *
  * mgraphics → HTML canvas shim mapping (experiments/mockups/shim.js):
  *   set_source_rgba        → ctx.fillStyle / ctx.strokeStyle
@@ -137,7 +138,7 @@ function drawSkin(W, H, now) {
                SMOOTH_LABELS[cfg.smoothIndex] + "  \u00b7  Slope " + cfg.slope.toFixed(1) + " dB/oct  \u00b7  " +
                CHAN_LABELS[cfg.chan] + "  \u00b7  " + (cfg.sr / 1000).toFixed(1) + " kHz" + (cfg.calm ? "  \u00b7  calm" : "");
     skinInst.draw(mgraphics, W, H, skinSpec, ok ? skinPeak : null, ok && e.frozen ? skinFreeze : null,
-                  e ? e.meters : null, skinTime(now), AlienKit.theme(pal.bg), { hover: hover, badges: badges, info: info });
+                  e ? e.meters : null, skinTime(now), AlienKit.theme(pal.bg), { hover: hover && !overLatency() ? hover : null, badges: badges, info: info });
 }
 
 // ------------------------------------------------------------------ group publishing
@@ -162,7 +163,7 @@ function songbeat(b) {
     var want = Math.floor(+b) - grp.beat;               // align local beat count to Live's song position
     if (Math.abs(want - grp.beatBase) > 1) grp.beatBase = want;
 }
-function init() { trackInfo(); }
+function init() { trackInfo(); lat.ready = true; lat.dirty = true; }
 function trackInfo() {
     try {
         var api = new LiveAPI(function () { }, "this_device canonical_parent");
@@ -184,7 +185,8 @@ function publishStep(now) {
         if (grp.pub) grp.pub.name = grp.name;
         var state = now - (grp.playT || 0) < 1500 ? "live" : (now - (grp.audioT || 0) < 1500 ? "stopped" : "silent");
         SpektraStore.announce({ id: grp.id, group: SpektraStore.GROUPS[grp.group], name: grp.name, color: grp.color,
-                                order: grp.order, buf: grp.pubName, state: state, beats: grp.pub ? grp.pub.beats : 0 });
+                                order: grp.order, buf: grp.pubName, state: state, beats: grp.pub ? grp.pub.beats : 0,
+                                lat: lat.cur ? { b: lat.cur.beforeMs, a: lat.cur.afterMs, d: lat.cur.devices } : undefined });
         grp.lastAnnounce = now;
     }
 }
@@ -236,12 +238,98 @@ function stopPublisher(now) {
 }
 function writeSummary(now, force) {
     if (grp.pub.beats !== grp.lastBeats && (force || now - grp.lastWrite > 200)) {
+        grp.pub.latency = lat.cur;
         grp.flat = SpektraStore.serialize(grp.pub, grp.flat);
         try { grp.pubBuf.poke(1, 0, Array.prototype.slice.call(grp.flat)); } catch (e2) { }
         grp.lastBeats = grp.pub.beats; grp.lastWrite = now;
     }
 }
 function bang() { redraw(); }
+
+// ------------------------------------------------------------------ latency around Spektra
+// Live's delay compensation lines up the audio of tracks, but not beat-time information after a device with
+// latency. Spektra writes the beat phase next to the audio, so the two can be off by up to that latency.
+// The strip instance sums the latency of the devices before Spektra and only reports it: no reading is shifted.
+// Switched-off devices count: Live keeps their latency. Inside a Rack the walk continues at the Rack's own
+// place in its chain; the latency an enclosing Rack reports is left out, as it covers the chain Spektra is in.
+var LAT_RESCAN_MS = 5000, LAT_MIN_GAP_MS = 250, LAT_LEVELS = 12;
+var lat = { ready: false, dirty: true, t: 0, cur: null, key: "", api: {}, obs: {}, shown: { before: 0, after: 0, names: [] }, box: null };
+
+// levels: [{ self: index, devices: [{ name, ms, on }] }], innermost chain first
+function sumLatency(levels) {
+    var out = { beforeMs: 0, afterMs: 0, devices: [] };
+    for (var l = levels.length - 1; l >= 0; l--) {
+        levels[l].devices.forEach(function (d, i) {
+            if (i === levels[l].self || !(d.ms > 0) || !isFinite(d.ms)) return;
+            if (i > levels[l].self) { out.afterMs += d.ms; return; }
+            out.beforeMs += d.ms;
+            out.devices.push([d.name, Math.round(d.ms * 100) / 100, d.on ? 1 : 0]);
+        });
+    }
+    out.beforeMs = Math.round(out.beforeMs * 100) / 100; out.afterMs = Math.round(out.afterMs * 100) / 100;
+    return out;
+}
+function latIds(v) {                                     // ["id", 5, "id", 6] -> [5, 6]
+    var out = [];
+    if (v && v.length !== undefined && typeof v !== "string") for (var i = 0; i + 1 < v.length; i++) if (String(v[i]) === "id" && +v[i + 1] > 0) { out.push(+v[i + 1]); i++; }
+    return out;
+}
+function latNum(v) { return v === null || v === undefined || v === "" ? NaN : +(v.length !== undefined && typeof v !== "string" ? v[0] : v); }
+function latApi(id) { return lat.api[id] || (lat.api[id] = new LiveAPI(function () { }, "id " + id)); }
+// one observer per object and property; a notification only asks for a new scan (never made from a callback)
+function latWatch(id, prop, keep) {
+    var k = id + ":" + prop;
+    keep[k] = true;
+    if (lat.obs[k]) return;
+    var o = new LiveAPI(function () { lat.dirty = true; }, "id " + id);
+    lat.obs[k] = o; o.property = prop;
+}
+function latDrop(keep, used) {
+    var k;
+    for (k in lat.obs) if (!keep[k]) { try { lat.obs[k].property = ""; } catch (e) { } delete lat.obs[k]; }
+    for (k in lat.api) if (!used[k]) delete lat.api[k];
+}
+// The chain as Live reports it, or null when it can't be read.
+function scanLatency() {
+    var levels = [], keep = {}, used = {}, me = lat.me || (lat.me = new LiveAPI(function () { }, "this_device")), cur = +me.id, up = latIds(me.get("canonical_parent"))[0];
+    for (var n = 0; n < LAT_LEVELS; n++) {
+        if (!(cur > 0) || !up) return null;
+        var parent = latApi(up), ids = latIds(parent.get("devices")), at = ids.indexOf(cur);
+        used[up] = true;
+        if (at < 0) return null;
+        latWatch(up, "devices", keep);
+        levels.push({ self: at, devices: ids.map(function (id, i) {
+            if (i === at) return null;
+            var d = latApi(id), ms = latNum(d.get("latency_in_ms")), smp = latNum(d.get("latency_in_samples")), nm = d.get("name");
+            used[id] = true;
+            latWatch(id, "latency_in_samples", keep); latWatch(id, "is_active", keep);
+            return { name: String(nm && nm.join ? nm.join(" ") : nm).replace(/^"|"$/g, ""), ms: isFinite(ms) ? ms : smp * 1000 / cfg.sr, on: latNum(d.get("is_active")) !== 0 };
+        }) });
+        if (!/Chain/.test(String(parent.type))) { latDrop(keep, used); return sumLatency(levels); }
+        cur = latIds(parent.get("canonical_parent"))[0]; up = cur ? latIds(latApi(cur).get("canonical_parent"))[0] : 0;
+        if (cur) used[cur] = true;
+    }
+    return null;
+}
+// Strip instance, from the publishing Task: after a notification (at most 4 times per second), else every 5 s.
+function latStep(now) {
+    if (!lat.ready || now - lat.t < (lat.dirty ? LAT_MIN_GAP_MS : LAT_RESCAN_MS)) return;
+    lat.t = now; lat.dirty = false;
+    var r = null;
+    try { r = scanLatency(); } catch (e) { /* not in Live, or a device went away during the scan: next time */ }
+    var key = JSON.stringify(r);
+    if (key !== lat.key) { lat.key = key; lat.cur = r; grp.lastAnnounce = 0; }   // tell the group on the next step
+    var msg = r ? [r.beforeMs, r.afterMs].concat(r.devices.map(function (d) { return d[0] + " " + fmtMs(d[1]) + (d[2] ? "" : " (off)"); })) : [0, 0];
+    latency.apply(null, msg);
+    outlet.apply(null, [0, "latency"].concat(msg));      // the Big View; repeated on every scan: it may load after this one
+}
+function latency(before, after) {
+    var s = { before: Math.max(0, +before || 0), after: Math.max(0, +after || 0), names: Array.prototype.slice.call(arguments, 2).map(String) };
+    if (JSON.stringify(s) === JSON.stringify(lat.shown)) return;
+    lat.shown = s;
+    redraw();
+}
+function fmtMs(v) { return (v < 0.1 ? v.toFixed(2) : v.toFixed(1)) + " ms"; }
 
 // Something shown changed (message, click): draw soon, if this view is shown at all. Hover goes through the tick.
 function redraw() { if (!gate) return; gate.dirty = true; gate.tick(Date.now(), viewShown(), true); }
@@ -250,7 +338,7 @@ function redraw() { if (!gate) return; gate.dirty = true; gate.tick(Date.now(), 
 // Publishing has its own Task (strip instance): it runs whether or not anything is drawn and is
 // not tied to the paint tick. The draw Task keeps the theme current and requests a redraw only
 // when the gate allows it (see render-gate.js) and the picture can change.
-var pubTask = new Task(function () { if (!cfg.big) { var t0 = Date.now(); publishStep(t0); pubMs += Date.now() - t0; } }, this);
+var pubTask = new Task(function () { if (!cfg.big) { var t0 = Date.now(); latStep(t0); publishStep(t0); pubMs += Date.now() - t0; } }, this);
 pubTask.interval = 33;
 pubTask.repeat();
 var gate = new RenderGate("spectrum"), wfit = new WindowFit(200, 120), pubMs = 0;
@@ -308,6 +396,7 @@ function checkTheme(now) {
 
 function notifydeleted() {
     tick.cancel(); pubTask.cancel();
+    lat.ready = false; latDrop({}, {});
     if (grp.group && grp.id !== null && typeof SpektraStore !== "undefined") SpektraStore.retire(grp.id, SpektraStore.GROUPS[grp.group]);
 }
 
@@ -646,6 +735,7 @@ function paint() {
     var Lo = layout(W, H);
     if (cfg.skin !== "classic" && skinDrawable()) {      // alien skin: it draws background, plot, badges, meters and readout
         ok = layer(function drawSkinLayer() { drawSkin(W, H, now); }) && ok;
+        ok = layer(drawLatency, Lo, AlienKit.last) && ok;  // over the skin, where its badges and header end
         var sg = frameSig(Lo);
         idle.frames = sg === idle.sig ? idle.frames + 1 : 0; idle.sig = sg;
         if (idle.frames === 0) idle.idx = -1;
@@ -662,7 +752,8 @@ function paint() {
     ok = layer(drawBadges, Lo) && ok;
     if (Lo.big) ok = layer(drawHeader, Lo) && ok;
     ok = layer(drawMeters, Lo.meter, Lo) && ok;
-    if (hover) ok = layer(drawReadout, Lo.plot, Lo) && ok;
+    ok = layer(drawLatency, Lo, ends) && ok;
+    if (hover && !overLatency()) ok = layer(drawReadout, Lo.plot, Lo) && ok;
     var sig = frameSig(Lo);
     idle.frames = sig === idle.sig ? idle.frames + 1 : 0; idle.sig = sig;
     if (idle.frames === 0) idle.idx = -1;
@@ -676,6 +767,7 @@ function frameSig(Lo) {
     if (eng && eng.hasData) for (i = 0; i < NPTS; i++) { add(Math.max(lo, eng.dbRaw[i]) * 2); add(Math.max(lo, eng.peakRaw[i]) * 2); }
     if (eng) { var m = eng.meters; for (i = 0; i < 2; i++) { add(Math.max(METER_MIN_DB, amp2db(m.pk[i])) * 5); add(Math.max(METER_MIN_DB, amp2db(m.hold[i])) * 5); add(Math.max(METER_MIN_DB, lin2db(m.ms[i])) * 5); add(m.clip[i]); } add(m.corr * 100); add(eng.frozen ? 1 : 0); }
     add(hover ? hover.x * 2 : -7); add(hover ? hover.y * 2 : -7);
+    add(lat.shown.before * 50); add(lat.shown.after * 50); add(lat.shown.names.join().length);
     add(W0(Lo)); add(cfg.floor); add(cfg.slope * 10); add(cfg.chan); add(cfg.fftIndex); add(cfg.avgIndex); add(cfg.smoothIndex);
     return h;
 }
@@ -808,6 +900,40 @@ function drawBadges(Lo) {
         text(s, x + (Lo.big ? 5 : 3.5), y + h - (Lo.big ? 4.5 : 3));
         x -= 4;
     }
+    ends.x = x; ends.y = y;
+}
+var ends = { x: 0, y: 0, head: 0 };                      // left end of the badges, right end of the header text
+// The latency chip, last, on a solid fill so it reads over any skin: right-aligned in Big View's header, or
+// next to the badges in the strip and when the header has no room. Longest wording that fits; tooltip on hover.
+function drawLatency(Lo, at) {
+    lat.box = null;
+    if (!(lat.shown.before > 0)) return;
+    var big = Lo.big, ms = fmtMs(lat.shown.before), c = ["Latency before Spektra " + ms, "Latency " + ms, "+" + ms], i = 0;
+    mgraphics.select_font_face(FONT_BOLD);
+    mgraphics.set_font_size(big ? 10 : 7.5);
+    var pad = big ? 6 : 3.5, h = big ? 16 : 11, x0 = Lo.plot.x + 22, x1 = at.x, y = at.y;
+    if (big && Lo.W - 8 - at.head - 12 >= textW(c[1]) + pad * 2) { x0 = at.head + 12; x1 = Lo.W - 8; y = 5; }
+    while (i < c.length - 1 && x1 - x0 < textW(c[i]) + pad * 2) i++;
+    var w = textW(c[i]) + pad * 2, x = x1 - w;
+    rgba(mix(pal.bgBot, pal.caution, 0.14), 1); mgraphics.rectangle_rounded(x, y, w, h, 4, 4); mgraphics.fill();
+    rgba(pal.caution, 1); text(c[i], x + pad, y + h - (big ? 4.5 : 3));
+    lat.box = { x: x, y: y, w: w, h: h };
+    if (hover && overLatency()) drawLatencyTip(Lo);
+}
+function overLatency() { var b = lat.box; return !!b && hover.x >= b.x && hover.x <= b.x + b.w && hover.y >= b.y && hover.y <= b.y + b.h; }
+function drawLatencyTip(Lo) {
+    var s = lat.shown, big = Lo.big, lh = big ? 15 : 10.5, pad = big ? 8 : 5, b = lat.box, w = 0, i;
+    var lines = s.names.slice(0, 5);
+    if (s.names.length > 5) lines.push("+ " + (s.names.length - 5) + " more");
+    lines.push("Group timing readings for this track can be", "off by up to this much. Spectrum and meters", "are not affected. Move " + (s.names.length > 1 ? "these devices" : "this device") + " after Spektra.");
+    if (s.after > 0) lines.push("Latency after Spektra " + fmtMs(s.after) + ": no effect here.");
+    mgraphics.select_font_face(FONT); mgraphics.set_font_size(big ? 11 : 8);
+    for (i = 0; i < lines.length; i++) w = Math.max(w, textW(lines[i]));
+    w = Math.min(w + pad * 2, Lo.W - 4);
+    var h = lines.length * lh + pad * 1.6, x = clamp(b.x + b.w - w, 2, Lo.W - w - 2), y = b.y + b.h + 3;
+    rgba(pal.bgBot, 0.97); mgraphics.rectangle_rounded(x, y, w, h, 4, 4); mgraphics.fill();
+    rgba(pal.caution, 0.6); mgraphics.set_line_width(1); mgraphics.rectangle_rounded(x + 0.5, y + 0.5, w - 1, h - 1, 4, 4); mgraphics.stroke();
+    for (i = 0; i < lines.length; i++) { rgba(pal.text, i < Math.min(s.names.length, 6) ? 1 : 0.75); text(lines[i], x + pad, y + pad * 0.6 + lh * (i + 0.8)); }
 }
 
 function drawHeader(Lo) {
@@ -823,6 +949,7 @@ function drawHeader(Lo) {
             "  \u00b7  " + SMOOTH_LABELS[cfg.smoothIndex] + "  \u00b7  Slope " + cfg.slope.toFixed(1) +
             " dB/oct  \u00b7  " + CHAN_LABELS[cfg.chan] + "  \u00b7  " + (cfg.sr / 1000).toFixed(1) + " kHz";
     text(s, 10 + tw + 14, 18);
+    ends.head = 10 + tw + 14 + textW(s);
 }
 
 function meterY(db, top, h) { return top + h * (DB_TOP - clamp(db, METER_MIN_DB, DB_TOP)) / (DB_TOP - METER_MIN_DB); }
@@ -962,5 +1089,6 @@ if (typeof module !== "undefined" && module.exports) {
         smoothToGrid: smoothToGrid, buildGrid: buildGrid, slopeDb: slopeDb, noteName: noteName,
         resetAverage: resetAverage, cfg: cfg, NPTS: NPTS, FFT_SIZES: FFT_SIZES,
         ring: ring, meta: meta, sr: sr, pub: pub, group: group, songbeat: songbeat, init: init,
-        publishStep: publishStep, notifydeleted: notifydeleted, grp: grp, active: active, stats: stats };
+        publishStep: publishStep, notifydeleted: notifydeleted, grp: grp, active: active, stats: stats,
+        lat: lat, latStep: latStep, latency: latency, sumLatency: sumLatency };
 }

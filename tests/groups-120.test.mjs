@@ -67,11 +67,11 @@ test('headroom: measured track peaks (published) and a labelled estimate of thei
   const c = vm.createContext({ Math, JSON, Array, Object, String, Number, Float32Array, Float64Array, Date, isFinite, module: { exports: {} } });
   vm.runInContext(readFileSync(DIST ? `${DIST}/spektra-groups.js` : srcPath('group-core.js'), 'utf8') + (DIST ? '' : readSrc('group-store.js')), c);
   const St = c.SpektraStore, M = member(c.SpektraGroup, 'k', 'Kick', kick()), d = St.deserialize(St.serialize(M.pub));
-  assert.equal(d.minor, 4);
+  assert.ok(d.minor >= 4);
   const truth = Math.max(...Array.from(M.pub.peaks));
   assert.ok(Math.abs(d.peak - truth) < 1e-6, `published ${d.peak} vs ${truth}`);
   // an older member (minor 3: no peak) still counts in the estimate, but the bound needs every peak
-  const old = St.serialize(M.pub).slice(0, St.FRAMES - 4); old[9] = 3;
+  const old = St.serialize(M.pub).slice(0, St.FRAMES - (St.MINOR >= 5 ? 8 : 4)); old[9] = 3;
   const o = St.deserialize(old), Ho = c.SpektraGroup.analyse([{ id: 'k', name: 'Kick', pub: o }, { id: 'b', name: 'Bass', pub: member(c.SpektraGroup, 'b', 'Bass', bass()).pub }], { lead: 'k', compare: 'b' }).headroom;
   assert.deepEqual(Array.from(Ho.missing), ['Kick']); assert.equal(Ho.boundDb, null);
   // 1.2.1: never a problem (it is pre-fader); level advice is "every track by the same amount" (groups-121)

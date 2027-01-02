@@ -45,8 +45,8 @@ function groupSource() {
         var g = SpektraStore.GROUPS[glue.group], ms = SpektraStore.readMembers(g), selfId = glue.self;
         if (!selfId && glue.selfName) ms.forEach(function (m) { if (m.name === glue.selfName) selfId = m.id; });
         // roster: every device announcing this group, analysable or not (state live/stopped/silent, beats)
-        // sig changes only when a member joins/leaves or publishes a new beat: views re-analyse on that
-        var sig = g + "|" + ms.map(function (m) { return m.id + ":" + m.pub.beats; }).join(",");
+        // sig changes only when a member joins/leaves, publishes a new beat or reports another latency: views re-analyse on that
+        var sig = g + "|" + ms.map(function (m) { return m.id + ":" + m.pub.beats + (m.latency ? ":" + m.latency.beforeMs.toFixed(2) : ""); }).join(",");
         glue.cache = { members: ms, roster: SpektraStore.list(g), group: g, key: glue.key, self: selfId, selfName: glue.selfName, sig: sig, sel: SpektraStore.getSel(g),
                        setSel: function (s) { SpektraStore.setSel(g, s); glue.cache = null; } };
         glue.at = now;
