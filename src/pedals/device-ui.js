@@ -8,6 +8,10 @@
  */
 inlets = 1;
 outlets = 1;
+// mgraphics drawing (pixel coordinates, nothing filled unless asked): without init() v8ui never calls paint()
+mgraphics.init();
+mgraphics.relative_coords = 0;
+mgraphics.autofill = 0;
 var ROLE = "strip", CORE = null, FALLBACK = null, REMOTE = { S: null, dev: null, ver: 0 }, DICT = "", BEAT = { b: 0, playing: 0 };
 function coreIO() {
     return { out: function () { outlet(0, Array.prototype.slice.call(arguments)); }, LiveAPI: typeof LiveAPI !== "undefined" ? LiveAPI : null,
@@ -74,6 +78,8 @@ function anything() {
     VIEW.dirty = true;
     return r;
 }
+// the strip's "sync" arrives as a bang: [route ... sync] strips the selector before [s ---pedals_sync]
+function bang() { if (ROLE !== "strip") readDict(); }
 function readDict() {
     if (!DICT || typeof Dict === "undefined") return;
     try { var d = new Dict(DICT), s = d.get("state"), dv = d.get("dev"); if (s) { REMOTE.S = JSON.parse(String(s)); REMOTE.dev = dv ? JSON.parse(String(dv)) : null; REMOTE.ver++; VIEW.dirty = true; } } catch (e) { }

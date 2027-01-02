@@ -97,27 +97,87 @@ export function liveSet(opts = {}) {
 
 // ---------------------------------------------------------------- the v8ui in a VM
 export function loadDevice(set, opts = {}) {
-  const outs = [], dicts = new Map(), posts = [], tasks = [];
-  const mg = new Proxy({}, { get(t, k) {
-    if (k === 'size') return opts.size || [700, 161];
-    if (k === 'redraw') return () => {};
-    if (k === 'text_measure') return (s) => [String(s).length * 5.5, 10];
-    if (k === 'pattern_create_linear' || k === 'pattern_create_radial') return () => ({ add_color_stop_rgba() {} });
-    return () => {};
-  } });
+  const outs = [], dicts = opts.dicts || new Map(), posts = [], tasks = [];
+  // mgraphics as Max treats it: init() switches a v8ui to mgraphics drawing (else Max never calls paint());
+  // relative_coords / autofill are recorded; every drawing call lands in a list (ops) for the assertions
+  const G = { inited: false, props: {}, ops: [] };
+  const mg = new Proxy({}, {
+    get(t, k) {
+      if (k === 'size') return opts.size || [700, 161];
+      if (k in G.props) return G.props[k];
+      if (k === 'init') return () => { G.inited = true; };
+      if (k === 'redraw') return () => {};
+      if (k === 'text_measure') return (s) => [String(s).length * 5.5, 10];
+      if (k === 'pattern_create_linear' || k === 'pattern_create_radial') return () => ({ add_color_stop_rgba() {} });
+      return (...a) => { G.ops.push(k === 'show_text' ? ['show_text', String(a[0])] : [k]); };
+    },
+    set(t, k, v) { G.props[k] = v; return true; },
+  });
   class Dict { constructor(n) { this.n = String(n); if (!dicts.has(this.n)) dicts.set(this.n, new Map()); this.m = dicts.get(this.n); } set(k, v) { this.m.set(k, v); } get(k) { return this.m.get(k); } }
   const ctx = vm.createContext({ Math, Date, JSON, Array, Object, String, Number, Float32Array, Float64Array, Uint8Array, isNaN, isFinite, Set, Map,
     mgraphics: mg, max: { getcolor: () => [0.08, 0.085, 0.095, 1] }, Dict, LiveAPI: set ? set.LiveAPI : undefined,
     post: (s) => posts.push(String(s)), outlet: (i, ...a) => outs.push(a.flat()), messagename: '',
     arrayfromargs: (a) => Array.prototype.slice.call(a),
     Task: class { constructor(fn, obj) { this.fn = fn; tasks.push(this); } repeat() {} cancel() {} } });
-  vm.runInContext(script(opts.file), ctx, { filename: opts.file || 'spektra-xenopineal.js' });
+  vm.runInContext(opts.src || script(opts.file), ctx, { filename: opts.file || 'spektra-xenopineal.js' });
   const send = (name, ...args) => { ctx.messagename = name; return typeof ctx[name] === 'function' && !['k', 'bar', 'write', 'transform', 'revert', 'act', 'pad', 'scan', 'dictname', 'transport', 'beat', 'sync'].includes(name) ? ctx[name](...args) : ctx.anything(...args); };
-  return { ctx, outs, posts, dicts, send, paint: () => ctx.paint(), take: () => outs.splice(0, outs.length) };
+  // what Max would show: nothing unless mgraphics is initialised in pixel coordinates; else one paint's drawing calls
+  const maxPaint = () => {
+    if (!G.inited || G.props.relative_coords !== 0) return null;
+    G.ops = []; ctx.paint(); return G.ops.slice();
+  };
+  return { ctx, outs, posts, dicts, send, tasks, gfx: G, maxPaint, paint: () => ctx.paint(), take: () => outs.splice(0, outs.length) };
 }
 // the coll as Max would hold it after the core's tbl messages
 export function table(outs) {
   const t = new Map();
   outs.filter((o) => o[0] === 'tbl').forEach((o) => { if (o[1] === 'store') t.set(o[2], o.slice(3)); else if (o[1] === 'remove') t.delete(o[2]); });
   return t;
+}
+
+// ---------------------------------------------------------------- one device as Max runs it, from the built .amxd
+// The strip view and the Big View window's two views, each with the script embedded in its box, wired the way the
+// patcher wires them (read from the patch, not assumed): the window's loadbang -> "bigview 1"; live.thisdevice ->
+// "dictname <name>" to the strip and the window; the strip's outlet through [route ...] (which strips the selector,
+// so "sync" arrives as a bang) to [s ---pedals_sync]; the window's "act" to the strip. `---` becomes `id` (Live does
+// that once per device instance), so two devices keep two Dicts.
+export function deviceModel(set, patch, opts = {}) {
+  const P = patch.patcher, id = opts.id || '1001';
+  const sub = P.boxes.find(({ box }) => box.varname === 'SpektraXenoPineal').box.patcher;
+  const v8 = (boxes) => boxes.filter(({ box }) => box.maxclass === 'v8ui').map(({ box }) => box);
+  const stripBox = P.boxes.find(({ box }) => box.varname === 'PedalsView').box, [winTop, winLanes] = v8(sub.boxes);
+  const byId = (boxes, i) => boxes.find(({ box }) => box.id === i).box, lines = (pp) => pp.lines.map(({ patchline: l }) => l);
+  const text = (b) => String(b.text || '');
+  // the window's loadbang reaches both views through a "bigview 1" message
+  const lb = sub.boxes.find(({ box }) => text(box) === 'loadbang').box;
+  const lbMsg = lines(sub).filter((l) => l.source[0] === lb.id).map((l) => byId(sub.boxes, l.destination[0]));
+  const bigview = lbMsg.find((b) => b.maxclass === 'message' && text(b) === 'bigview 1');
+  const bigTargets = bigview ? lines(sub).filter((l) => l.source[0] === bigview.id).map((l) => l.destination[0]) : [];
+  // the strip's route: which selector feeds [s ---pedals_sync]
+  const rt = P.boxes.find(({ box }) => /^route /.test(text(box))).box, sels = text(rt).split(' ').slice(1);
+  const toSync = lines(P).filter((l) => l.source[0] === rt.id && text(byId(P.boxes, l.destination[0])) === 's ---pedals_sync').map((l) => sels[l.source[1]]);
+  const dictMsg = P.boxes.find(({ box }) => box.maxclass === 'message' && /^dictname /.test(text(box))).box;
+  const recv = (name) => sub.boxes.filter(({ box }) => text(box) === `r ${name}`).length > 0;
+  const dicts = opts.dicts || new Map(), size = (b) => [b.patching_rect[2], b.patching_rect[3]];
+  const strip = loadDevice(set, { src: stripBox.textfile.text, dicts, size: size(stripBox) });
+  const win = [winTop, winLanes].map((b) => ({ box: b, v: loadDevice(set, { src: b.textfile.text, dicts, size: size(b), file: b.filename }) }));
+  function pump() {   // deliver what the views sent, until quiet
+    for (let guard = 0; guard < 20; guard++) {
+      let moved = false;
+      for (const w of win) for (const o of w.v.take()) { moved = true; if (o[0] === 'act' && recv('---pedals_sync')) strip.send('act', ...o.slice(1)); }
+      for (const o of strip.take()) {
+        moved = true;
+        if (o[0] === 'sync' && toSync.includes('sync')) win.forEach((w) => (o.length > 1 ? w.v.send(...o.slice(1)) : w.v.send('bang')));
+      }
+      if (!moved) return;
+    }
+  }
+  const dictName = text(dictMsg).split(' ')[1].replace(/^---/, id + '_');
+  // device load, in Max's order: the window's loadbang, then live.thisdevice (Dict name, then init and active)
+  win.filter((w) => bigTargets.includes(w.box.id)).forEach((w) => w.v.send('bigview', 1)); pump();
+  strip.send('dictname', dictName); win.forEach((w) => w.v.send('dictname', dictName)); pump();
+  strip.send('init'); strip.send('active', 1); pump();
+  let clock = Date.now();
+  const tick = (ms = 250) => { clock += ms; const real = Date.now; strip.ctx.Date.now = () => clock; try { strip.tasks.forEach((t) => t.fn()); } finally { strip.ctx.Date.now = real; } pump(); };
+  return { strip, top: win[0].v, lanes: win[1].v, dictName, dicts, tick, pump, wiring: { bigTargets: bigTargets.length, toSync, winViews: win.length } };
 }

@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import vm from 'node:vm';
-import { liveSet, loadDevice, table } from './lib/pedals-sim.mjs';
+import { liveSet, loadDevice, table, deviceModel } from './lib/pedals-sim.mjs';
 import { readPatch } from './lib/src.mjs';
 
 const src = (f) => readFileSync(new URL(`../src/pedals/${f}`, import.meta.url), 'utf8');
@@ -272,4 +272,92 @@ test('Pedals-only skins: text and values keep their contrast in every Live theme
   const patch = readPatch('Spektra XenoPineal').patcher, skin = patch.boxes.find(({ box }) => box.varname === 'Skin').box.saved_attribute_attributes.valueof;
   assert.equal(skin.parameter_enum[skin.parameter_initial[0]], 'Psychedelic');
   for (const name of ['Spektra', 'Spektra Pump']) { const sk = readPatch(name).patcher.boxes.find(({ box }) => box.varname === 'Skin').box.saved_attribute_attributes.valueof; assert.equal(sk.parameter_initial[0], 0, name + ' stays Classic'); assert.equal(sk.parameter_enum.length, 6); }
+});
+
+// ---------------------------------------------------------------- Big View (1.6.1): the window as Max opens it
+// The strip and the window's two views run the scripts embedded in the built .amxd, wired as the patch wires them
+// (tests/lib/pedals-sim.mjs deviceModel). maxPaint() draws only what Max would: nothing unless mgraphics.init() ran
+// and coordinates are in pixels (1.6.0's scripts never called init, so the window stayed empty).
+const XP = () => readPatch('Spektra XenoPineal');
+const PEDAL_LABELS = ['Seed', 'Roll', 'Acid', 'Scale', 'Phase', 'Mutate', 'Fill', 'Chance', 'Arc', 'Trip'];
+const LANE_LABELS = ['Kick', 'Bass', 'Acid', 'Lead', 'Hats', 'Stab'];
+function shown(view) {
+  const ops = view.maxPaint();
+  assert.ok(ops, 'Max paints the view (mgraphics initialised, pixel coordinates)');
+  return { ops, text: ops.filter((o) => o[0] === 'show_text').map((o) => o[1]) };
+}
+function fullBoard(m, msg) {
+  const top = shown(m.top), lanes = shown(m.lanes);
+  PEDAL_LABELS.forEach((l) => assert.ok(top.text.includes(l), `${msg}: the window shows the ${l} pedal`));
+  LANE_LABELS.forEach((l) => assert.ok(lanes.text.includes(l), `${msg}: the window shows the ${l} lane`));
+  assert.ok(top.ops.length > 500 && lanes.ops.length > 1000, `${msg}: a full drawing (${top.ops.length} + ${lanes.ops.length} calls)`);
+  return { top: top.text.join('|'), lanes: lanes.text.join('|') };
+}
+const kitIndex = (name) => loadDevice(null).ctx.PedalsCore.pack().kits.findIndex((k) => k.name.startsWith(name));
+
+test('Big View: the patch wires the window as the model assumes, and every view script initialises mgraphics', () => {
+  const m = deviceModel(liveSet(), XP());
+  assert.deepEqual(JSON.parse(JSON.stringify(m.wiring)), { bigTargets: 2, toSync: ['sync'], winViews: 2 });
+  for (const v of [m.strip, m.top, m.lanes]) assert.deepEqual(JSON.parse(JSON.stringify({ i: v.gfx.inited, r: v.gfx.props.relative_coords, f: v.gfx.props.autofill })), { i: true, r: 0, f: 0 });
+  // every v8ui in every device: the same three lines the Spektra views have always had
+  for (const name of ['Spektra', 'Spektra Pump', 'Spektra XenoPineal']) {
+    const all = []; const walk = (bx) => bx.forEach(({ box }) => { if (box.maxclass === 'v8ui') all.push(box); if (box.patcher && box.patcher.boxes) walk(box.patcher.boxes); });
+    walk(readPatch(name).patcher.boxes);
+    assert.ok(all.length > 0);
+    all.forEach((b) => assert.match(b.textfile.text, /mgraphics\.init\(\);\s*mgraphics\.relative_coords = 0;\s*mgraphics\.autofill = 0;/, `${name}: ${b.filename} initialises mgraphics`));
+  }
+});
+
+test('Big View: a fresh device shows the full board and lanes at once, then its own state from the strip', () => {
+  const m = deviceModel(liveSet({ trackName: 'Bass' }), XP());
+  fullBoard(m, 'before the first sync');                       // the window's default state, no other action
+  m.tick();                                                     // the strip writes the Dict; "sync" reaches the window as a bang
+  assert.equal(JSON.stringify(m.top.ctx.REMOTE.S), JSON.stringify(m.strip.ctx.core().state()), 'the window shows the strip\'s state');
+  assert.equal(JSON.stringify(m.lanes.ctx.REMOTE.S), JSON.stringify(m.strip.ctx.core().state()));
+  const b = fullBoard(m, 'after the sync');
+  assert.match(b.top, /kit Prog roll/);
+  assert.equal(m.lanes.ctx.REMOTE.dev.lane, 'bass');
+});
+
+test('Big View follows a Kit change, opened before and after it', () => {
+  const k = kitIndex('Full-on');
+  assert.ok(k > 0);
+  const before = deviceModel(liveSet(), XP()); before.tick(); fullBoard(before, 'opened before');
+  before.strip.send('k', 'Kit', k); before.tick();
+  const name = before.strip.ctx.PedalsCore.pack().kits[k].name;
+  assert.match(fullBoard(before, 'after the change').top, new RegExp('kit ' + name.split(' ')[0]));
+  const after = deviceModel(liveSet(), XP()); after.strip.send('k', 'Kit', k); after.tick();
+  assert.match(fullBoard(after, 'opened after').top, new RegExp('kit ' + name.split(' ')[0]));
+  // an edit in the window goes to the strip and comes back
+  before.top.send('act', JSON.stringify(['toggle', 'acid'])); before.pump(); before.tick();
+  assert.equal(before.top.ctx.REMOTE.S.pedals.acid.on, before.strip.ctx.core().state().pedals.acid.on);
+});
+
+test('Big View after reopening the Set, and with two devices on two tracks (each window shows its own device)', () => {
+  const a = deviceModel(liveSet({ trackName: 'Acid' }), XP()); a.strip.send('k', 'Kit', 3); a.tick();
+  const saved = a.strip.ctx.getvalueof();
+  const re = deviceModel(liveSet({ trackName: 'Acid' }), XP()); re.strip.ctx.setvalueof(saved); re.tick();
+  assert.equal(JSON.stringify(re.top.ctx.REMOTE.S), JSON.stringify(a.strip.ctx.core().state()), 'the reopened window shows the saved state');
+  fullBoard(re, 'reopened');
+  const dicts = new Map();
+  const d1 = deviceModel(liveSet({ trackName: 'Kick' }), XP(), { id: '2001', dicts }), d2 = deviceModel(liveSet({ trackName: 'Acid' }), XP(), { id: '2002', dicts });
+  d1.strip.send('k', 'Kit', 3); d1.tick(); d2.tick();
+  assert.notEqual(d1.dictName, d2.dictName);
+  assert.equal(d1.lanes.ctx.REMOTE.dev.lane, 'kick'); assert.equal(d2.lanes.ctx.REMOTE.dev.lane, 'acid');
+  assert.equal(d1.top.ctx.REMOTE.S.kit, d1.strip.ctx.core().state().kit);
+  assert.equal(d2.top.ctx.REMOTE.S.kit, d2.strip.ctx.core().state().kit);
+  assert.notEqual(d1.top.ctx.REMOTE.S.kit, d2.top.ctx.REMOTE.S.kit, 'a Kit change on one device stays in its own window');
+  fullBoard(d1, 'device 1'); fullBoard(d2, 'device 2');
+});
+
+test('Big View window opens in presentation: only its two views show, helpers and cords hidden, no resize', () => {
+  const P = XP().patcher, sub = P.boxes.find(({ box }) => box.varname === 'SpektraXenoPineal').box.patcher;
+  assert.equal(sub.openinpresentation, 1);
+  const shownBoxes = sub.boxes.map(({ box }) => box).filter((b) => b.presentation);
+  assert.deepEqual(shownBoxes.map((b) => b.maxclass), ['v8ui', 'v8ui']);
+  shownBoxes.forEach((b) => assert.deepEqual(b.presentation_rect, b.patching_rect));
+  sub.boxes.map(({ box }) => box).filter((b) => !b.presentation).forEach((b) => assert.equal(b.hidden, 1, `${b.text || b.maxclass} hidden`));
+  sub.lines.forEach(({ patchline }) => assert.equal(patchline.hidden, 1));
+  const win = P.boxes.find(({ box }) => box.maxclass === 'message' && /^window flags float/.test(box.text) && /Spektra XenoPineal$/.test(box.text)).box;
+  assert.match(win.text, /window flags nogrow/);
 });

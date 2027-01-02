@@ -106,6 +106,8 @@ WindowFit.prototype.step = function (jsthis, now) {
     else if (now - this.since < FIT_SETTLE_MS && now - this.applied < FIT_MAX_MS) return false;
     if (Math.abs(r[2] - r[0] - bw) <= 1 && Math.abs(r[3] - r[1] - bh) <= 1 && r[0] === 0 && r[1] === 0) return false;
     try { jsthis.box.rect = [0, 0, bw, bh]; } catch (e2) { return false; }
+    // windows open in presentation: keep the presentation rect equal to the patching rect (v8ui needs both the same)
+    try { jsthis.box.setboxattr("presentation_rect", [0, 0, bw, bh]); } catch (e3) { }
     this.applied = now; this.writes++;
     return true;
 };
@@ -8137,6 +8139,10 @@ function ondblclick(x, y) {
  */
 inlets = 1;
 outlets = 1;
+// mgraphics drawing (pixel coordinates, nothing filled unless asked): without init() v8ui never calls paint()
+mgraphics.init();
+mgraphics.relative_coords = 0;
+mgraphics.autofill = 0;
 var ROLE = "strip", CORE = null, FALLBACK = null, REMOTE = { S: null, dev: null, ver: 0 }, DICT = "", BEAT = { b: 0, playing: 0 };
 function coreIO() {
     return { out: function () { outlet(0, Array.prototype.slice.call(arguments)); }, LiveAPI: typeof LiveAPI !== "undefined" ? LiveAPI : null,
@@ -8203,6 +8209,8 @@ function anything() {
     VIEW.dirty = true;
     return r;
 }
+// the strip's "sync" arrives as a bang: [route ... sync] strips the selector before [s ---pedals_sync]
+function bang() { if (ROLE !== "strip") readDict(); }
 function readDict() {
     if (!DICT || typeof Dict === "undefined") return;
     try { var d = new Dict(DICT), s = d.get("state"), dv = d.get("dev"); if (s) { REMOTE.S = JSON.parse(String(s)); REMOTE.dev = dv ? JSON.parse(String(dv)) : null; REMOTE.ver++; VIEW.dirty = true; } } catch (e) { }

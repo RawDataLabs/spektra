@@ -114,6 +114,19 @@ function v8ui(p, file, rect, prect, annotation, o = {}) {
   return p.add(box);
 }
 
+// A floating window's patcher: it opens in presentation, where only its v8ui views show (presentation rect = patching
+// rect, as v8ui needs for mouse and redraw); the helper objects and their cords stay out of presentation and hidden.
+function windowPatcher(p, w, h, title) {
+  for (const { box } of p.boxes) {
+    if (box.maxclass === 'v8ui') { box.presentation = 1; box.presentation_rect = [...box.patching_rect]; }
+    else box.hidden = 1;
+  }
+  for (const { patchline } of p.lines) patchline.hidden = 1;
+  return { fileversion: 1, appversion: APPVERSION, classnamespace: 'box', rect: [120, 120, w, h], bglocked: 0, openinpresentation: 1,
+    default_fontsize: 10.0, default_fontname: 'Arial Bold', gridsize: [8, 8], toolbarvisible: 0, enablehscroll: 0, enablevscroll: 0,
+    boxanimatetime: 500, title, boxes: p.boxes, lines: p.lines };
+}
+
 function floatingWindow(title, w, h, file, annotation, recv, o = {}) {
   const p = new Patch(`${o.prefix}-`);
   p.add({ maxclass: 'inlet', numinlets: 0, numoutlets: 1, outlettype: [''], patching_rect: [w + 20, 10, 30, 30], comment: 'pcontrol' });
@@ -126,18 +139,16 @@ function floatingWindow(title, w, h, file, annotation, recv, o = {}) {
   const rwin = p.obj(`r ${o.win}`, [w + 20, 240, 120, 22], 1, 1, ['']);
   const tp = p.obj('thispatcher', [w + 20, 270, 80, 22], 1, 2, ['', ''], { save: ['#N', 'thispatcher', ';', '#Q', 'end', ';'] });
   p.wire(rwin, 0, tp, 0);
-  return { fileversion: 1, appversion: APPVERSION, classnamespace: 'box', rect: [120, 120, w, h], bglocked: 0, openinpresentation: 0,
-    default_fontsize: 10.0, default_fontname: 'Arial Bold', gridsize: [8, 8], toolbarvisible: 0, enablehscroll: 0, enablevscroll: 0,
-    boxanimatetime: 500, title, boxes: p.boxes, lines: p.lines };
+  return windowPatcher(p, w, h, title);
 }
 
 // a button that opens a floating subpatcher window
-function windowButton(p, btn, sub, x, y, title, winRecv, varname) {
+function windowButton(p, btn, sub, x, y, title, winRecv, varname, flags = '') {
   const t = p.obj('t b b', [x, y, 40, 22], 1, 2, B(2));
   const mOpen = p.msg('open', [x + 40, y + 30, 40, 22]);
   const pc = p.obj('pcontrol', [x + 40, y + 60, 60, 22], 1, 1, ['']);
   const sp = p.obj(`p ${varname}`, [x + 40, y + 90, 110, 22], 1, 0, [], { patcher: sub, varname });
-  const mWin = p.msg(`window flags float, window exec, title ${title}`, [x - 200, y + 30, 230, 22]);
+  const mWin = p.msg(`window flags float,${flags ? ` window flags ${flags},` : ''} window exec, title ${title}`, [x - 200, y + 30, 230, 22]);
   const sWin = p.obj(`s ${winRecv}`, [x - 200, y + 60, 120, 22], 1, 0);
   p.wire(btn, 0, t, 0); p.wire(t, 1, mOpen, 0); p.wire(mOpen, 0, pc, 0); p.wire(pc, 0, sp, 0);
   p.wire(t, 0, mWin, 0); p.wire(mWin, 0, sWin, 0);
@@ -465,9 +476,7 @@ function pedalsWindow() {
   const rwin = p.obj('r ---pedals_win', [w + 20, 240, 120, 22], 1, 1, ['']);
   const tp = p.obj('thispatcher', [w + 20, 270, 80, 22], 1, 2, ['', ''], { save: ['#N', 'thispatcher', ';', '#Q', 'end', ';'] });
   p.wire(rwin, 0, tp, 0);
-  return { fileversion: 1, appversion: APPVERSION, classnamespace: 'box', rect: [120, 120, w, h], bglocked: 0, openinpresentation: 0,
-    default_fontsize: 10.0, default_fontname: 'Arial Bold', gridsize: [8, 8], toolbarvisible: 0, enablehscroll: 0, enablevscroll: 0,
-    boxanimatetime: 500, title: 'Spektra XenoPineal', boxes: p.boxes, lines: p.lines };
+  return windowPatcher(p, w, h, 'Spektra XenoPineal');
 }
 
 function pedalsPatcher() {
@@ -624,7 +633,7 @@ function pedalsPatcher() {
   const big = liveParam(p, 'live.text', 1, 2, ['', ''], { long: 'Big View', short: 'Big View', type: 2, enumv: ['val1', 'val2'], invisible: 2, buttonMode: 'Momentary',
     rect: [1500, 30, 104, 16], prect: [col, 146, 104, 16], annotation: 'Open the big window: the pedalboard and the lane stack (every lane of the kit; the highlighted one is this device\'s).',
     extra: { mode: 0, text: '\u2922 Big View', texton: '\u2922 Big View' } });
-  windowButton(p, big, pedalsWindow(), 1500, 60, 'Spektra XenoPineal', '---pedals_win', 'SpektraXenoPineal');
+  windowButton(p, big, pedalsWindow(), 1500, 60, 'Spektra XenoPineal', '---pedals_win', 'SpektraXenoPineal', 'nogrow');   // its two views keep their size
   label(p, 'Lane', [col, 27, 32, 16], [1300, 120, 40, 18]);
   label(p, 'Kit', [col, 65, 32, 16], [1300, 150, 40, 18]);
   label(p, 'Auto', [col, 83, 32, 16], [1300, 180, 40, 18]);

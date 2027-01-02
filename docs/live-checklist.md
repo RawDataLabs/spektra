@@ -184,6 +184,7 @@ Then try, one at a time, and note which one stops it:
 Set: 4 MIDI tracks named *Kick* (Drum Rack with pads named *Kick*, *Closed Hat*, *Open Hat*, *Clap*), *Bass* (Simpler or a synth), *Acid* (a synth), *Hats* (the same Drum Rack). Spektra XenoPineal first on each. Tempo 144, 4/4.
 
 - [ ] **Load:** each strip shows its instrument and lane: *Kick → 36 Kick*, *Bass (from the track name)*, *Hats → 42 Closed Hat / open 46*. The Pad menu lists the Drum Rack's pads. Kit *Prog roll · F minor 144*, Scale pedal *F Minor*, Play off, Write 16 bars, Thru on. No notes while stopped.
+- [ ] **Big View on a new Set (1.6.1):** a new Set with no Spektra anywhere, one MIDI track, XenoPineal on it. Open **⤢ Big View** before anything else: the window shows the pedalboard and the lane stack at once (no patch objects, no cords), and can't be resized. Change the Kit in the strip: the window follows within a second. Close and reopen it, save and reopen the Set: the same. With XenoPineal on two tracks, each Big View shows its own device's lane highlighted and kit.
 - [ ] **Play:** press Play on all four and start the transport. The lanes play in time with the metronome from bar 1, with no stuck notes after stop. Start at bar 9: notes from bar 10 on are right.
 - [ ] **Live changes:** footswitch Acid off on the Acid track: the next bar changes. Press Fill: a fill at the end of the next bar. Press Mutate: the Bloom window grows a branch. Sweep Trip: the ghost arcs move.
 - [ ] **Thru:** play the keyboard into the Bass track: notes pass with Thru on, not with it off.

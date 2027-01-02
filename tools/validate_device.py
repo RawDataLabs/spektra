@@ -133,6 +133,37 @@ def walk(p: dict):
             yield from walk(b["box"]["patcher"])
 
 
+def check_windows(p: dict, pre: str, path: str = "") -> int:
+    """Floating windows (a subpatcher with a thispatcher and v8ui views) open in presentation, where only the
+    v8ui views show: presentation rect = patching rect, inside the window; helpers and cords hidden, out of it."""
+    found = 0
+    for b in p["boxes"]:
+        bx = b["box"]
+        sub = bx.get("patcher")
+        if not sub or sub.get("classnamespace") != "box":
+            continue
+        where = f"{path}{bx.get('varname') or bx.get('text')}"
+        inner = [c["box"] for c in sub["boxes"]]
+        if any(c.get("text") == "thispatcher" for c in inner) and any(c["maxclass"] == "v8ui" for c in inner):
+            found += 1
+            w, h = sub["rect"][2], sub["rect"][3]
+            if sub.get("openinpresentation") != 1:
+                err(pre + f"window {where}: must open in presentation")
+            for c in inner:
+                if c["maxclass"] == "v8ui":
+                    r = c.get("presentation_rect")
+                    if not c.get("presentation") or r != c["patching_rect"]:
+                        err(pre + f"window {where}: v8ui {c['id']} not in presentation at its patching rect")
+                    elif r[0] < 0 or r[1] < 0 or r[0] + r[2] > w or r[1] + r[3] > h:
+                        err(pre + f"window {where}: v8ui {c['id']} {r} outside the window {w}x{h}")
+                elif c.get("presentation") or not c.get("hidden"):
+                    err(pre + f"window {where}: helper {c['id']} ({c.get('text', c['maxclass'])}) must be hidden and out of presentation")
+            if any(not l["patchline"].get("hidden") for l in sub["lines"]):
+                err(pre + f"window {where}: patch cords must be hidden")
+        found += check_windows(sub, pre, where + "/")
+    return found
+
+
 def check_device(name: str, width: int, hidden: set, automated: set, kind: bytes) -> None:
     amxd, maxpat = ROOT / "devices" / f"{name}.amxd", ROOT / "build" / f"{name}.maxpat"
     pre = f"[{name}] "
@@ -162,6 +193,8 @@ def check_device(name: str, width: int, hidden: set, automated: set, kind: bytes
     if top["project"]["amxdtype"] != int.from_bytes(kind, "big"):
         err(pre + f"project.amxdtype is not {TYPE_NAMES[kind]}")
 
+    windows = check_windows(top, pre)
+    top_ids = {b["box"]["id"] for b in top["boxes"]}
     longnames, params, varnames, sends, recvs, scripts = set(), [], set(), set(), set(), []
     for bx in walk(top):
         if bx.get("varname"):
@@ -173,7 +206,7 @@ def check_device(name: str, width: int, hidden: set, automated: set, kind: bytes
             recvs.add(words[1])
         if bx["maxclass"] == "message":
             scripts += [m.split()[2] for m in bx["text"].split(",") if m.split()[:1] == ["script"] and len(m.split()) > 2]
-        if bx.get("presentation"):
+        if bx.get("presentation") and bx["id"] in top_ids:   # the device strip (windows: check_windows)
             r = bx["presentation_rect"]
             if any(v != int(v) for v in r):
                 err(pre + f"{bx['id']}: presentation_rect not whole pixels {r}")
@@ -228,6 +261,7 @@ def check_device(name: str, width: int, hidden: set, automated: set, kind: bytes
     classes = sorted({class_of(b) for b in walk(top)})
     notes.append(pre + f"classes: {', '.join(classes)}")
     notes.append(pre + "parameters: " + "; ".join(f"{a} ({b}) vis={c} init={d}" for a, b, c, d in params))
+    notes.append(pre + f"floating windows: {windows}, in presentation")
     notes.append(pre + f"boxes: {sum(1 for _ in walk(top))}, maxdevtools text: tests/out/{name}.amxd.txt ({len(text)} chars), "
                  + ("OK" if len(errors) == n0 else f"{len(errors) - n0} problem(s)"))
 
