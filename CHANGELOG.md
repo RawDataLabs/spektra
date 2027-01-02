@@ -16,6 +16,17 @@
 - Parameter names, saved state and the data devices share with each other are the same as in the private 2.2.3, so Live Sets made with it should open as before.
 - [Spektra Alien](experiments/alien-skins/README.md) has its own version line. It wasn't renumbered.
 
+## Unreleased
+
+- **Spektra XenoPineal**, a new MIDI effect ([reference](docs/reference.md#spektra-xenopineal)): nine chained pedals (Seed, Roll, Acid, Scale, Phase, Mutate, Fill, Chance, Arc) and the Trip expression pedal generate psy and tek patterns from the Spektra pack (10 kits, 8 automation curves) for the track the device sits on.
+  - **Play** generates in time with Live: the script fills a one-bar-ahead table, a transport-synced metro plays it through makenote.
+  - **Write clip** (selected clip: Replace or Merge; empty slot: a new 1–64 bar clip), **Write arrangement** (at sections or locators) and **Transform clip** (Scale, Acid, Chance as note probability, Mutate, Phase, Fill) write through documented Live Object Model calls; **Revert last write** undoes a write in one press.
+  - Drum Rack aware: lanes map to pads by name, with a pad override; pitched lanes play in the set key on Simpler or synths.
+  - Pedal knobs, footswitches, Trip, Play, Fill and Mutate are automatable, in Push banks. Big View window with the pedalboard and the lane stack.
+  - Ten skins: four of its own that draw the pedals as stompboxes (Psychedelic, the default; Tek Industrial; Rave Metal; New Age), Classic and the five Spektra skins. Calm freezes them. Spektra and Spektra Pump keep their six skins and Classic as the default.
+  - Clip-envelope automation is not included: the Live 12 API reference has no call for it.
+- Tests for the pattern engine, the pack and the device core, with a dry run of every Live API write against a mocked Live Set. The validator and the headless render cover the third device.
+
 ## 1.5.1
 
 Spektra shows the latency of the devices placed before it. [Download](https://github.com/RawDataLabs/spektra/releases/tag/v1.5.1) · [guide for this version](https://rawdatalabs.github.io/spektra/v1.5.1/guide/) · [known issues](docs/reference.md#known-issues-in-151)

@@ -11,7 +11,15 @@ src/spektra/
 src/pump/
   pump-ui.js             Spektra Pump curve editor (mgraphics)
   pump.genexpr           gen~ ducker (curve + LR4 crossover)
-src/shared/              used by both devices
+src/pedals/              Spektra XenoPineal (MIDI effect)
+  patterns.js            genre patterns (from the guide) + the original lead / hats / stab lanes
+  engine.js              the pedal chain, Arc, bar windows, Transform, MIDI files
+  pack.js                the Spektra pack (kits, patterns, automation curves) and its loader
+  core.js                the device core: parameters, the bar table, instrument scan, Live API writes
+  common.js, pedals-ui.js, lanes-ui.js   drawing (shared with the browser mockup)
+  pedal-skins.js         XenoPineal's four stompbox skins (Psychedelic, Tek Industrial, Rave Metal, New Age)
+  device-ui.js           the v8ui glue: strip (owns the core) and window roles
+src/shared/              used by the devices
   group-core.js          group analysis (publisher, pair, matrix, pitch, phase, xcorr, clash)
   group-store.js         group store: flat buffer layout + Dict registry
   group-glue.js          groupSource() for the views (Max only)
@@ -27,8 +35,8 @@ tools/
   shot.mjs               headless Chrome screenshots of the mockups
   render-devices.mjs     headless render of every skin through the scripts in devices/*.amxd
   setup-validator.sh     fetches Ableton's maxdevtools at a pinned commit
-  validate_device.py     round-trip + structure validation of both devices
-tests/                   DSP, group analysis, publisher, Group window stability, Pump gen~ and UI
+  validate_device.py     round-trip + structure validation of the three devices
+tests/                   DSP, group analysis, publisher, Group window stability, Pump gen~ and UI, XenoPineal (engine, pack, core, mocked Live API)
 experiments/alien-skins/ Spektra Alien: its own version line, base device and build
 experiments/mockups/     sources of the interactive pages
 site/                    the website (GitHub Pages)
@@ -41,7 +49,7 @@ Node 22 or later. There are no npm dependencies.
 
 ```sh
 npm run build            # devices/, build/ and the interactive pages
-npm test                 # 169 tests; 2 mixed-version tests are skipped unless
+npm test                 # 185 tests; 2 mixed-version tests are skipped unless
                          # SPEKTRA_OLD=<folder with an older build's spektra.js> is set
 npm run setup:validator  # once: fetches Ableton's maxdevtools (MIT) into maxdevtools/
 npm run validate         # needs Python 3.12 or later

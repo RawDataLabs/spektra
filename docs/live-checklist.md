@@ -179,6 +179,25 @@ Then try, one at a time, and note which one stops it:
 2. Open Big View and leave it open.
 3. Remove the Spektras on other tracks one by one, and note the count at which the flicker stops.
 
+## Spektra XenoPineal (unreleased)
+
+Set: 4 MIDI tracks named *Kick* (Drum Rack with pads named *Kick*, *Closed Hat*, *Open Hat*, *Clap*), *Bass* (Simpler or a synth), *Acid* (a synth), *Hats* (the same Drum Rack). Spektra XenoPineal first on each. Tempo 144, 4/4.
+
+- [ ] **Load:** each strip shows its instrument and lane: *Kick → 36 Kick*, *Bass (from the track name)*, *Hats → 42 Closed Hat / open 46*. The Pad menu lists the Drum Rack's pads. Kit *Prog roll · F minor 144*, Scale pedal *F Minor*, Play off, Write 16 bars, Thru on. No notes while stopped.
+- [ ] **Play:** press Play on all four and start the transport. The lanes play in time with the metronome from bar 1, with no stuck notes after stop. Start at bar 9: notes from bar 10 on are right.
+- [ ] **Live changes:** footswitch Acid off on the Acid track: the next bar changes. Press Fill: a fill at the end of the next bar. Press Mutate: the Bloom window grows a branch. Sweep Trip: the ghost arcs move.
+- [ ] **Thru:** play the keyboard into the Bass track: notes pass with Thru on, not with it off.
+- [ ] **Automation menu:** *Acid density build* on the Acid track: the Density knob (marked A) steps up every 8 bars while playing.
+- [ ] **Write clip, new:** select an empty slot on the Bass track, Write clip: a 16-bar clip *XenoPineal Bass · Prog roll…* with notes in F minor. Revert deletes it.
+- [ ] **Write clip, Replace / Merge:** select that clip, change the kit, Write clip: notes replaced. Merge: old notes stay, new ones added. Select a clip on another track: the strip says to select a clip on this track, nothing changes.
+- [ ] **Write arrangement:** Arrange At *Sections* on the Acid track: six clips at bars 1, 17, 33, 65, 81, 113 named *Acid · Intro* … *Acid · Outro*; the drops busier than intro and break. Add locators *Intro* (bar 1), *Drop* (bar 9), *Break* (bar 25), Arrange At *Locators*: three clips on them. Revert deletes them.
+- [ ] **Transform:** select a hand-played MIDI clip on the Bass track, Transform clip: notes move into F minor, off-beat notes get 85% probability in the clip's note view, velocity range set. With Fill on, fill notes in the last bar. Revert restores the clip exactly.
+- [ ] **Undo:** after each write, note how many Cmd+Z steps Live needs to undo it (expected 1–3; Revert is always one press).
+- [ ] **Push:** the banks *Acid*, *Chance*, *Seed Roll*, *Fill Arc*, *Pedals 1*, *Pedals 2* show the pedal parameters; automating *Acid Accent* in a clip moves the knob in the display.
+- [ ] **Save / reopen:** move a pedal in the chain, edit steps in the Big View, change the kit, save, close, reopen: chain, steps, kit, lane and pad override come back; no kit reload over the edits.
+- [ ] **Skins:** a new XenoPineal opens in Psychedelic (Spektra and Pump stay Classic). All ten skins in the strip and the Big View, in Live's dark, mid and light themes: labels and values readable, LEDs clearly on or off, Tek's strobe on the beat only while playing. Calm stops every skin's motion.
+- [ ] **Instrument change:** swap the Drum Rack for Simpler on the Kick track: the strip shows Simpler and the kick plays C3.
+
 ## Check in Live and Max
 
 Everything above. In particular:

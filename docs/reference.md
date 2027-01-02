@@ -191,6 +191,70 @@ Until Follow has what it needs, the display says what is missing:
 
 When you stop the transport, the last analysed shapes stay on screen.
 
+## Spektra XenoPineal
+
+*Unreleased: in `devices/` on this branch, not in a release yet.*
+
+A Max for Live **MIDI effect** that generates patterns for the track it sits on. Nine pedals, chained left to right, turn a pattern from the Spektra pack into what the track plays: Seed, Roll, Acid, Scale, Phase, Mutate, Fill, Chance and Arc, plus the **Trip** expression pedal that sweeps all of them. One device plays one lane (Kick, Bass, Acid, Lead, Lead 2, Hats or Stab); put one on each track you want to generate.
+
+### Setup
+
+1. Drag **Spektra XenoPineal** onto a MIDI track, before the instrument (Drum Rack, Simpler or a synth).
+2. **Lane** on *Auto* picks the lane from the track name (*kick*, *bass*, *acid*, *lead*, *lead 2*, *hat*, *stab*), or choose it.
+3. Pick a **Kit** (default *Prog roll · F minor 144*). Tempo comes from Live, the key and mode from the kit, shown on the Scale pedal.
+4. Use one of the modes below.
+
+### Modes
+
+| Mode | What it does | Live Object Model calls |
+|---|---|---|
+| **Play** | While Live's transport runs, the device generates notes in time with the song. Footswitches, knobs, Trip, **Fill** and **Mutate** change the next notes at once. Play is off until you press it. | none (MIDI out only) |
+| **Write clip** | Writes the lane into the clip selected on this track, over its loop: **Replace** its notes or **Merge** with them. With an empty Session slot of this track selected instead, it makes a new clip of **Write Length** (1–64 bars, default 16) there. | `Song.View.detail_clip`, `Clip.get_all_notes_extended`, `Clip.remove_notes_extended` (Replace), `Clip.add_new_notes`; new clip: `Song.View.highlighted_clip_slot`, `ClipSlot.create_clip`, `Clip.add_new_notes`, `Clip.name` |
+| **Write arrangement** | One clip per section on this track, each at its section's energy. **Arrange At** *Sections*: intro 16, build 16, drop 32, break 16, drop 2 32, outro 16 bars from the start. *Locators*: one clip from each locator to the next (names like *intro*, *build*, *drop*, *break*, *outro* set the energy). Live replaces what is already on the track in those ranges. | `Song.cue_points`, `CuePoint.time` / `name`, `Track.create_midi_clip`, `Track.arrangement_clips`, `Clip.add_new_notes`, `Clip.name` |
+| **Transform clip** | The pedals that are on change the notes of the clip selected on this track: Scale (pitch into the mode), Acid (accents, slides, octaves), Chance (Live's note *probability* and velocity range), Mutate (seeded pitch and accent changes, rhythm as muted notes), Phase (notes drift later per cycle), Fill (adds notes at the fill bars). | `Clip.get_all_notes_extended`, `Clip.apply_note_modifications`, `Clip.add_new_notes` (Fill only) |
+| **Revert last write** | Puts back the notes of the last clip written or transformed, deletes a clip it created, or deletes the arrangement clips it wrote. | `Clip.remove_notes_by_id`, `Clip.add_new_notes`, `ClipSlot.delete_clip`, `Track.delete_clip` |
+
+**Automation mode is left out.** Writing a pack curve as a clip envelope needs `Clip.automation_envelope` / `create_automation_envelope` and `AutomationEnvelope.insert_step`, and none of them is in the [Live 12 Live Object Model reference](https://docs.cycling74.com/apiref/lom/) (checked against the LOM for Live 12.4.5). The **Automation** menu instead moves the pedals' own knobs while Play runs (marked *A* on the knobs); it doesn't write Live automation.
+
+**Undo.** The Live 12 reference has no call to group several API calls into one undo step (no `begin_undo_step` / `end_undo_step` on `Song`), so Live may list one write as two or three undo steps. **Revert last write** undoes the whole write in one press. Transform without Fill is a single `apply_note_modifications` call.
+
+References: [Clip](https://docs.cycling74.com/apiref/lom/clip/), [ClipSlot](https://docs.cycling74.com/apiref/lom/clipslot/), [Track](https://docs.cycling74.com/apiref/lom/track/), [Song](https://docs.cycling74.com/apiref/lom/song/), [Song.View](https://docs.cycling74.com/apiref/lom/song_view/), [CuePoint](https://docs.cycling74.com/apiref/lom/cuepoint/), [Device](https://docs.cycling74.com/apiref/lom/device/), [RackDevice](https://docs.cycling74.com/apiref/lom/rackdevice/), [DrumPad](https://docs.cycling74.com/apiref/lom/drumpad/).
+
+### Instrument
+
+XenoPineal looks at the first instrument after it on the track (`Track.devices`, `Device.type`, `class_name`, `can_have_drum_pads`; reads only) and again whenever the track's devices change.
+
+- **Drum Rack:** the pads that hold something (`RackDevice.drum_pads`, `DrumPad.name` / `note` / `chains`) are matched by name: Kick to *kick* / *bd*, Hats to *closed* / *hh* / *hat* (open hats to *open* / *oh*), Stab to *stab* / *perc* / *clap* / *snare*. The **Pad** menu overrides the match for this device's lane. Pitched lanes play their notes as they are.
+- **Simpler or a synth:** pitched lanes play in the set key and mode. Kick and Hats play C3 (Simpler's root), so a one-shot plays at its own pitch.
+- The strip shows the instrument, the lane's mapping and the last write.
+
+### Controls
+
+| Control | What it does |
+|---|---|
+| The pedals (display) | Each pedal: LED = on/off, knobs, a one-line label, a footswitch. Drag a knob, click a footswitch, drag a pedal's name to move it in the chain. **Fill**'s footswitch plays a fill on the next bar end. |
+| Trip | The expression pedal: sweeps a macro across the pedals (ghost arcs show where it takes each knob). |
+| Play | Generate while the transport runs. |
+| Lane / Pad | Which lane this device plays (*Auto* = from the track name) and the Drum Rack pad override. |
+| Kit / Automation | A Spektra pack kit (patterns for every lane, key, mode); a pack curve that moves its pedals while playing. |
+| Write Length, Write Target, Arrange At | Options of the write modes (above). |
+| Write clip, Write arrangement, Transform clip, Revert last write | The write modes. |
+| Fill / Mutate | A fill on the next bar end / a new seeded mutation (the Mutate pedal switches on). |
+| Thru | Incoming MIDI passes to the instrument (on) or only XenoPineal plays (off). |
+| Skin, Calm, ⤢ Big View | Ten skins. Four are XenoPineal's own and draw the pedals as stompboxes: **Psychedelic** (the default: oil-light swirls, rainbow interference, a kaleidoscope, jewel LEDs; it breathes with Trip and the beat), **Tek Industrial** (brushed and rusted steel, rivets, hazard stripes, stencil labels, 7-segment values, toggle switches, a short strobe on the beat), **Rave Metal** (chrome and holographic foil, neon edges, spiked knobs, a laser grid) and **New Age** (glass pedals with inner light, flower-of-life and Metatron lines, aurora, chakra-coloured LEDs). Then Classic and the five Spektra skins. All follow Live's dark, mid and light themes; **Calm** freezes them. The Big View window shows the pedalboard and the lane stack: every lane of the kit, the highlighted one is this device's. In it each skin is also a way to edit the lanes (Dome: rotate rings, Terrain: entry points on the Arc, Signal: swing, Glyph: reorder the chain, Bloom: the mutation tree). |
+
+Every pedal knob, footswitch, Trip, Play, Fill and Mutate is an automatable Live parameter, in Push banks *Acid*, *Chance*, *Seed Roll*, *Fill Arc*, *Pedals 1* and *Pedals 2*. The patterns, lane edits, chain order and mutation tree are saved with the Set (the *XenoPineal State* parameter).
+
+### How XenoPineal plays in time
+
+The JavaScript never schedules notes. It computes the next bar into a table (48 slots per beat, two bars in a ring). A metro synced to Live's transport (every 10 ticks) reads the song position from `transport`, looks up the slot and plays it through `makenote`, which sends each note-off. When a bar starts, the patch tells the script, which writes the bar after it into the other half. `flush` sends note-offs when the transport stops or Play goes off.
+
+### Limits
+
+- 4/4 only: the table counts four beats per bar.
+- After you start the transport at a new position, the first bar plays what was prepared for the stopped position.
+- One device plays one lane. Put one on each track.
+
 ## How it works
 
 ```mermaid

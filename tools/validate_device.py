@@ -1,4 +1,4 @@
-"""Validate the built Spektra devices (Spektra 1.0 and Spektra Pump).
+"""Validate the built Spektra devices (Spektra 1.0, Spektra Pump and Spektra XenoPineal).
 
 Checks, per device
   1. devices/<name>.amxd round-trips through Ableton's maxdevtools parser
@@ -27,11 +27,15 @@ from amxd_textconv import parse as amxd_parse  # noqa: E402
 from known_objects import known_objects  # noqa: E402
 from object_aliases import object_aliases  # noqa: E402
 
+# Spektra XenoPineal: the pedal knobs, footswitches, Trip, Play, Fill and Mutate are Automated and Stored (Push banks)
+PEDALS_AUTOMATED = set(["Acid Accent", "Acid Density", "Acid Octave", "Acid On", "Acid Slide", "Arc Bars", "Arc Depth", "Arc On", "Arc Shape", "Chance Cond", "Chance On", "Chance Prob", "Chance Vary", "Fill", "Fill Auto", "Fill Length", "Fill On", "Fill Type", "Mutate", "Mutate Amount", "Mutate On", "Mutate Slot", "Phase Drift", "Phase On", "Phase Ratio", "Phase Target", "Play", "Roll Amount", "Roll On", "Roll Ratchet", "Roll Style", "Scale Key", "Scale Mode", "Scale On", "Scale Shift", "Seed Genre", "Seed Lane", "Seed Morph", "Seed On", "Trip"])
 DEVICES = [
-    # name, device width, parameters that must be Hidden (all others Stored Only)
-    ("Spektra", 540, {"Freeze", "Reset Peak", "Big View", "Group Window"}),
-    ("Spektra Pump", 470, {"Preset", "Fit"}),
+    # name, device width, parameters that must be Hidden, parameters that must be Automated (all others Stored Only), type
+    ("Spektra", 540, {"Freeze", "Reset Peak", "Big View", "Group Window"}, set(), b"aaaa"),
+    ("Spektra Pump", 470, {"Preset", "Fit"}, set(), b"aaaa"),
+    ("Spektra XenoPineal", 1096, {"Write Clip", "Write Arrangement", "Transform", "Revert", "Big View"}, PEDALS_AUTOMATED, b"mmmm"),
 ]
+TYPE_NAMES = {b"aaaa": "Audio Effect Device", b"mmmm": "MIDI Effect Device"}
 GENS = {f: (ROOT / "src" / f).read_text() for f in ("spektra/counter.genexpr", "pump/pump.genexpr")}
 DEVICE_H = 169
 
@@ -40,7 +44,8 @@ DOC_CONFIRMED = {"v8ui"}  # https://docs.cycling74.com/reference/v8ui
 # classes whose inlet/outlet counts don't depend on arguments
 FIXED_COUNTS = {"message", "prepend", "live.dial", "live.tab", "live.menu", "live.text", "live.comment",
                 "live.thisdevice", "dspstate~", "buffer~", "pcontrol", "thispatcher", "sig~", "receive",
-                "inlet", "plugin~", "plugout~", "comment", "plugphasor~", "plugsync~", "speedlim"}
+                "inlet", "plugin~", "plugout~", "comment", "plugphasor~", "plugsync~", "speedlim",
+                "transport", "makenote", "flush", "midiformat", "midiin", "midiout", "coll", "umenu", "zl.iter", "change", "metro"}
 GEN_CLASSES = {"codebox", "out", "in"}
 
 errors: list[str] = []
@@ -128,15 +133,15 @@ def walk(p: dict):
             yield from walk(b["box"]["patcher"])
 
 
-def check_device(name: str, width: int, hidden: set) -> None:
+def check_device(name: str, width: int, hidden: set, automated: set, kind: bytes) -> None:
     amxd, maxpat = ROOT / "devices" / f"{name}.amxd", ROOT / "build" / f"{name}.maxpat"
     pre = f"[{name}] "
     chunks = read_chunks(amxd)
-    if chunks.get("ampf") != b"aaaa":
-        err(pre + "amxd: ampf is not an audio effect ('aaaa')")
+    if chunks.get("ampf") != kind:
+        err(pre + f"amxd: ampf is not {kind.decode()} ({TYPE_NAMES[kind]})")
     text = amxd_parse(str(amxd))  # Ableton's parser; raises on malformed files
-    if not text.startswith("Audio Effect Device"):
-        err(pre + "maxdevtools parse: not recognised as Audio Effect Device")
+    if not text.startswith(TYPE_NAMES[kind]):
+        err(pre + f"maxdevtools parse: not recognised as {TYPE_NAMES[kind]}")
     out = ROOT / "tests" / "out"
     out.mkdir(parents=True, exist_ok=True)
     (out / f"{name}.amxd.txt").write_text(text)
@@ -154,8 +159,8 @@ def check_device(name: str, width: int, hidden: set) -> None:
         err(pre + "device must open in presentation")
     if top.get("devicewidth") != width:
         err(pre + f"devicewidth {top.get('devicewidth')} != {width}")
-    if top["project"]["amxdtype"] != int.from_bytes(b"aaaa", "big"):
-        err(pre + "project.amxdtype is not audio effect")
+    if top["project"]["amxdtype"] != int.from_bytes(kind, "big"):
+        err(pre + f"project.amxdtype is not {TYPE_NAMES[kind]}")
 
     longnames, params, varnames, sends, recvs, scripts = set(), [], set(), set(), set(), []
     for bx in walk(top):
@@ -192,10 +197,10 @@ def check_device(name: str, width: int, hidden: set) -> None:
         if bx["maxclass"] == "codebox" and bx["code"] not in GENS.values():
             err(pre + "gen~ codebox differs from every .genexpr source")
     for ln, _, inv, _ in params:
-        want = 2 if ln in hidden else 1
+        want = 2 if ln in hidden else (0 if ln in automated else 1)
         if inv != want:
             err(pre + f"{ln}: parameter_invisible {inv} != {want}")
-    missing = hidden - longnames
+    missing = (hidden | automated) - longnames
     if missing:
         err(pre + f"expected parameters not found: {sorted(missing)}")
     table = {k: v for k, v in top["parameters"].items() if not k.startswith(("inherited", "parameter"))}
@@ -228,8 +233,8 @@ def check_device(name: str, width: int, hidden: set) -> None:
 
 
 def main() -> int:
-    for name, width, hidden in DEVICES:
-        check_device(name, width, hidden)
+    for name, width, hidden, automated, kind in DEVICES:
+        check_device(name, width, hidden, automated, kind)
     for n in notes:
         print(n)
     if errors:

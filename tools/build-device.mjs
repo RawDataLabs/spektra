@@ -1,7 +1,8 @@
-// Builds the Spektra Max for Live audio effects.
+// Builds the Spektra Max for Live devices (two audio effects and the Spektra XenoPineal MIDI effect).
 //   build/Spektra.maxpat        Spektra 1.0 (analyzer + Groups), JS + gen code embedded
 //   build/Spektra Pump.maxpat   Spektra Pump (beat-synced band ducker)
-//   devices/Spektra.amxd, devices/Spektra Pump.amxd   ready-to-load devices (ampf/meta/ptch container)
+//   build/Spektra XenoPineal.maxpat Spektra XenoPineal (pattern generator / clip writer, MIDI effect)
+//   devices/Spektra.amxd, devices/Spektra Pump.amxd, devices/Spektra XenoPineal.amxd   ready-to-load devices (ampf/meta/ptch container)
 //   devices/*.js                          fallback copies of the embedded v8ui scripts
 // usage: node tools/build-device.mjs
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
@@ -25,6 +26,10 @@ export const SCRIPTS = {
   'spektra-groups.js': CORE + GATE + KIT + GLUE + read('src/spektra/group-ui.js') + '\n' + read('src/spektra/issue-board.js') + '\n' + read('src/spektra/issue-view.js'),
   'spektra-pump.js': CORE + GATE + KIT + GLUE + read('src/pump/pump-ui.js'),
 };
+// Spektra XenoPineal: engine + pack + device core in both scripts; the strip/window pedalboard and the window's lane stack
+const PEDALS_BASE = `var SPEKTRA_VERSION = "${VERSION}";\n` + GATE + KIT + ['patterns', 'engine', 'pack', 'core', 'common', 'pedal-skins'].map((f) => read(`src/pedals/${f}.js`)).join('\n') + '\n';
+SCRIPTS['spektra-xenopineal.js'] = PEDALS_BASE + read('src/pedals/pedals-ui.js') + '\n' + read('src/pedals/device-ui.js');
+SCRIPTS['spektra-xenopineal-lanes.js'] = PEDALS_BASE + read('src/pedals/lanes-ui.js') + '\n' + read('src/pedals/device-ui.js');
 export const SKIN_MENU = ['Classic', 'Dome', 'Terrain', 'Signal', 'Glyph', 'Bloom'];   // order = SpektraSkins.ids
 const GEN = read('src/spektra/counter.genexpr');
 const PUMP_GEN = read('src/pump/pump.genexpr');
@@ -32,7 +37,7 @@ const PUMP_GEN = read('src/pump/pump.genexpr');
 const FRAMES = (() => { const c = vm.createContext({ Math, Float64Array, Float32Array }); vm.runInContext(CORE.replace(/^var (SpektraGroup|SpektraStore) =/gm, 'globalThis.$1 ='), c); return c.SpektraStore.FRAMES; })();
 
 const APPVERSION = { major: 9, minor: 1, revision: 4, architecture: 'x64', modernui: 1 };
-const AUDIO_EFFECT = 'aaaa';
+const AUDIO_EFFECT = 'aaaa', MIDI_EFFECT = 'mmmm';
 
 // ------------------------------------------------------------------ patch model
 class Patch {
@@ -141,8 +146,9 @@ function windowButton(p, btn, sub, x, y, title, winRecv, varname) {
 const label = (p, text, prect, rect) => p.add({ maxclass: 'live.comment', text, numinlets: 1, numoutlets: 0,
   patching_rect: rect, presentation: 1, presentation_rect: prect, textjustification: 0 });
 
-function deviceTop(p, width, description) {
+function deviceTop(p, width, description, type = AUDIO_EFFECT, banks = null) {
   const parameters = { inherited_shortname: 1 };
+  if (banks) parameters.parameterbanks = Object.fromEntries(banks.map((b, i) => [String(i), { index: i, name: b[0], parameters: b[1].concat(Array(8).fill('-')).slice(0, 8) }]));
   const collect = (boxes, path) => boxes.forEach(({ box }) => {
     const v = box.saved_attribute_attributes?.valueof;
     if (box.parameter_enable && v) parameters[path + box.id] = [v.parameter_longname, v.parameter_shortname, 0];
@@ -157,7 +163,7 @@ function deviceTop(p, width, description) {
     latency: 0, is_mpe: 0, external_mpe_tuning_enabled: 0, minimum_live_version: '', minimum_max_version: '', platform_compatibility: 0,
     project: { version: 1, creationdate: 3590052786, modificationdate: 3590052786, viewrect: [25, 106, 300, 500],
       autoorganize: 1, hideprojectwindow: 1, showdependencies: 1, autolocalize: 0, contents: { patchers: {}, data: {} },
-      layout: {}, searchpath: {}, detailsvisible: 0, amxdtype: Buffer.from(AUDIO_EFFECT).readUInt32BE(0), readonly: 0,
+      layout: {}, searchpath: {}, detailsvisible: 0, amxdtype: Buffer.from(type).readUInt32BE(0), readonly: 0,
       devpathtype: 0, devpath: '.', sortmode: 0, viewmode: 0, includepackages: 0 },
     autosave: 0, saved_attribute_attributes: { default_plcolor: { expression: '' } },
   };
@@ -431,6 +437,220 @@ function pumpPatcher() {
   return deviceTop(p, 470, `Spektra Pump ${VERSION}: beat-synced ducker with a drawable curve, Sub/Low/Full band, following the grid or any track in a Spektra group.`);
 }
 
+// ------------------------------------------------------------------ Spektra XenoPineal (MIDI effect)
+// JS (the strip v8ui) computes one bar ahead into a coll table; the patch plays it: a transport-synced metro
+// (10 ticks = 48 per beat) reads Live's song position, looks up the slot, makenote plays it with its own note-offs.
+const PEDALS_DEF = (() => {
+  const c = vm.createContext({ Math, JSON, Object, Array, String, Number });
+  vm.runInContext(['patterns', 'engine', 'pack', 'core'].map((f) => read(`src/pedals/${f}.js`)).join('\n') + '\nthis.E = PedalsEngine; this.C = PedalsCore;', c);
+  const P = c.C.pack();
+  return { pedals: c.E.PEDALS, knobs: c.C.KNOBS, lanes: c.C.LANES.map((l) => c.C.LANE_LABEL[l]), kits: P.kits.map((k) => k.name), curves: P.automation.map((a) => a.name),
+    lenMenu: c.C.LEN_MENU, defaultsOn: c.E.defaultState().pedals };
+})();
+const PEDALS_W = 1096, PEDALS_WIN = [1180, 760];
+// XenoPineal's Skin menu: Spektra's six, then its four own skins (src/pedals/pedal-skins.js). Default Psychedelic.
+export const PEDALS_SKIN_MENU = SKIN_MENU.concat(['Psychedelic', 'Tek Industrial', 'Rave Metal', 'New Age']);
+export const PEDALS_SKIN_IDS = ['classic', 'dome', 'terrain', 'signal', 'glyph', 'bloom', 'psychedelic', 'tek', 'rave', 'newage'];
+
+function pedalsWindow() {
+  const [w, h] = PEDALS_WIN, p = new Patch('pwin-');
+  p.add({ maxclass: 'inlet', numinlets: 0, numoutlets: 1, outlettype: [''], patching_rect: [w + 20, 10, 30, 30], comment: 'pcontrol' });
+  const top = v8ui(p, 'spektra-xenopineal.js', [0, 0, w, 262], null, 'Spektra XenoPineal: the pedalboard. Drag knobs, click footswitches, drag a pedal name to reorder the chain.');
+  const lanes = v8ui(p, 'spektra-xenopineal-lanes.js', [0, 262, w, h - 262], null, 'Spektra XenoPineal: the lane stack. The highlighted lane is what this device plays; click steps, drag for velocity, alt-drag for pitch.');
+  const lb = p.obj('loadbang', [w + 160, 10, 60, 22], 1, 1, ['bang']), mb = p.msg('bigview 1', [w + 160, 40, 65, 22]);
+  p.wire(lb, 0, mb, 0); p.wire(mb, 0, top, 0); p.wire(mb, 0, lanes, 0);
+  ['---pedals_sync', '---pedals_cfg', '---pedals_beat'].forEach((r, i) => { const id = p.obj(`r ${r}`, [w + 20, 60 + i * 30, 120, 22], 1, 1, ['']); p.wire(id, 0, top, 0); p.wire(id, 0, lanes, 0); });
+  const sAct = p.obj('s ---pedals_act', [w + 20, 200, 110, 22], 1, 0);
+  p.wire(top, 0, sAct, 0); p.wire(lanes, 0, sAct, 0);
+  const rwin = p.obj('r ---pedals_win', [w + 20, 240, 120, 22], 1, 1, ['']);
+  const tp = p.obj('thispatcher', [w + 20, 270, 80, 22], 1, 2, ['', ''], { save: ['#N', 'thispatcher', ';', '#Q', 'end', ';'] });
+  p.wire(rwin, 0, tp, 0);
+  return { fileversion: 1, appversion: APPVERSION, classnamespace: 'box', rect: [120, 120, w, h], bglocked: 0, openinpresentation: 0,
+    default_fontsize: 10.0, default_fontname: 'Arial Bold', gridsize: [8, 8], toolbarvisible: 0, enablehscroll: 0, enablevscroll: 0,
+    boxanimatetime: 500, title: 'Spektra XenoPineal', boxes: p.boxes, lines: p.lines };
+}
+
+function pedalsPatcher() {
+  const p = new Patch(''), D = PEDALS_DEF;
+  p.comment(`Spektra XenoPineal ${VERSION}: psy/tek pattern generator for the track's clips. JS fills a one-bar-ahead table; Max plays it in time with Live.`, [20, 0, 900, 20]);
+  // ---- the strip view (owns the core) + its message bus
+  const view = v8ui(p, 'spektra-xenopineal.js', [4, 700, 700, 161], [4, 4, 700, 161],
+    'Spektra XenoPineal: nine pedals in chain order and the Trip expression pedal. Drag knobs, click a footswitch to switch a pedal on or off (Fill: a fill on the next bar end), drag a pedal\'s name to move it in the chain. Hover for values.',
+    { param: { long: 'XenoPineal State', short: 'State' }, varname: 'PedalsView' });
+  const rt = p.obj('route tbl param info padmenu flush sync', [4, 880, 260, 22], 2, 7, Array(7).fill(''));
+  p.wire(view, 0, rt, 0);
+  const rAct = p.obj('r ---pedals_act', [300, 660, 100, 22], 1, 1, ['']);   // "act <json>" from the window views
+  p.wire(rAct, 0, view, 0);
+  const sSync = p.obj('s ---pedals_sync', [420, 910, 110, 22], 1, 0); p.wire(rt, 5, sSync, 0);
+  const sCfg = p.obj('s ---pedals_cfg', [540, 910, 110, 22], 1, 0);
+  const sBeat = p.obj('s ---pedals_beat', [660, 910, 110, 22], 1, 0);
+  // the Dict the window views read (---: one per device); held by a [dict] while the device is loaded
+  p.obj('dict ---pedals_state', [800, 660, 130, 22], 2, 5, ['dictionary', '', '', '', '']);
+
+  // ---- MIDI: thru (Thru switch) + generated notes (makenote = explicit note-offs, flush on stop)
+  const min = p.obj('midiin', [20, 30, 50, 22], 1, 1, ['int']);
+  const thru = p.obj('gate 1 1', [20, 60, 50, 22], 2, 1, ['']);
+  const mout = p.obj('midiout', [20, 420, 55, 22], 1, 0);
+  p.wire(min, 0, thru, 1); p.wire(thru, 0, mout, 0);
+  // ---- clock: metro every 10 ticks, synced to Live's transport (runs only while it plays), song position -> slot
+  const metro = p.obj('metro 10 ticks @active 1 @quantize 10', [160, 30, 200, 22], 2, 1, ['bang']);
+  const tr = p.obj('transport', [160, 60, 70, 22], 2, 9, ['int', 'int', 'float', 'float', 'float', '', 'int', 'float', '']);
+  const pk = p.obj('pack 0 0 0.', [160, 90, 80, 22], 3, 1, ['']);
+  const ex = p.obj('expr (($i1-1)*4+($i2-1))*48+int($f3/10.+0.5)', [160, 120, 260, 22], 3, 1, ['']);
+  const tI = p.obj('t i i', [160, 150, 40, 22], 1, 2, ['int', 'int']);
+  const mod = p.obj('% 384', [160, 180, 45, 22], 2, 1, ['int']);
+  const coll = p.obj('coll ---pedals_tbl', [160, 210, 110, 22], 1, 4, ['', '', '', '']);
+  const it = p.obj('zl.iter 3', [160, 240, 60, 22], 2, 2, ['', '']);
+  const up = p.obj('unpack 0 0 0', [160, 270, 80, 22], 1, 3, ['int', 'int', 'int']);
+  const mk = p.obj('makenote 100 100', [160, 300, 100, 22], 3, 2, ['float', 'float']);
+  const fl = p.obj('flush', [160, 330, 45, 22], 2, 2, ['int', 'int']);
+  const pn = p.obj('pack 0 0', [160, 360, 55, 22], 2, 1, ['']);
+  const mf = p.obj('midiformat', [160, 390, 70, 22], 7, 2, ['int', '']);
+  p.wire(metro, 0, tr, 0); p.wire(tr, 0, pk, 0); p.wire(tr, 1, pk, 1); p.wire(tr, 2, pk, 2); p.wire(pk, 0, ex, 0);
+  p.wire(ex, 0, tI, 0); p.wire(tI, 1, mod, 0); p.wire(mod, 0, coll, 0); p.wire(coll, 0, it, 0); p.wire(it, 0, up, 0);
+  p.wire(up, 2, mk, 2); p.wire(up, 1, mk, 1); p.wire(up, 0, mk, 0);
+  p.wire(mk, 1, fl, 1); p.wire(mk, 0, fl, 0); p.wire(fl, 1, pn, 1); p.wire(fl, 0, pn, 0); p.wire(pn, 0, mf, 0); p.wire(mf, 0, mout, 0);
+  p.wire(rt, 0, coll, 0);
+  const tFl = p.obj('t b', [240, 330, 30, 22], 1, 1, ['bang']); p.wire(rt, 4, tFl, 0); p.wire(tFl, 0, fl, 0);
+  // bar starts -> JS writes the next bar into the other half of the ring
+  const dv = p.obj('/ 192', [240, 180, 45, 22], 2, 1, ['int']);
+  const ch = p.obj('change', [240, 210, 50, 22], 1, 3, ['', 'int', 'int']);
+  const pBar = p.obj('prepend bar', [240, 240, 75, 22], 1, 1, ['']);
+  p.wire(tI, 0, dv, 0); p.wire(dv, 0, ch, 0); p.wire(ch, 0, pBar, 0); p.wire(pBar, 0, view, 0);
+  // transport state + song position for the views
+  const ps = p.obj('plugsync~', [420, 30, 70, 22], 1, 9, ['int', 'int', 'int', 'float', 'list', 'float', 'float', 'int', 'int']);
+  const chT = p.obj('change', [420, 60, 50, 22], 1, 3, ['', 'int', 'int']);
+  const pT = p.obj('prepend transport', [420, 90, 110, 22], 1, 1, ['']);
+  const sl = p.obj('speedlim 66', [540, 60, 75, 22], 2, 1, ['']);
+  const pB = p.obj('prepend beat', [540, 90, 80, 22], 1, 1, ['']);
+  p.wire(ps, 0, chT, 0); p.wire(chT, 0, pT, 0); p.wire(pT, 0, view, 0); p.wire(pT, 0, sBeat, 0);
+  p.wire(ps, 6, sl, 0); p.wire(sl, 0, pB, 0); p.wire(pB, 0, view, 0); p.wire(pB, 0, sBeat, 0);
+
+  // ---- parameters: pedal knobs, footswitches, Trip (automatable, Push banks), the rest Stored Only
+  const routeNames = [], routeTargets = [], inits = [];
+  const bindParam = (id, long, x, y, toView = true) => {
+    if (toView) { const pre = p.obj(`prepend k ${long}`, [x, y + 24, 150, 22], 1, 1, ['']); p.wire(id, 0, pre, 0); p.wire(pre, 0, view, 0); }
+    routeNames.push(long.replace(/ /g, '_')); routeTargets.push(id); inits.push(id);
+  };
+  D.knobs.forEach((k, i) => {
+    const d = k.def, x = 1000 + (i % 6) * 170, y = 30 + Math.floor(i / 6) * 70, o = { long: k.name, short: k.name.length <= 12 ? k.name : k.name.split(' ')[1], invisible: 0, rect: [x, y, 44, 22], prect: undefined,
+      annotation: `${k.name}: ${D.pedals.find((P) => P.id === k.pid).what}. Also on the pedal in the display.` };
+    let id;
+    if (d.options) id = liveParam(p, 'live.dial', 1, 2, ['', 'float'], { ...o, type: 2, enumv: d.options, initial: k.name === 'Scale Key' ? 5 : (k.name === 'Scale Mode' ? 0 : d.def) });
+    else if (d.int) id = liveParam(p, 'live.dial', 1, 2, ['', 'float'], { ...o, type: 1, min: d.min, max: d.max, initial: d.def, unitstyle: 0 });
+    else id = liveParam(p, 'live.dial', 1, 2, ['', 'float'], { ...o, type: 0, min: 0, max: 100, initial: Math.round(d.def * 100), unitstyle: 5 });
+    delete p.boxes[p.boxes.length - 1].box.presentation; delete p.boxes[p.boxes.length - 1].box.presentation_rect;
+    bindParam(id, k.name, x, y);
+  });
+  D.pedals.forEach((P, i) => {
+    const x = 1000 + i * 120, y = 500;
+    const id = liveParam(p, 'live.text', 1, 2, ['', ''], { long: `${P.label} On`, short: `${P.label}`, type: 2, enumv: ['off', 'on'], initial: D.defaultsOn[P.id].on ? 1 : 0, invisible: 0,
+      rect: [x, y, 60, 16], annotation: `${P.label} pedal on/off (its footswitch in the display). ${P.what}.`, extra: { mode: 1, text: P.label, texton: P.label } });
+    delete p.boxes[p.boxes.length - 1].box.presentation; delete p.boxes[p.boxes.length - 1].box.presentation_rect;
+    bindParam(id, `${P.label} On`, x, y);
+  });
+  const trip = liveParam(p, 'live.dial', 1, 2, ['', 'float'], { long: 'Trip', short: 'Trip', type: 0, min: 0, max: 100, initial: 0, unitstyle: 5, invisible: 0,
+    rect: [1000, 580, 44, 22], annotation: 'Trip: the expression pedal. Sweeps a macro across every pedal (the ghost arcs on the knobs show where it takes them).' });
+  delete p.boxes[p.boxes.length - 1].box.presentation; delete p.boxes[p.boxes.length - 1].box.presentation_rect;
+  bindParam(trip, 'Trip', 1000, 580);
+
+  // visible strip controls
+  const col = 710, colB = 820, colC = 936;
+  const play = liveParam(p, 'live.text', 1, 2, ['', ''], { long: 'Play', short: 'Play', type: 2, enumv: ['off', 'on'], initial: 0, invisible: 0,
+    rect: [700, 30, 104, 20], prect: [col, 4, 104, 20], annotation: 'Play: generate notes on this track while Live\'s transport runs (synced to the song position). Off: nothing is generated; incoming MIDI still passes if Thru is on.',
+    extra: { mode: 1, text: '\u25b6 Play', texton: '\u25a0 Playing' } });
+  bindParam(play, 'Play', 700, 30);
+  const lane = liveParam(p, 'live.menu', 1, 3, L3, { long: 'Lane', short: 'Lane', type: 2, enumv: ['Auto'].concat(D.lanes), initial: 0,
+    rect: [700, 80, 72, 15], prect: [col + 32, 28, 72, 15], annotation: 'Which lane this device plays: Auto picks it from the track name (kick, bass, acid, lead, lead 2, hat, stab), or choose one. One device = one lane.' });
+  bindParam(lane, 'Lane', 700, 80);
+  const kit = liveParam(p, 'live.menu', 1, 3, L3, { long: 'Kit', short: 'Kit', type: 2, enumv: D.kits, initial: 0,
+    rect: [700, 130, 72, 15], prect: [col + 32, 66, 72, 15], annotation: 'Kit from the Spektra pack: tempo feel, key, mode and a pattern for every lane. Loading one replaces the lane patterns (edits in the window are kept until you change the kit).' });
+  bindParam(kit, 'Kit', 700, 130);
+  const curve = liveParam(p, 'live.menu', 1, 3, L3, { long: 'Automation', short: 'Auto', type: 2, enumv: ['Off'].concat(D.curves), initial: 0,
+    rect: [700, 180, 72, 15], prect: [col + 32, 84, 72, 15], annotation: 'Automation curve from the Spektra pack: while Play runs it moves its pedal knobs bar by bar (marked A on the knobs). It doesn\'t write Live automation.' });
+  bindParam(curve, 'Automation', 700, 180);
+  const wlen = liveParam(p, 'live.menu', 1, 3, L3, { long: 'Write Length', short: 'Length', type: 2, enumv: D.lenMenu.map((n) => n + (n === 1 ? ' bar' : ' bars')), initial: 4,
+    rect: [820, 30, 72, 15], prect: [colB + 38, 4, 72, 15], annotation: 'Length of a new clip made by Write clip in an empty Session slot.' });
+  bindParam(wlen, 'Write Length', 820, 30);
+  const wtgt = liveParam(p, 'live.tab', 1, 3, L3, { long: 'Write Target', short: 'Target', type: 2, enumv: ['Replace', 'Merge'], initial: 0,
+    rect: [820, 80, 110, 16], prect: [colB, 22, 110, 16], annotation: 'Write clip into the selected clip: Replace its notes, or Merge (add the new notes next to the old ones).', extra: { num_lines_patching: 1, num_lines_presentation: 1 } });
+  bindParam(wtgt, 'Write Target', 820, 80);
+  const place = liveParam(p, 'live.tab', 1, 3, L3, { long: 'Arrange At', short: 'Arrange', type: 2, enumv: ['Sections', 'Locators'], initial: 0,
+    rect: [820, 130, 110, 16], prect: [colB, 64, 110, 16], annotation: 'Write arrangement: at XenoPineal\'s sections (intro 16, build 16, drop 32, break 16, drop 2 32, outro 16 bars from the start), or at the Set\'s locators (names like intro / build / drop / break set the energy).',
+    extra: { num_lines_patching: 1, num_lines_presentation: 1 } });
+  bindParam(place, 'Arrange At', 820, 130);
+  const thruP = liveParam(p, 'live.text', 1, 2, ['', ''], { long: 'Thru', short: 'Thru', type: 2, enumv: ['off', 'on'], initial: 1,
+    rect: [20, 90, 50, 16], prect: [col + 54, 124, 50, 16], annotation: 'Thru: MIDI coming into this device passes on to the instrument (on), or only XenoPineal\'s notes play (off).', extra: { mode: 1, text: 'Thru', texton: 'Thru' } });
+  p.wire(thruP, 0, thru, 0); inits.push(thruP);
+  const fillB = liveParam(p, 'live.text', 1, 2, ['', ''], { long: 'Fill', short: 'Fill', type: 2, enumv: ['val1', 'val2'], invisible: 0, buttonMode: 'Momentary',
+    rect: [820, 230, 53, 16], prect: [colB, 148, 53, 16], annotation: 'Fill: a fill (Fill pedal type and length) at the end of the next bar.', extra: { mode: 0, text: 'Fill', texton: 'Fill' } });
+  bindParam(fillB, 'Fill', 820, 230);
+  const mutB = liveParam(p, 'live.text', 1, 2, ['', ''], { long: 'Mutate', short: 'Mutate', type: 2, enumv: ['val1', 'val2'], invisible: 0, buttonMode: 'Momentary',
+    rect: [880, 230, 53, 16], prect: [colB + 57, 148, 53, 16], annotation: 'Mutate: a new seeded variation (Mutate pedal), kept in the mutation tree; the Mutate pedal switches on.', extra: { mode: 0, text: 'Mutate', texton: 'Mutate' } });
+  bindParam(mutB, 'Mutate', 880, 230);
+  // write buttons (Hidden: not automatable) -> messages to the core
+  const btn = (long, short, text, prect, x, y, msg, annotation) => {
+    const id = liveParam(p, 'live.text', 1, 2, ['', ''], { long, short, type: 2, enumv: ['val1', 'val2'], invisible: 2, buttonMode: 'Momentary', rect: [x, y, 110, 18], prect, annotation, extra: { mode: 0, text, texton: text } });
+    const sel = p.obj('select 1', [x, y + 24, 55, 22], 2, 2, ['bang', '']), m = p.msg(msg, [x, y + 50, 110, 22]);
+    p.wire(id, 0, sel, 0); p.wire(sel, 0, m, 0); p.wire(m, 0, view, 0);
+  };
+  btn('Write Clip', 'Write Clip', 'Write clip', [colB, 42, 110, 18], 960, 700, 'write clip', 'Write clip: the lane\'s pattern into the clip selected on this track (Replace or Merge), or a new clip of Write Length in the selected empty Session slot of this track.');
+  btn('Write Arrangement', 'Write Arr', 'Write arrangement', [colB, 84, 110, 18], 1090, 700, 'write arrangement', 'Write arrangement: one clip per section on this track, each at its section\'s energy (Arrange At: XenoPineal\'s sections or the Set\'s locators). Live replaces what is already in those ranges.');
+  btn('Transform', 'Transform', 'Transform clip', [colB, 106, 110, 18], 1220, 700, 'transform', 'Transform clip: the pedals that are on (Scale, Acid, Chance, Mutate, Phase, Fill) change the notes of the clip selected on this track. Chance sets Live\'s note probability.');
+  btn('Revert', 'Revert', 'Revert last write', [colB, 128, 110, 16], 1350, 700, 'revert', 'Revert: puts back the notes of the last clip written or transformed, deletes a clip it created, or the arrangement clips it wrote.');
+  // pad override (Drum Rack) + status lines
+  const um = p.add({ maxclass: 'umenu', numinlets: 1, numoutlets: 3, outlettype: ['int', '', ''], parameter_enable: 0, patching_rect: [300, 930, 104, 22],
+    presentation: 1, presentation_rect: [col, 46, 104, 16], items: ['Pad: auto'], fontsize: 9.0 });
+  const pPad = p.obj('prepend pad', [300, 960, 75, 22], 1, 1, ['']);
+  p.wire(rt, 3, um, 0); p.wire(um, 0, pPad, 0); p.wire(pPad, 0, view, 0);
+  const rInfo = p.obj('route 1 2 3', [440, 960, 90, 22], 2, 4, ['', '', '', '']);
+  p.wire(rt, 2, rInfo, 0);
+  [0, 1, 2].forEach((k) => {
+    const c = p.add({ maxclass: 'comment', text: '', numinlets: 1, numoutlets: 0, patching_rect: [440 + k * 170, 1000, 160, 50], presentation: 1,
+      presentation_rect: [colC, 4 + k * 54, 156, k === 2 ? 52 : 50], fontsize: 9.0, linecount: 3, textcolor: [0.85, 0.85, 0.85, 1] });
+    const ps2 = p.obj('prepend set', [440 + k * 170, 990, 70, 22], 1, 1, ['']); p.wire(rInfo, k, ps2, 0); p.wire(ps2, 0, c, 0);
+  });
+  // parameter writes from the display (canvas drags, kit load) -> the Live parameters
+  const rp = p.obj(`route ${routeNames.join(' ')}`, [4, 1100, 900, 22], 2, routeNames.length + 1, Array(routeNames.length + 1).fill(''));
+  p.wire(rt, 1, rp, 0); routeTargets.forEach((id, i) => p.wire(rp, i, id, 0));
+
+  // skins + calm + big view
+  const skin = liveParam(p, 'live.menu', 1, 3, L3, { long: 'Skin', short: 'Skin', type: 2, enumv: PEDALS_SKIN_MENU, initial: PEDALS_SKIN_MENU.indexOf('Psychedelic'), rect: [1300, 30, 72, 15], prect: [col + 32, 104, 72, 15],
+    annotation: 'Look of the pedalboard and the window. Psychedelic, Tek Industrial, Rave Metal and New Age draw the pedals as stompboxes; Classic and the five Spektra skins too. In the window Dome, Terrain, Signal, Glyph and Bloom are also ways to play the lanes.' });
+  const pSkin = p.obj('prepend skin', [1300, 55, 80, 22], 1, 1, ['']); p.wire(skin, 0, pSkin, 0); p.wire(pSkin, 0, view, 0); p.wire(pSkin, 0, sCfg, 0); inits.push(skin);
+  const calm = liveParam(p, 'live.text', 1, 2, ['', ''], { long: 'Calm', short: 'Calm', type: 2, enumv: ['off', 'on'], initial: 0, rect: [1400, 30, 50, 16], prect: [col, 124, 50, 16],
+    annotation: 'Calm: animated skins stop moving and redraw only when something changes.', extra: { mode: 1, text: 'Calm', texton: 'Calm' } });
+  const pCalm = p.obj('prepend calm', [1400, 55, 80, 22], 1, 1, ['']); p.wire(calm, 0, pCalm, 0); p.wire(pCalm, 0, view, 0); p.wire(pCalm, 0, sCfg, 0); inits.push(calm);
+  const big = liveParam(p, 'live.text', 1, 2, ['', ''], { long: 'Big View', short: 'Big View', type: 2, enumv: ['val1', 'val2'], invisible: 2, buttonMode: 'Momentary',
+    rect: [1500, 30, 104, 16], prect: [col, 146, 104, 16], annotation: 'Open the big window: the pedalboard and the lane stack (every lane of the kit; the highlighted one is this device\'s).',
+    extra: { mode: 0, text: '\u2922 Big View', texton: '\u2922 Big View' } });
+  windowButton(p, big, pedalsWindow(), 1500, 60, 'Spektra XenoPineal', '---pedals_win', 'SpektraXenoPineal');
+  label(p, 'Lane', [col, 27, 32, 16], [1300, 120, 40, 18]);
+  label(p, 'Kit', [col, 65, 32, 16], [1300, 150, 40, 18]);
+  label(p, 'Auto', [col, 83, 32, 16], [1300, 180, 40, 18]);
+  label(p, 'Skin', [col, 103, 32, 16], [1300, 210, 40, 18]);
+  label(p, 'Write', [colB, 3, 38, 16], [1300, 240, 40, 18]);
+
+  // init (right to left): Dict name to the strip + window views, every parameter's value to the core, then init
+  const td = p.obj('live.thisdevice', [700, 300, 95, 22], 1, 3, ['bang', 'int', 'int']);
+  const trig = p.obj('t b b b', [700, 330, 60, 22], 1, 3, B(3));
+  p.wire(td, 0, trig, 0);
+  const mDict = p.msg('dictname ---pedals_state', [780, 360, 150, 22]); p.wire(trig, 2, mDict, 0); p.wire(mDict, 0, view, 0); p.wire(mDict, 0, sCfg, 0);
+  inits.forEach((id) => p.wire(trig, 1, id, 0));
+  const mInit = p.msg('init', [700, 360, 35, 22]); p.wire(trig, 0, mInit, 0); p.wire(mInit, 0, view, 0);
+  const mAct = p.msg('active 1', [740, 390, 55, 22]); p.wire(trig, 0, mAct, 0); p.wire(mAct, 0, view, 0);
+
+  const banks = [
+    ['Acid', ['Acid Accent', 'Acid Slide', 'Acid Octave', 'Acid Density', 'Trip', 'Play', 'Fill', 'Mutate']],
+    ['Chance', ['Chance Prob', 'Chance Cond', 'Chance Vary', 'Mutate Amount', 'Mutate Slot', 'Phase Ratio', 'Phase Target', 'Phase Drift']],
+    ['Seed Roll', ['Seed Genre', 'Seed Lane', 'Seed Morph', 'Roll Style', 'Roll Amount', 'Roll Ratchet', 'Scale Key', 'Scale Mode']],
+    ['Fill Arc', ['Fill Type', 'Fill Length', 'Fill Auto', 'Arc Bars', 'Arc Shape', 'Arc Depth', 'Scale Shift', 'Trip']],
+    ['Pedals 1', D.pedals.slice(0, 8).map((P) => `${P.label} On`)],
+    ['Pedals 2', [`${D.pedals[8].label} On`, 'Play', 'Fill', 'Mutate', 'Trip']],
+  ];
+  return deviceTop(p, PEDALS_W, `Spektra XenoPineal ${VERSION}: psy/tek pattern generator for the track it sits on. Plays in time with Live, writes clips and arrangement sections, transforms the selected clip. Drum Rack aware.`, MIDI_EFFECT, banks);
+}
+
 // ------------------------------------------------------------------ .amxd container + output
 function chunk(tag, data) {
   const h = Buffer.alloc(8);
@@ -446,10 +666,10 @@ export function amxd(patcherJsonText, type = AUDIO_EFFECT) {
 
 mkdirSync(join(root, 'devices'), { recursive: true });
 mkdirSync(join(root, 'build'), { recursive: true });
-for (const [name, build] of [['Spektra', spektraPatcher], ['Spektra Pump', pumpPatcher]]) {
+for (const [name, build, type] of [['Spektra', spektraPatcher, AUDIO_EFFECT], ['Spektra Pump', pumpPatcher, AUDIO_EFFECT], ['Spektra XenoPineal', pedalsPatcher, MIDI_EFFECT]]) {
   const json = JSON.stringify({ patcher: build() }, null, '\t') + '\n';
   writeFileSync(join(root, `build/${name}.maxpat`), json);
-  writeFileSync(join(root, `devices/${name}.amxd`), amxd(json));
+  writeFileSync(join(root, `devices/${name}.amxd`), amxd(json, type));
 }
 for (const [file, text] of Object.entries(SCRIPTS)) writeFileSync(join(root, 'devices', file), text);
-console.log(`wrote Spektra + Spektra Pump (.maxpat, .amxd) and ${Object.keys(SCRIPTS).join(', ')} · group summary ${FRAMES} frames`);
+console.log(`wrote Spektra, Spektra Pump + Spektra XenoPineal (.maxpat, .amxd) and ${Object.keys(SCRIPTS).join(', ')} · group summary ${FRAMES} frames`);

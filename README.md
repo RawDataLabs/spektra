@@ -4,7 +4,8 @@ Free Max for Live devices for Ableton Live 12 Suite that show how kick, bass and
 
 - **Spektra** is a spectrum analyzer with peak hold, freeze and stereo meters. Put one on each track and *Groups* compares them: tuning, phase, overlap and level, with a list of what to fix first.
 - **Spektra Pump** ducks the bass in time with the beat, on the sub only if you want.
-- Both have a **Skin** menu: Classic, or one of five animated displays.
+- **Spektra XenoPineal** (unreleased, in `devices/`) is a MIDI effect that generates psy and tek patterns for the track it sits on: it plays them in time with Live, writes them into clips or arrangement sections, or transforms the selected clip. See [Spektra XenoPineal](docs/reference.md#spektra-xenopineal).
+- All of them have a **Skin** menu: Classic, or one of five animated displays.
 
 **[Website and guides](https://rawdatalabs.github.io/spektra/)** · **[Download 1.5.1](https://github.com/RawDataLabs/spektra/releases/tag/v1.5.1)** · [Changelog](CHANGELOG.md)
 

@@ -1,0 +1,275 @@
+// Spektra XenoPineal: engine generator rules, the Spektra pack, the device core (bar table, instrument mapping) and
+// a dry run of every Live Object Model write against a mocked Live Set that records the calls.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
+import vm from 'node:vm';
+import { liveSet, loadDevice, table } from './lib/pedals-sim.mjs';
+import { readPatch } from './lib/src.mjs';
+
+const src = (f) => readFileSync(new URL(`../src/pedals/${f}`, import.meta.url), 'utf8');
+function engine() {
+  const c = vm.createContext({ Math, JSON, Object, Array, String, Number });
+  vm.runInContext(['patterns.js', 'engine.js', 'pack.js'].map(src).join('\n') + '\nthis.E = PedalsEngine; this.P = SpektraPack.load();', c);
+  return { E: c.E, P: c.P };
+}
+const { E, P } = engine();
+const j = (x) => JSON.stringify(x);
+
+// ---------------------------------------------------------------- engine rules
+test('every pedal changes the pattern when it is switched on (or off, for the ones on by default)', () => {
+  const base = E.defaultState();
+  for (const id of E.CHAIN) {
+    const A = E.defaultState(); A.pedals[id].on = true;
+    if (id === 'seed') { A.pedals.seed.k.morph = 0.7; A.pedals.seed.k.genre = 9; }
+    if (id === 'roll') { A.pedals.roll.k.style = 2; A.pedals.roll.k.ratchet = 0.8; }
+    if (id === 'scale') A.pedals.scale.k.mode = 3;
+    if (id === 'fill') A.pedals.fill.k.auto = 1;
+    if (id === 'arc') A.pedals.arc.k.length = 0;
+    const B = JSON.parse(j(A)); B.pedals[id].on = false;
+    assert.notEqual(j(E.renderBars(A, 8, { respectMute: false })), j(E.renderBars(B, 8, { respectMute: false })), id);
+  }
+  assert.ok(base.pedals.acid.on && base.pedals.scale.on);
+});
+
+test('Scale puts every pitched note in the mode; Phase changes the cycle length; seeds make it repeatable', () => {
+  const S = E.defaultState(); S.pedals.scale.on = true; S.pedals.scale.k.mode = 1;
+  const deg = E.MODES[1].deg, all = E.renderBars(S, 4, { respectMute: false });
+  for (const li of [1, 2, 3]) for (const n of all[li]) assert.ok(deg.includes(((n.p - S.root) % 12 + 12) % 12), `lane ${li} pitch ${n.p}`);
+  const T = E.defaultState(); T.pedals.phase.on = true; T.pedals.phase.k.ratio = 0; T.pedals.phase.k.target = 0;
+  assert.equal(E.renderCycle(T, 2, 0, 0).length, 12);
+  T.pedals.phase.k.ratio = 1; assert.equal(E.renderCycle(T, 2, 0, 0).length, 20);
+  assert.equal(j(E.renderBars(S, 8)), j(E.renderBars(JSON.parse(j(S)), 8)));
+});
+
+test('a bar window is exactly that slice of the song (what the device plays = what it writes)', () => {
+  const S = E.defaultState(); Object.values(S.pedals).forEach((p) => { p.on = true; }); S.pedals.fill.k.auto = 1; S.trip = 0.5;
+  S.lanes[5].mult = 3; S.lanes[2].swing = 0.2;
+  const all = E.renderBars(S, 8, { respectMute: false });
+  for (const li of [0, 1, 2, 4, 5]) {
+    const w = []; for (let b = 0; b < 8; b++) w.push(...E.renderWindow(S, li, b * 4, b * 4 + 4));
+    const key = (n) => n.b.toFixed(5) + ':' + n.p + ':' + n.v;
+    assert.equal(j(w.map(key).sort()), j(all[li].map(key).sort()), `lane ${li}`);
+  }
+});
+
+test('Fill lands on the fill bars; Arc gates lanes by energy; Chance is seeded per step', () => {
+  const S = E.defaultState(); S.pedals.fill.on = true; S.pedals.fill.k.auto = 1; S.pedals.fill.k.type = 0; S.pedals.fill.k.length = 0;
+  const k = E.renderBars(S, 8, { respectMute: false })[0], fillNotes = k.filter((n) => n.b % 16 >= 15);
+  assert.ok(fillNotes.length >= 4, 'kick roll in the last beat of every 4th bar');
+  assert.ok(!k.some((n) => n.b >= 3 && n.b < 4 && n.b % 1 !== 0), 'no roll in bar 1');
+  const A = E.defaultState(); A.pedals.arc.on = true; A.pedals.arc.k.shape = 0; A.pedals.arc.k.depth = 1; A.pedals.arc.k.length = 1;
+  const r = E.renderBars(A, 16, { respectMute: false }), first = (li) => Math.min(...r[li].map((n) => Math.floor(n.b / 4)));
+  assert.ok(first(0) < first(2) && first(2) < first(5), `kick ${first(0)} < acid ${first(2)} < stab ${first(5)}`);
+});
+
+test('Transform: Scale, Chance (Live note probability), Mutate locks, Fill adds', () => {
+  const S = E.defaultState(); S.pedals.chance.k.cond = 0;
+  const notes = Array.from({ length: 16 }, (_, i) => ({ note_id: i + 1, pitch: 33 + [0, 1, 2, 4, 6, 8, 9, 11][i % 8], start_time: i / 4, duration: 0.2, velocity: 100, mute: 0, probability: 1, velocity_deviation: 0 }));
+  const r = E.transformNotes(S, notes, { root: 33, lenBeats: 4 });
+  const byId = Object.fromEntries(notes.map((n) => [n.note_id, { ...n }])); r.mods.forEach((m) => Object.assign(byId[m.note_id], m));
+  const deg = E.MODES[S.pedals.scale.k.mode].deg;
+  Object.values(byId).forEach((n) => { assert.ok(deg.includes(((n.pitch - 33) % 12 + 12) % 12), 'in mode'); assert.equal(n.probability, 0.85); });
+  assert.equal(r.adds.length > 0, true, 'Fill adds notes in the last bar');
+  const M = E.defaultState(); Object.keys(M.pedals).forEach((k) => { M.pedals[k].on = k === 'mutate'; }); M.pedals.mutate.k.amount = 1; M.pedals.mutate.locks.p = true;
+  assert.ok(E.transformNotes(M, notes, {}).mods.every((m) => m.pitch === notes[m.note_id - 1].pitch), 'pitch lock holds');
+});
+
+// ---------------------------------------------------------------- pack
+test('Spektra pack: 10 kits load into a state, 8 curves stay in 0-1 and move their pedals', () => {
+  assert.equal(P.kits.length, 10); assert.equal(P.automation.length, 8);
+  for (const k of P.kits) {
+    const S = E.defaultState(); P.toPedals(S, k.id);
+    assert.equal(S.bpm, k.bpm, k.id); assert.ok(S.lanes.some((l) => !l.mute), k.id);
+    for (const l of S.lanes) if (!l.mute) assert.ok(l.vars[0].some(Boolean), `${k.id} ${l.id}`);
+  }
+  for (const c of P.automation) {
+    for (let b = 0; b < c.bars * 2; b += 0.25) { const v = P.value(c.id, b); assert.ok(v >= 0 && v <= 1, `${c.id} ${b}`); }
+    if (!c.pedals.length) continue;
+    const S = E.defaultState(), vals = [0, c.bars * 0.9].map((b) => { P.applyPedals(S, c.id, b); return j([S.trip, S.pedals]); });
+    assert.notEqual(vals[0], vals[1], c.id);
+  }
+});
+
+// ---------------------------------------------------------------- the device
+function boot(set, o = {}) {
+  const dev = loadDevice(set, o), patch = readPatch('Spektra XenoPineal').patcher;
+  dev.send('dictname', '---pedals_state');
+  const params = [];
+  (function walk(p) { p.boxes.forEach(({ box }) => { const v = box.saved_attribute_attributes && box.saved_attribute_attributes.valueof; if (box.parameter_enable && v && v.parameter_initial && box.maxclass !== 'v8ui') params.push([v.parameter_longname, v.parameter_initial[0]]); if (box.patcher) walk(box.patcher); }); })(patch);
+  params.filter(([n]) => !['Skin', 'Calm', 'Thru'].includes(n)).forEach(([n, v]) => dev.send('k', ...n.split(' '), v));
+  dev.send('init'); dev.send('active', 1);
+  return dev;
+}
+const paramOut = (outs) => outs.filter((o) => o[0] === 'param');
+const info = (outs) => outs.filter((o) => o[0] === 'info').map((o) => o.slice(1).join(' '));
+
+test('defaults: Kit "Prog roll", F minor, Lane auto (Bass from the track name), Play off = empty table', () => {
+  const set = liveSet({ trackName: 'Bass', instrument: 'simpler' }), dev = boot(set);
+  const S = dev.ctx.PedalsEngine && dev.ctx.CORE.state();
+  assert.equal(S.kit, 'prog-roll-f-144'); assert.equal(S.root % 12, 5); assert.equal(S.pedals.scale.k.mode, 0);
+  assert.equal(dev.ctx.CORE.laneId(), 'bass');
+  assert.equal(table(dev.outs).size, 0, 'nothing plays before Play');
+  dev.send('k', 'Play', 1);
+  const t = table(dev.outs);
+  assert.ok(t.size > 8, `table has ${t.size} slots`);
+  for (const [i, v] of t) { assert.ok(i >= 0 && i < 384); for (let q = 0; q < v.length; q += 3) { assert.ok(v[q] >= 0 && v[q] <= 127 && v[q + 1] > 0 && v[q + 2] >= 5, `slot ${i}: ${v}`); } }
+  // bar 5 starts: the other half of the ring gets bar 6, the half playing bar 5 is left alone
+  dev.take(); dev.send('bar', 5);
+  const w = dev.outs.filter((o) => o[0] === 'tbl').map((o) => o[2]);
+  assert.ok(w.length && w.every((i) => i < 192), 'bar 6 goes to slots 0-191');
+  dev.send('k', 'Play', 0); assert.ok(dev.outs.some((o) => o[0] === 'flush'));
+});
+
+test('Play: footswitches, Fill and Mutate change the next bar at once', () => {
+  const set = liveSet({ trackName: 'Acid 303' }), dev = boot(set);
+  dev.send('k', 'Play', 1); dev.send('bar', 0);
+  const t0 = JSON.stringify([...table(dev.outs)]);
+  dev.send('k', 'Acid', 'On', 0);
+  const t1 = JSON.stringify([...table(dev.outs)]);
+  assert.notEqual(t0, t1, 'Acid footswitch off changes the table');
+  dev.send('k', 'Mutate', 1);
+  assert.notEqual(JSON.stringify([...table(dev.outs)]), t1, 'Mutate changes the table');
+  assert.ok(paramOut(dev.outs).some((o) => o[1] === 'Mutate_On' && o[2] === 1), 'Mutate switches its pedal on (as a Live parameter)');
+  dev.send('k', 'Fill', 1);
+  assert.ok(info(dev.outs).some((s) => /fill at the end of bar 2/.test(s)));
+});
+
+test('instrument: Drum Rack pads map by name, with a pad override; Simpler plays one-shots at C3', () => {
+  const drums = liveSet({ trackName: 'Kick', instrument: 'drums' }), d = boot(drums);
+  assert.equal(d.ctx.CORE.inst().kind, 'drums'); assert.equal(d.ctx.CORE.inst().pads.length, 6);
+  d.send('k', 'Play', 1);
+  const kicks = [...table(d.outs).values()].flatMap((v) => v.filter((x, i) => i % 3 === 0));
+  assert.ok(kicks.length && kicks.every((p) => p === 36), 'kick lane plays the "Kick 808" pad');
+  assert.ok(info(d.outs).some((s) => /Drum Rack "Psy Kit" · 6 pads/.test(s)) && info(d.outs).some((s) => /Kick → 36 Kick 808/.test(s)));
+  assert.ok(d.outs.some((o) => o[0] === 'padmenu' && o[2] === '39 Clap'), 'pad menu lists the pads');
+  d.send('k', 'Lane', 6);    // Hats
+  const hats = new Set([...table(d.outs).values()].flatMap((v) => v.filter((x, i) => i % 3 === 0)));
+  assert.ok([...hats].every((p) => p === 42 || p === 46), `hats on the hat pads: ${[...hats]}`);
+  d.send('k', 'Lane', 7); d.send('pad', 6);    // Stab -> override to "Perc Tom" (47)
+  assert.ok([...table(d.outs).values()].every((v) => v.filter((x, i) => i % 3 === 0).every((p) => p === 47)), 'override pad');
+  const simp = liveSet({ trackName: 'Kick', instrument: 'simpler' }), s = boot(simp); s.send('k', 'Play', 1);
+  assert.ok([...table(s.outs).values()].every((v) => v[0] === 60), 'one-shot kick at C3 on Simpler');
+});
+
+// ---------------------------------------------------------------- LOM dry run (the calls are recorded for docs/reference.md)
+const REPORT = {};
+const record = (mode, set) => { REPORT[mode] = set.log.filter((l) => l.op !== 'observe').map((l) => `${l.op === 'set' ? 'set ' : ''}${l.path.replace(/\d+/g, 'N')} ${l.fn}`).filter((v, i, a) => a.indexOf(v) === i); };
+
+test('Write clip (Replace): one remove_notes_extended + one add_new_notes on the selected clip; Revert restores', () => {
+  const set = liveSet({ trackName: 'Bass' }), dev = boot(set), before = j(set.full.notes.notes.map((n) => [n.pitch, n.start_time]));
+  set.log.length = 0;
+  dev.send('write', 'clip');
+  const calls = set.log.filter((l) => l.op === 'call').map((l) => l.fn);
+  assert.deepEqual(calls, ['get_all_notes_extended', 'remove_notes_extended', 'add_new_notes']);
+  assert.ok(set.full.notes.notes.length > 11 && set.full.notes.notes.every((n) => n.pitch >= 17 && n.pitch <= 60));
+  record('Write clip (selected clip)', set);
+  set.log.length = 0; dev.send('revert');
+  assert.equal(j(set.full.notes.notes.map((n) => [n.pitch, n.start_time])), before, 'Revert puts the old notes back');
+  record('Revert (clip)', set);
+});
+
+test('Write clip (Merge) keeps the old notes; Write clip into an empty slot creates a clip of Write Length', () => {
+  const set = liveSet({ trackName: 'Bass' }), dev = boot(set);
+  dev.send('k', 'Write', 'Target', 1); dev.send('write', 'clip');
+  const old = [0, 1, 2, 3, 4.5, 6, 7.25, 9, 10.5, 12, 14];
+  assert.ok(old.every((t) => set.full.notes.notes.some((n) => n.start_time === t && n.velocity === 96)) && set.full.notes.notes.length > 11, 'old notes kept, new ones added');
+  const s2 = liveSet({ trackName: 'Bass', detail: 'none' }), d2 = boot(s2);
+  d2.send('k', 'Write', 'Length', 2); s2.log.length = 0; d2.send('write', 'clip');
+  const c = s2.slots[1].clip;
+  assert.ok(c && c.props.length === 16 && c.notes.notes.length > 0, '4-bar clip with notes');
+  assert.ok(c.notes.notes.every((n) => n.start_time < 16));
+  assert.deepEqual(s2.log.filter((l) => l.op === 'call').map((l) => l.fn), ['create_clip', 'add_new_notes']);
+  record('Write clip (new clip in the empty slot)', s2);
+  s2.log.length = 0; d2.send('revert'); assert.equal(s2.slots[1].props.has_clip, 0, 'Revert deletes the clip it made');
+  record('Revert (new clip)', s2);
+  const s3 = liveSet({ detail: 'none', highlight: 'other' }), d3 = boot(s3); s3.log.length = 0;
+  assert.equal(d3.send('write', 'clip'), -1, 'a slot on another track is refused');
+  assert.ok(!s3.log.some((l) => l.op === 'call'));
+});
+
+test('Write arrangement: six section clips (or one per locator) with energy by section; Revert deletes them', () => {
+  const set = liveSet({ trackName: 'Acid' }), dev = boot(set); set.log.length = 0;
+  dev.send('write', 'arrangement');
+  const arr = set.track.arr;
+  assert.deepEqual(arr.map((c) => [c.props.start_time, c.props.length]), [[0, 64], [64, 64], [128, 128], [256, 64], [320, 128], [448, 64]]);
+  assert.deepEqual(arr.map((c) => c.props.name), ['Acid · Intro', 'Acid · Build', 'Acid · Drop', 'Acid · Break', 'Acid · Drop 2', 'Acid · Outro']);
+  const dens = arr.map((c) => c.notes.notes.length / c.props.length);
+  assert.ok(dens[2] > dens[0] && dens[3] < dens[2], 'drop busier than intro and break');
+  record('Write arrangement (sections)', set);
+  set.log.length = 0; dev.send('revert'); assert.equal(set.track.arr.length, 0); record('Revert (arrangement)', set);
+  const cues = liveSet({ trackName: 'Bass', cues: [[32, 'Drop'], [0, 'Intro'], [96, 'Break']] }), d2 = boot(cues);
+  d2.send('k', 'Arrange', 'At', 1); cues.log.length = 0; d2.send('write', 'arrangement');
+  assert.deepEqual(cues.track.arr.map((c) => [c.props.start_time, c.props.length, c.props.name]), [[0, 32, 'Bass · Intro'], [32, 64, 'Bass · Drop'], [96, 64, 'Bass · Break']]);
+  record('Write arrangement (locators)', cues);
+  const none = liveSet(), d3 = boot(none); d3.send('k', 'Arrange', 'At', 1);
+  assert.equal(d3.send('write', 'arrangement'), -1, 'no locators: refused with a message');
+});
+
+test('Transform: one apply_note_modifications (+ add_new_notes only for Fill); Revert restores', () => {
+  const set = liveSet({ trackName: 'Acid' }), dev = boot(set), before = j(set.full.notes.notes);
+  dev.send('k', 'Fill', 'On', 0); set.log.length = 0;
+  dev.send('transform');
+  assert.deepEqual(set.log.filter((l) => l.op === 'call').map((l) => l.fn), ['get_all_notes_extended', 'apply_note_modifications']);
+  assert.ok(set.full.notes.notes.every((n) => n.probability === 0.85 || Math.round(n.start_time * 4) % 4 === 0), 'Chance: note probability on off-beats');
+  record('Transform clip', set);
+  dev.send('revert'); assert.equal(j(set.full.notes.notes.map((n) => [n.pitch, n.start_time, n.velocity])), j(JSON.parse(before).map((n) => [n.pitch, n.start_time, n.velocity])));
+  dev.send('k', 'Fill', 'On', 1); set.log.length = 0; dev.send('transform');
+  assert.deepEqual(set.log.filter((l) => l.op === 'call').map((l) => l.fn), ['get_all_notes_extended', 'apply_note_modifications', 'add_new_notes']);
+  record('Transform clip (Fill on)', set);
+  const s2 = liveSet({ detail: 'none' }), d2 = boot(s2); assert.equal(d2.send('transform'), -1);
+});
+
+test('instrument scan + lane from the track name use only reads (get) and one observer', () => {
+  const set = liveSet({ trackName: 'Lead 2 answer', instrument: 'drums' }), dev = boot(set);
+  assert.equal(dev.ctx.CORE.laneId(), 'lead2');
+  assert.ok(!set.log.some((l) => l.op !== 'observe'), 'no set/call while scanning');
+  assert.deepEqual(set.log.filter((l) => l.op === 'observe').map((l) => l.fn), ['devices']);
+  REPORT['Instrument scan (reads only)'] = ['get this_device canonical_parent name, devices', 'get id N type, name, class_name, can_have_drum_pads', 'get id N drum_pads', 'get id N (DrumPad) chains, name, note', 'observe this_device canonical_parent devices'];
+  mkdirSync(new URL('./out/', import.meta.url), { recursive: true });
+  writeFileSync(new URL('./out/pedals-lom-calls.json', import.meta.url), JSON.stringify(REPORT, null, 1));
+});
+
+test('the window role draws from the Dict and sends edits back as act messages', () => {
+  const set = liveSet(), strip = boot(set), win = loadDevice(null, { size: [1180, 262] });
+  win.send('bigview', 1); win.send('dictname', '---pedals_state');
+  assert.deepEqual(win.outs.map((o) => o[0]), ['act', 'act'], 'the window says hello');
+  assert.equal(strip.dicts.get('---pedals_state'), undefined, 'no Dict writes before a window is open');
+  strip.send('act', win.outs[0][1]); strip.ctx.CORE.syncDict(Date.now() + 1000);
+  assert.ok(strip.outs.some((o) => o[0] === 'sync'));
+  const d = strip.dicts.get('---pedals_state'); win.dicts.set('---pedals_state', d); win.outs.length = 0;
+  win.send('sync');
+  assert.equal(win.ctx.host.S().kit, 'prog-roll-f-144');
+  win.ctx.host.toggle('acid'); win.ctx.host.stepSet(1, 3, null);
+  const acts = win.outs.filter((o) => o[0] === 'act').map((o) => JSON.parse(o[1]));
+  assert.deepEqual(acts.map((a) => a[0]), ['toggle', 'stepSet']);
+  strip.take(); acts.forEach((a) => strip.send('act', JSON.stringify(a)));
+  assert.ok(paramOut(strip.outs).some((o) => o[1] === 'Acid_On' && o[2] === 0), 'footswitch from the window -> Live parameter');
+  assert.equal(strip.ctx.CORE.state().lanes[1].vars[strip.ctx.CORE.state().lanes[1].var][3], null, 'step edit from the window');
+  for (const sk of [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]) for (const calm of [0, 1]) { win.send('skin', sk); win.send('calm', calm); win.paint(); strip.send('skin', sk); strip.send('calm', calm); strip.paint(); }
+  assert.deepEqual(strip.posts.filter((p) => /error/i.test(p)), []); assert.deepEqual(win.posts.filter((p) => /error/i.test(p)), []);
+});
+
+test('the state survives save and reload (the XenoPineal State blob)', () => {
+  const set = liveSet(), a = boot(set);
+  a.ctx.host.reorder(0, 8); a.send('act', JSON.stringify(['stepSet', 2, 5, { v: 77, n: 7 }]));
+  const blob = a.ctx.getvalueof();
+  const b = loadDevice(liveSet()); b.ctx.setvalueof(blob); b.send('dictname', 'x'); b.send('k', 'Kit', 0); b.send('init');
+  assert.equal(b.ctx.CORE.state().chain[8], 'seed'); assert.equal(b.ctx.CORE.state().lanes[2].vars[0][5].v, 77);
+});
+
+test('Pedals-only skins: text and values keep their contrast in every Live theme; default skin is Psychedelic', () => {
+  const read = (f) => readFileSync(new URL(`../src/${f}`, import.meta.url), 'utf8');
+  const c = vm.createContext({ Math, JSON, Object, Array, String, Number, max: { getcolor: () => null } });
+  vm.runInContext([read('shared/render-gate.js'), read('shared/skin-theme.js'), read('alien/kit.js'), read('pedals/pedal-skins.js')].join('\n') + '\nthis.SS = SpektraSkins; this.PS = PedalSkins;', c);
+  const { SS, PS } = c;
+  assert.deepEqual([...PS.ids], ['psychedelic', 'tek', 'rave', 'newage']);
+  for (const id of PS.ids) for (const bg of [[0.075, 0.08, 0.09, 1], [0.36, 0.37, 0.39, 1], [0.93, 0.94, 0.95, 1]]) {
+    const P = PS.palette(id, SS.palette('analyzer', 'classic', bg, null)), ref = SS.mix(P.bgTop, P.bgBot, 0.5);
+    assert.ok(SS.contrast(P.text, ref) >= 4.5, `${id} text ${SS.contrast(P.text, ref).toFixed(2)}`);
+    assert.ok(SS.contrast(P.accent, ref) >= 3 && SS.contrast(P.ghost, ref) >= 3, `${id} accent/ghost`);
+  }
+  const patch = readPatch('Spektra XenoPineal').patcher, skin = patch.boxes.find(({ box }) => box.varname === 'Skin').box.saved_attribute_attributes.valueof;
+  assert.equal(skin.parameter_enum[skin.parameter_initial[0]], 'Psychedelic');
+  for (const name of ['Spektra', 'Spektra Pump']) { const sk = readPatch(name).patcher.boxes.find(({ box }) => box.varname === 'Skin').box.saved_attribute_attributes.valueof; assert.equal(sk.parameter_initial[0], 0, name + ' stays Classic'); assert.equal(sk.parameter_enum.length, 6); }
+});
