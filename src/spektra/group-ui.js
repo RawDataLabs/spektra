@@ -894,17 +894,25 @@ function phasePic(P) {
     var out = { serial: aSerial, P: P, ok: false };
     var ph = P.phase, la = member(A.lead), cm = member(A.compare), ln = la ? la.name : "the lead", cn = cm ? cm.name : "the compare";
     if (!ph) {
-        out.why = !P.handover ? "No handover in this beat: " + cn + " doesn't start after " + ln + "'s hit." : "No clear note for " + ln + " or " + cn + " in this band.";
-        out.help = !P.handover ? "PHASE needs one track to hand over to the other (a kick and a bass that follows it)." : "Phase is only measured for tonal tracks.";
+        out.why = "No handover in this beat: " + cn + " doesn't start after " + ln + "'s hit.";
+        out.help = "PHASE needs one track to hand over to the other (a kick and a bass that follows it).";
+    } else if (P.noNote) {
+        var nn = P.noNote, hint = nn.hint ? nn.hint.charAt(0).toUpperCase() + nn.hint.slice(1) : "";
+        out.why = "No phase advice: " + nn.text + ".";
+        out.pitch = true;
+        out.help = { falling: "The pitch hasn't settled, so there is no note to line up. Shorten the sweep, or see PITCH.",
+                     varies: "The waveform differs from beat to beat, so its average has no stable phase.",
+                     changes: "The phase of one repeating note means something; the average of several notes doesn't.",
+                     unsteady: "Phase needs a steady tail of at least 2 cycles. Shorten the glide or pitch envelope, or see PITCH.",
+                     none: hint ? "" : "Phase needs two tonal tracks: set LEAD to the kick and COMPARE to the bass." }[nn.code];
+        if (hint) out.help = hint + (nn.code === "none" ? ": other sounds in this band can hide the note." : ". " + out.help);
     } else if (ph.withheld || ph.deg === null) {
         var w = ph.withheld || "no reading";
         out.why = "No phase advice: " + w + ".";
-        out.pitch = /c apart|falling|no pitch/.test(w);
+        out.pitch = /c apart/.test(w);
         out.help = /c apart/.test(w) ? (/tune/.test(ph.fix) ? "Tune first: a delay lines the notes up only for a moment, then they drift apart." : "Different notes: they drift in and out of phase, so there is no single angle.") :
-            (/falling/.test(w) ? "The pitch hasn't settled when " + cn + " comes in, so there is no note to line up. Shorten the sweep, or see PITCH." :
-            (/changes notes/.test(w) ? "The phase of one repeating note means something; the average of several notes doesn't." :
             (/varies/.test(w) ? "The waveform differs from beat to beat, so its average has no stable phase." :
-            (/octave/.test(w) ? "They barely interact, so phase hardly changes the sum." : "No reliable reading."))));
+            (/octave/.test(w) ? "They barely interact, so phase hardly changes the sum." : "No reliable reading."));
     } else {
         // levels fitted by the analysis (P.phase.fit, group-core): same note, each track's own note over 40 ms
         // either side of the handover; an octave apart, both at the shared frequency
@@ -1247,7 +1255,14 @@ function pvCurve(c, ax, col, dots) {
 // Times: the lead's from its hit (= 0 ms on the axis); the compare's settle time from its own onset,
 // with that onset's place on the axis.
 function curveText(c, falling, P, isLead) {
-    if (!c || !c.pts.length) return ["no pitch curve (no clear cycles)", null];
+    var why = P.noNote ? P.noNote[isLead ? "a" : "b"] : null, note = isLead ? P.noteA : P.noteB, notes = P.notes ? (isLead ? P.notes.a : P.notes.b) : null;
+    if (why === "varies") return ["varies beat to beat: no steady note", null];
+    if (why === "changes") return ["changes notes" + (notes ? ": " + notes.notes.slice(0, 3).map(function (x) { return x.name; }).join(" / ") : ""), "the average of several notes has no pitch of its own"];
+    if (!c || c.pts.length < 3 && !c.tail) {
+        var few = c && c.pts.length ? "only " + c.pts.length + (c.pts.length > 1 ? " cycles" : " cycle") + " to read" : (!isLead && P.onsetMs === null ? "doesn't start after " + nameOf(A.lead) + "'s hit" : null);
+        if (note) return [(note.main ? "mostly " : "") + note.name + " " + fmtC(note.cents) + (note.main ? "" : " (one reading, no curve)"), few];
+        return ["no clear cycles", P.noNote && P.noNote.hint ? P.noNote.hint : few];
+    }
     var hit = hitMs(P), own = isLead ? hit : P.onsetMs, at = function (ms) { return Math.round(c.offsetMs + ms - hit); };
     var start = (isLead ? "" : "onset at " + Math.round(own - hit) + " ms, ") + "from ~" + Math.round(c.start) + " Hz";
     if (c.tail) {
@@ -1261,23 +1276,26 @@ function curveText(c, falling, P, isLead) {
 function drawPitchView(r) {
     var P = A.pair;
     if (!P || P.silent) { font(false, 10); rgba(pal.label); text("Pick two tracks that are playing", r.x, r.y + 16); return; }
-    if (!P.curveA && !P.curveB) { font(false, 10); rgba(pal.label); text("Pitch over time uses the Sub or Low band (BAND above)", r.x, r.y + 16); return; }
-    var plot = { x: r.x, y: r.y, w: Math.round(r.w * 0.62), h: r.h }, ax = pvAxes(plot, P);
+    var curves = !!(P.curveA || P.curveB), plot = { x: r.x, y: r.y, w: Math.round(r.w * 0.62), h: r.h }, ax = pvAxes(plot, P);
     var la = member(A.lead), cm = member(A.compare), cl = colorOf(la, memberIndex(A.lead)), cc = colorOf(cm, memberIndex(A.compare));
-    pvGrid(plot, ax, P);
-    pvCurve(P.curveB, ax, cc, true); pvCurve(P.curveA, ax, cl, true);
+    if (curves) { pvGrid(plot, ax, P); pvCurve(P.curveB, ax, cc, true); pvCurve(P.curveA, ax, cl, true); }
+    else {
+        rgba(pal.grid); mgraphics.rectangle(plot.x, plot.y, plot.w, plot.h); mgraphics.fill();
+        font(true, 10); rgba(pal.v.na);
+        textLines(A.band === "full" ? "Pitch over time needs BAND Sub or Low" : "No pitch over time: no clear cycles in either track", plot.x + 12, plot.y + 22, plot.w - 24, 2, 13);
+    }
     tip(plot.x, plot.y, plot.w, plot.h, TIP.pitch);
     var x = plot.x + plot.w + 12, y = r.y + 10, w = r.x + r.w - x;
     [[la, P.curveA, P.fallingA, cl, true], [cm, P.curveB, P.fallingB, cc, false]].forEach(function (e) {
         if (!e[0]) return;
         var t = curveText(e[1], e[2], P, e[4]);
         font(true, 10.5); rgba(e[3]); text(clip(e[0].name, w), x, y);
-        font(true, 9.5); rgba(e[1] && e[1].tail ? pal.text : pal.v.warn); var n1 = textLines(t[0], x, y + 13, w, 2, 11);
+        font(true, 9.5); rgba((e[4] ? P.noteA : P.noteB) ? pal.text : pal.v.warn); var n1 = textLines(t[0], x, y + 13, w, 2, 11);
         var room = Math.max(1, Math.min(2, Math.floor((r.y + r.h + 4 - (y + 13 + n1 * 11)) / 11) + 1));
         font(false, 9); rgba(pal.label); var n2 = t[1] ? textLines(t[1], x, y + 13 + n1 * 11, w, room, 11) : 0;
         y += 13 + (n1 + n2) * 11 + 8;
     });
-    if (P.tuning && y + 4 < r.y + r.h) { font(false, 9); rgba(pal.v[tuneV(P)]); textLines(tuneJudged() ? "tuning and phase use these tail notes: " + Math.abs(P.tuning.centsApart).toFixed(0) + " c apart" : "tuning not judged: " + (P.varies || []).join(" + ") + " varies beat to beat", x, y, w, 2, 11); }
+    if (P.tuning && y + 4 < r.y + r.h) { font(false, 9); rgba(pal.v[tuneV(P)]); textLines(tuneJudged() ? (curves ? "tuning and phase use these tail notes: " : "tuning uses these notes: ") + Math.abs(P.tuning.centsApart).toFixed(0) + " c apart" : "tuning not judged: " + (P.varies || []).join(" + ") + " varies beat to beat", x, y, w, 2, 11); }
 }
 
 // ---- time-frequency (Clash card › TIME-FREQ): computed only while shown, once per analysis
@@ -1467,14 +1485,15 @@ function drawPair(r0) {
     rows.push(["Envelopes", "envelope r " + P.envR.toFixed(2) + " \u00b7 " + P.relation + " \u00b7 both loud " + P.coOccMs.toFixed(0) + " ms/beat", null, TIP.env]);
     if (P.handover) rows.push(["Handover", P.handover.overlapMs > 0.5 ? P.handover.overlapMs.toFixed(0) + " ms overlap" : "clean", P.handover.verdict]);
     rows.push(["Under the lead", P.duckDb.toFixed(1) + " dB dip \u00b7 " + Math.round(P.recovery * 100) + "% back a 16th later", null]);
-    var pitchOf = function (note, n, name) {
-        if (n && n.changes && !(note && note.main)) return n.notes.slice(0, 3).map(function (x) { return x.name; }).join(" / ") + " (changes)";
-        if (!note) return name && ((name === (la && la.name) && P.fallingA) || (name === (cm && cm.name) && P.fallingB)) ? "still falling" : "\u2014";
+    var NO_NOTE = { falling: "still falling", varies: "varies beat to beat", unsteady: "no steady note", none: "no clear cycles" };
+    var pitchOf = function (note, n, why) {
+        if (n && why === "changes") return n.notes.slice(0, 3).map(function (x) { return x.name; }).join(" / ") + " (changes)";
+        if (!note) return NO_NOTE[why] || "\u2014";
         return (note.main ? "mostly " : "") + note.name + " " + fmtC(note.cents);
     };
-    if (P.noteA || P.noteB || P.fallingA || P.fallingB || (nA && nA.changes) || (nB && nB.changes)) {
+    if (P.noteA || P.noteB || P.noNote) {
         var pv = P.tuning ? tuneV(P) : ((nA && nA.changes && !(P.noteA && P.noteA.main)) || (nB && nB.changes && !(P.noteB && P.noteB.main)) ? "warn" : null);
-        rows.push(["Pitch", pitchOf(P.noteA, nA, la ? la.name : "") + "  /  " + pitchOf(P.noteB, nB, cm ? cm.name : "") + (P.tuning ? "  \u00b7  " + Math.abs(P.tuning.centsApart).toFixed(0) + " c apart" : ""), pv,
+        rows.push(["Pitch", pitchOf(P.noteA, nA, P.noNote && P.noNote.a) + "  /  " + pitchOf(P.noteB, nB, P.noNote && P.noNote.b) + (P.tuning ? "  \u00b7  " + Math.abs(P.tuning.centsApart).toFixed(0) + " c apart" : ""), pv,
             noteTip(la, nA, P.noteA) + "\n" + noteTip(cm, nB, P.noteB) + "\n" + TIP.pitch]);
     }
     var old = [la, cm].filter(function (m) { return m && m.minor !== undefined && m.minor < 2; });
@@ -1630,7 +1649,8 @@ function drawCompact(W, H) {
         if (P.handover) items.push(["OVERLAP", P.handover.overlapMs.toFixed(0) + " ms", P.handover.verdict]);
         items.push(["ENVELOPE r", P.envR.toFixed(2) + " " + P.relation, "ok"]);
         if (P.tuning) items.push(["PITCH", Math.abs(P.tuning.centsApart).toFixed(0) + " c apart" + (tuneJudged() ? "" : " (not judged)"), tuneV(P)]);
-        if (P.phase) items.push(["PHASE", P.phase.deg === null ? [P.phase.fix.replace("no phase advice: ", "n/a: ")] : (phaseQuiet(P.phase) ? [Math.round(P.phase.deg) + "\u00b0, tail quiet: doesn't matter now", Math.round(P.phase.deg) + "\u00b0, tail quiet", "tail quiet"] : (P.phase.verdict === "ok" ? [Math.round(P.phase.deg) + "\u00b0 in phase"] : phaseShort(P.phase))), phaseV(P.phase)]);
+        // layers with no note: the waveform advice, not "phase n/a"
+        if (P.phase && !(P.noNote && isLayer(P.wave))) items.push(["PHASE", P.phase.deg === null ? [P.phase.fix.replace("no phase advice: ", "n/a: ")] : (phaseQuiet(P.phase) ? [Math.round(P.phase.deg) + "\u00b0, tail quiet: doesn't matter now", Math.round(P.phase.deg) + "\u00b0, tail quiet", "tail quiet"] : (P.phase.verdict === "ok" ? [Math.round(P.phase.deg) + "\u00b0 in phase"] : phaseShort(P.phase))), phaseV(P.phase)]);
         else if (isLayer(P.wave)) items.push(["WAVE r", P.wave.r.toFixed(2) + " " + P.wave.fix, P.wave.verdict]);
     }
     var me = src.self ? member(src.self) : null;

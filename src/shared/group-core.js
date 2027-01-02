@@ -467,6 +467,37 @@ var SpektraGroup = (function () {
         if (!n || !n.changes) return p;
         return n.mainShare >= NOTE_MAIN_SHARE ? { f: n.main.f, clarity: 1, main: true } : null;
     }
+    // Why there is no tuning or phase reading: one reason per track without a note, in this order. Every
+    // card shows this text, so they never disagree. null when both tracks have a note. Changing notes come
+    // first: the averaged wave of several notes can look like a falling or varying pitch.
+    // BAND is suggested only where it can help: Sub and Low read the same pitch curve, so a falling or
+    // gliding note stays one in Sub; a reading drowned by other content may not.
+    var NO_NOTE = ["changes", "falling", "varies", "unsteady", "none"];
+    function noNoteWhy(tr, band) {
+        if (tr[0].note && tr[1].note) return null;
+        var by = {}, out = { a: null, b: null, hint: null }, parts = [], top = null;
+        tr.forEach(function (t, i) {
+            var n = t.curve ? t.curve.pts.length : 0;
+            var c = t.changes ? "changes" : (t.falling ? "falling" : (t.varies ? "varies" : (n >= 3 ? "unsteady" : "none")));
+            if (t.note) { if (!t.varies) return; c = "varies"; }
+            else out[i ? "b" : "a"] = c;
+            (by[c] = by[c] || []).push(t.name);
+        });
+        NO_NOTE.forEach(function (c) {
+            var L = by[c]; if (!L) return;
+            var nm = L.join(" + ");
+            if (!top) top = c;
+            if (c === "falling") L.forEach(function (x) { parts.push(x + "'s pitch is still falling"); });
+            else parts.push(c === "varies" ? nm + " varies beat to beat" : (c === "changes" ? nm + " changes notes" :
+                (c === "unsteady" ? nm + (L.length > 1 ? " have" : " has") + " no steady note (glide or pitch envelope?)" : "no clear cycles in " + nm)));
+        });
+        if (by.none && band !== "sub") out.hint = band === "full" ? "set BAND to Sub" : "try BAND Sub";
+        out.code = top;
+        out.text = parts.join("; ");
+        out.reason = out.text + (out.hint ? ": " + out.hint : "");
+        out.fix = "no phase advice" + (top === "changes" ? ": notes change" : (top === "falling" || top === "unsteady" ? ": no settled note" : (top === "varies" ? ": waveform varies" : (out.hint ? ": " + out.hint : ""))));
+        return out;
+    }
     // Weighted least-squares fit of x ≈ A1·sin(2πf(t-t0)+p1) + A2·sin(2π·2f(t-t0)+p2) + c over x[a..b)
     // (Hann weights). Separates the fundamental and 2nd harmonic even over a short window.
     function fit2(x, sr, f, a, b, t0) {
@@ -740,23 +771,20 @@ var SpektraGroup = (function () {
         var changing = [];
         if (P.notes.a && P.notes.a.changes && !(pa && pa.main)) changing.push(A.name);
         if (P.notes.b && P.notes.b.changes && !(pb && pb.main)) changing.push(B.name);
+        P.noNote = noNoteWhy([{ name: A.name, note: pa, curve: P.curveA, falling: P.fallingA, varies: varies.indexOf(A.name) >= 0, changes: changing.indexOf(A.name) >= 0 },
+                              { name: B.name, note: pb, curve: P.curveB, falling: P.fallingB, varies: varies.indexOf(B.name) >= 0, changes: changing.indexOf(B.name) >= 0 }], band);
         // sum vs parts, at the real levels: (Ea + Eb + 2·Σab) / (Ea + Eb) over the beat and around the handover
         P.sum = { beatDb: sumChange(A.pub, B.pub, band, wa, wb, wShift, 0, WN) };
         if (P.handover) { var tc = peakS + toS(P.onsetMs); P.sum.handoverDb = sumChange(A.pub, B.pub, band, wa, wb, wShift, tc - toS(30), tc + toS(30)); }
         // phase at the handover. One delay lines up one frequency: same note -> the fundamentals (and a
         // check of what that shift does to the 2nd harmonics); an octave apart -> the shared frequency
         // (the lower track's 2nd harmonic vs the higher track's fundamental), if it has the energy.
-        if (P.handover && (pa || pb || changing.length)) {
+        if (P.handover) {
             var t0 = peakS + toS(P.onsetMs), win = toS(30), hw = toS(40);
             var quiet = P.handover.leadVsCompareDb < -20;
             P.phase = { t0: t0, quiet: quiet, track: B.name, deg: null };
             var cRaw = pa && pb ? 1200 * Math.log(pb.f / pa.f) / Math.LN2 : 0, oct = Math.round(cRaw / 1200), cFold = cRaw - 1200 * oct;
-            if (changing.length) { P.phase.withheld = changing.join(" + ") + " changes notes"; P.phase.fix = "no phase advice: notes change"; }
-            else if (!pa || !pb) {
-                var nm = !pa ? A.name : B.name, fall = !pa ? P.fallingA : P.fallingB;
-                P.phase.withheld = fall ? nm + "'s pitch is still falling" : "no pitch for " + nm;
-                P.phase.fix = fall ? "no phase advice: no settled note" : "no phase advice";
-            }
+            if (P.noNote) { P.phase.withheld = P.noNote.text; P.phase.fix = P.noNote.fix; }
             else if (Math.abs(cFold) > PHASE_MAX_CENTS) {
                 P.phase.withheld = "notes " + Math.round(Math.abs(cFold)) + " c apart";
                 P.phase.fix = Math.abs(cFold) > 100 ? "no phase advice: different notes" : "no phase advice: tune first";
@@ -767,7 +795,8 @@ var SpektraGroup = (function () {
                 P.phase.withheld = varies.join(" + ") + " varies beat to beat";
                 P.phase.fix = "no phase advice: waveform varies";
             }
-            if (P.phase.withheld) P.phase.verdict = quiet ? "ok" : "warn";
+            // no note in either track says nothing about the mix (two noisy tracks): it doesn't count as a problem
+            if (P.phase.withheld) P.phase.verdict = quiet || (!pa && !pb && !changing.length) ? "ok" : "warn";
             else if (oct === 0) {
                 var phA = phaseAt(wa, waveSR, pa.f, t0 - win, t0, t0), phB = phaseAt(wb, waveSR, pb.f, t0, t0 + win, t0);
                 var dphi = wrapPi(phB - phA), deg = dphi * 180 / Math.PI, ad = Math.abs(deg);
@@ -994,17 +1023,12 @@ var SpektraGroup = (function () {
             if (layers) chk("overlap", pairKey, false, null, "layers of one sound", true);
             else if (!P.handover) chk("overlap", pairKey, false, null, "no handover found (" + bn + " doesn't start after " + an + "'s hit)");
             else chk("overlap", pairKey, true, P.handover.verdict === "ok");
-            if (varies) chk("tuning", pairKey, false, null, vWhy);
-            else if (P.tuning) chk("tuning", pairKey, true, P.tuning.verdict === "ok");
-            else {
-                var nA = P.notes && P.notes.a, nB = P.notes && P.notes.b;
-                chk("tuning", pairKey, false, null, nA && nA.changes && !(P.noteA && P.noteA.main) ? an + " changes notes" : (nB && nB.changes && !(P.noteB && P.noteB.main) ? bn + " changes notes" :
-                    (P.fallingA ? an + "'s pitch is still falling" : (P.fallingB ? bn + "'s pitch is still falling" : "no clear pitch for " + (P.noteA ? bn : an)))));
-            }
-            var ph0 = P.phase;
-            if (varies) chk("phase", pairKey, false, null, vWhy);
-            else if (layers) chk("phase", pairKey, false, null, "layers of one sound", true);
-            else if (!ph0) chk("phase", pairKey, false, null, P.handover ? "no pitch for " + (P.noteA ? bn : an) : "no handover found");
+            var ph0 = P.phase, noNote = P.noNote ? P.noNote.reason : null;
+            if (noNote || varies) chk("tuning", pairKey, false, null, noNote || vWhy);
+            else chk("tuning", pairKey, true, P.tuning.verdict === "ok");
+            if (layers) chk("phase", pairKey, false, null, "layers of one sound", true);
+            else if (!ph0) chk("phase", pairKey, false, null, vWhy || "no handover found");
+            else if (noNote || varies) chk("phase", pairKey, false, null, noNote || vWhy);
             else if (ph0.withheld || ph0.deg === null) chk("phase", pairKey, false, null, ph0.withheld || "no reading");
             else chk("phase", pairKey, true, ph0.quiet || ph0.verdict === "ok");
             if (varies) chk("wave", pairKey, false, null, vWhy);
