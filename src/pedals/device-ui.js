@@ -12,10 +12,13 @@ outlets = 1;
 mgraphics.init();
 mgraphics.relative_coords = 0;
 mgraphics.autofill = 0;
+var BANNER_MS = 8000;
 var ROLE = "strip", CORE = null, FALLBACK = null, REMOTE = { S: null, dev: null, ver: 0 }, DICT = "", BEAT = { b: 0, playing: 0 };
 function coreIO() {
     return { out: function () { outlet(0, Array.prototype.slice.call(arguments)); }, LiveAPI: typeof LiveAPI !== "undefined" ? LiveAPI : null,
-             Dict: typeof Dict !== "undefined" ? Dict : null, post: function (s) { post(s); }, tempo: function () { try { return +new LiveAPI(null, "live_set").get("tempo"); } catch (e) { return 140; } } };
+             Dict: typeof Dict !== "undefined" ? Dict : null, post: function (s) { post(s); },
+             // run later in Max's low-priority queue (Live API observer callbacks can't change the Set or start more work)
+             defer: function (fn) { var t = new Task(function () { try { fn(); } catch (e) { post("Spektra XenoPineal: " + e + "\n"); } }, this); t.schedule(0); } };
 }
 function core() { if (!CORE) CORE = PedalsCore.create(coreIO()); return CORE; }
 
@@ -58,7 +61,10 @@ var VH = (function () {
         kitName: function () { var P = PedalsCore.pack(), s = S(), k = P && s.kit ? P.kit(s.kit) : null; return k ? k.name : ""; },
         autoTargets: function () { if (ROLE === "strip") return core().host.autoTargets(); var P = PedalsCore.pack(), s = S(), c = P && s.curve ? P.curve(s.curve) : null, o = {}; if (c) c.pedals.forEach(function (t) { o[t[0]] = true; }); return o; },
         autoInfo: function () { if (ROLE === "strip") return core().host.autoInfo(); var d = dev(), P = PedalsCore.pack(), s = S(), k = P && s.kit ? P.kit(s.kit) : null; return (k ? "kit " + k.name + " · " : "") + PedalsCore.LANE_LABEL[d.lane] + " lane"; },
-        fillPending: function () { return ROLE === "strip" ? core().host.fillPending() : false; }
+        fillPending: function () { return ROLE === "strip" ? core().host.fillPending() : false; },
+        // the last action's result (Write / Transform / Revert / Fill / Mutate), shown as a banner for BANNER_MS
+        status: function () { return ROLE === "strip" ? core().host.status() : (REMOTE.dev && REMOTE.dev.status) || null; },
+        anim: function () { var st = h.status(); return !!st && Date.now() - st.t < BANNER_MS + 500; }
     };
     ["toggle", "knob", "trip", "fill", "mutate", "keep", "lock", "loadSeed", "reorder", "laneSet", "stepSet", "rotate", "selectNode", "sprout"].forEach(function (name) {
         h[name] = function () { send(name, Array.prototype.slice.call(arguments)); };

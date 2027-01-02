@@ -164,6 +164,36 @@ def check_windows(p: dict, pre: str, path: str = "") -> int:
     return found
 
 
+def check_buttons(p: dict, pre: str) -> int:
+    """A live.text in Button mode (mode 0) sends a bang when pressed (Max reference: live.text, "(mouse)"), so it
+    must not feed [select N] / [sel N] (a bang never matches). Returns the number of Button-mode live.texts seen."""
+    n = 0
+    boxes = {b["box"]["id"]: b["box"] for b in p["boxes"]}
+    for bx in boxes.values():
+        if bx["maxclass"] == "live.text" and bx.get("mode", 1) == 0:
+            n += 1
+            for l in p["lines"]:
+                src, dst = l["patchline"]["source"], l["patchline"]["destination"]
+                words = boxes[dst[0]].get("text", "").split() if src[0] == bx["id"] else []
+                if words[:1] in (["select"], ["sel"]) and len(words) > 1 and words[1] != "0":
+                    err(pre + f"{bx.get('varname', bx['id'])}: a Button-mode live.text sends a bang; [{' '.join(words)}] never fires")
+        if "patcher" in bx and bx["patcher"].get("classnamespace") == "box":
+            n += check_buttons(bx["patcher"], pre)
+    # a bang toggles a live.text ("bang: A bang message will toggle the state of the object"): initialise
+    # parameters with "outputvalue", never with a trigger's bang outlet or a bang message
+    for l in p["lines"]:
+        src, dst = l["patchline"]["source"], l["patchline"]["destination"]
+        a, b = boxes[src[0]], boxes[dst[0]]
+        if b["maxclass"] != "live.text" or dst[1] != 0:
+            continue
+        w = a.get("text", "").split()
+        bang = (a["maxclass"] == "newobj" and w[:1] in (["t"], ["trigger"]) and src[1] + 1 < len(w) and w[src[1] + 1] in ("b", "bang")) \
+            or (a["maxclass"] == "message" and a.get("text", "").strip() == "bang") or a["maxclass"] in ("live.thisdevice", "loadbang")
+        if bang:
+            err(pre + f"{b.get('varname', b['id'])}: gets a bang, which toggles a live.text; send it outputvalue")
+    return n
+
+
 def check_device(name: str, width: int, hidden: set, automated: set, kind: bytes) -> None:
     amxd, maxpat = ROOT / "devices" / f"{name}.amxd", ROOT / "build" / f"{name}.maxpat"
     pre = f"[{name}] "
@@ -194,6 +224,7 @@ def check_device(name: str, width: int, hidden: set, automated: set, kind: bytes
         err(pre + f"project.amxdtype is not {TYPE_NAMES[kind]}")
 
     windows = check_windows(top, pre)
+    buttons = check_buttons(top, pre)
     top_ids = {b["box"]["id"] for b in top["boxes"]}
     longnames, params, varnames, sends, recvs, scripts = set(), [], set(), set(), set(), []
     for bx in walk(top):
@@ -261,7 +292,7 @@ def check_device(name: str, width: int, hidden: set, automated: set, kind: bytes
     classes = sorted({class_of(b) for b in walk(top)})
     notes.append(pre + f"classes: {', '.join(classes)}")
     notes.append(pre + "parameters: " + "; ".join(f"{a} ({b}) vis={c} init={d}" for a, b, c, d in params))
-    notes.append(pre + f"floating windows: {windows}, in presentation")
+    notes.append(pre + f"floating windows: {windows}, in presentation; Button-mode live.text: {buttons}, none into [select N]")
     notes.append(pre + f"boxes: {sum(1 for _ in walk(top))}, maxdevtools text: tests/out/{name}.amxd.txt ({len(text)} chars), "
                  + ("OK" if len(errors) == n0 else f"{len(errors) - n0} problem(s)"))
 

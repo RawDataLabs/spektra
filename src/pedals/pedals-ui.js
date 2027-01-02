@@ -49,7 +49,19 @@ function drawBoard(W, H) {
     }
     drawTrip(Lo, S);
     postFx(W, H);
+    drawStatus(W, H, Lo);
     if (HOVER && HOVER.tip) tip(HOVER.mx, HOVER.my, HOVER.tip, W, H);
+}
+// the last action's result (Write clip, Write arrangement, Transform, Revert, Fill, Mutate) over the bottom of the board
+// for a few seconds: what was written and where, or the error
+function drawStatus(W, H, Lo) {
+    var st = host.status ? host.status() : null, age = st ? Date.now() - st.t : 1e9, ms = typeof BANNER_MS === "number" ? BANNER_MS : 8000;
+    if (!st || age > ms) return;
+    var P = VIEW.P, fs = Lo.big ? 12 : 10, h = fs + 10, y = H - h - 4, x = 6, w = W - 12, a = age > ms - 600 ? (ms - age) / 600 : 1, col = st.err ? P.warn : P.accent;
+    rgba(P.panelTip, 0.94 * a); rr(x, y, w, h, 4); mgraphics.fill();
+    rgba(col, 0.95 * a); mgraphics.set_line_width(1.5); rr(x + 0.5, y + 0.5, w - 1, h - 1, 4); mgraphics.stroke(); mgraphics.set_line_width(1);
+    rgba(col, a); mgraphics.rectangle(x + 1, y + 1, 4, h - 2); mgraphics.fill();
+    txt(fit((st.err ? "⚠ " : "✓ ") + st.text, w - 20, fs, true), x + 12, y + h / 2 + fs * 0.36, fs, true, P.ink, a);
 }
 function dropIndex(Lo, x) { return Math.max(0, Math.min(8, Math.floor((x - Lo.pad + Lo.gap / 2) / (Lo.pw + Lo.gap)))); }
 

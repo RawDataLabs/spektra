@@ -183,9 +183,11 @@ test('Write clip (Merge) keeps the old notes; Write clip into an empty slot crea
   record('Write clip (new clip in the empty slot)', s2);
   s2.log.length = 0; d2.send('revert'); assert.equal(s2.slots[1].props.has_clip, 0, 'Revert deletes the clip it made');
   record('Revert (new clip)', s2);
+  // a slot highlighted on another track (1.6.2): not that one, the first empty slot of this track
   const s3 = liveSet({ detail: 'none', highlight: 'other' }), d3 = boot(s3); s3.log.length = 0;
-  assert.equal(d3.send('write', 'clip'), -1, 'a slot on another track is refused');
-  assert.ok(!s3.log.some((l) => l.op === 'call'));
+  assert.ok(d3.send('write', 'clip') > 0);
+  assert.equal(s3.other.clipSlots[0].props.has_clip, 0, 'the other track is left alone');
+  assert.ok(s3.slots[1].clip && s3.slots[1].clip.notes.notes.length > 0, 'written into slot 2 of this track');
 });
 
 test('Write arrangement: six section clips (or one per locator) with energy by section; Revert deletes them', () => {
@@ -224,8 +226,11 @@ test('instrument scan + lane from the track name use only reads (get) and one ob
   const set = liveSet({ trackName: 'Lead 2 answer', instrument: 'drums' }), dev = boot(set);
   assert.equal(dev.ctx.CORE.laneId(), 'lead2');
   assert.ok(!set.log.some((l) => l.op !== 'observe'), 'no set/call while scanning');
-  assert.deepEqual(set.log.filter((l) => l.op === 'observe').map((l) => l.fn), ['devices']);
-  REPORT['Instrument scan (reads only)'] = ['get this_device canonical_parent name, devices', 'get id N type, name, class_name, can_have_drum_pads', 'get id N drum_pads', 'get id N (DrumPad) chains, name, note', 'observe this_device canonical_parent devices'];
+  assert.deepEqual(set.log.filter((l) => l.op === 'observe').map((l) => l.fn), ['devices', 'tempo']);
+  // a device change is reported inside Live's notification: the rescan runs later (Task), not in the callback
+  set.notify(set.track, 'devices'); assert.equal(dev.posts.filter((p) => /failed/.test(p)).length, 0);
+  dev.runLater(); assert.equal(dev.ctx.CORE.inst().kind, 'drums');
+  REPORT['Instrument scan (reads only)'] = ['get this_device canonical_parent (up to the Track: type)', 'get id N (Track) name, devices', 'get id N type, name, class_name, can_have_drum_pads', 'get id N drum_pads', 'get id N (DrumPad) chains, name, note', 'observe id N (Track) devices', 'get + observe live_set tempo'];
   mkdirSync(new URL('./out/', import.meta.url), { recursive: true });
   writeFileSync(new URL('./out/pedals-lom-calls.json', import.meta.url), JSON.stringify(REPORT, null, 1));
 });
@@ -360,4 +365,105 @@ test('Big View window opens in presentation: only its two views show, helpers an
   sub.lines.forEach(({ patchline }) => assert.equal(patchline.hidden, 1));
   const win = P.boxes.find(({ box }) => box.maxclass === 'message' && /^window flags float/.test(box.text) && /Spektra XenoPineal$/.test(box.text)).box;
   assert.match(win.text, /window flags nogrow/);
+});
+
+// ---------------------------------------------------------------- the buttons, through the patch (1.6.2)
+// press() sends what Max sends for a Button-mode live.text (a bang), along the patch's own cords; 'high' is a press
+// from automation or Push (Max's scheduler thread), where the Live API throws unless something defers it.
+const ON_SCHEDULER = 'high';
+const banner = (m) => { const ops = m.strip.maxPaint(); return ops.filter((o) => o[0] === 'show_text').map((o) => o[1]).find((t) => /^[✓⚠] /.test(t)) || ''; };
+
+test('load: parameters report their values (outputvalue), so Play stays off, Thru on and the footswitches as set', () => {
+  const set = liveSet({ trackName: 'Bass' }), m = deviceModel(set, XP()), st = m.strip.ctx.CORE.st, S = m.strip.ctx.CORE.state();
+  assert.equal(st.play, 0, 'Play off after load');
+  const gate = [...m.runner.B.values()].find((b) => b.text === 'gate 1 1');
+  assert.equal(m.runner.state.get(gate.id).open, 1, 'Thru on: the gate is open');
+  const onNames = m.strip.ctx.PedalsEngine.PEDALS.map((P) => P.label + ' On');
+  onNames.forEach((n) => { const b = m.runner.byVar(n), v = b.saved_attribute_attributes.valueof.parameter_initial[0], pid = m.strip.ctx.PedalsEngine.PEDALS.find((P) => P.label + ' On' === n).id; assert.equal(S.pedals[pid].on, !!v, `${n} as its initial value`); });
+  assert.ok(!m.runner.log.some(([cls, inlet, msg]) => cls === 'live.text' && msg === 'bang'), 'no live.text gets a bang at load');
+});
+
+for (const thread of ['main', ON_SCHEDULER]) {
+  test(`Write clip button (${thread === 'main' ? 'mouse' : 'automation / Push'}): the selected clip on this track`, () => {
+    const set = liveSet({ trackName: 'Bass' }), m = deviceModel(set, XP());
+    set.log.length = 0; m.press('Write Clip', thread);
+    assert.deepEqual(set.log.filter((l) => l.op === 'call').map((l) => l.fn), ['get_all_notes_extended', 'remove_notes_extended', 'add_new_notes']);
+    assert.ok(set.full.notes.notes.length > 11);
+    assert.match(m.status(), /^wrote \d+ notes into "Old clip" \(selected clip\)$/);
+    assert.match(banner(m), /^✓ wrote \d+ notes into "Old clip"/, 'the banner on the strip says it');
+  });
+}
+
+test('Write clip: the highlighted empty slot; no selection in the Session; every slot full (new scene); Arrangement view', () => {
+  const a = liveSet({ trackName: 'Acid', detail: 'none' }), ma = deviceModel(a, XP());
+  ma.press('Write Clip');
+  assert.ok(a.slots[1].clip && a.slots[1].clip.notes.notes.length > 0);
+  assert.match(ma.status(), /^wrote \d+ notes into new clip "XenoPineal Acid · Prog roll[^"]*" \(slot 2, 16 bars\)$/);
+  const b = liveSet({ trackName: 'Acid', detail: 'other', highlight: 'other' }), mb = deviceModel(b, XP());
+  mb.press('Write Clip');
+  assert.ok(b.slots[1].clip && b.slots[1].clip.notes.notes.length > 0, 'nothing selected on this track: its first empty slot');
+  assert.equal(b.other.clipSlots[0].props.has_clip, 0, 'nothing on the other track');
+  const c = liveSet({ trackName: 'Acid', detail: 'none', highlight: 'other', slotsFull: true }), mc = deviceModel(c, XP());
+  c.log.length = 0; mc.press('Write Clip');
+  assert.ok(c.log.some((l) => l.op === 'call' && l.fn === 'create_scene' && l.args[0] === -1), 'Song.create_scene(-1)');
+  assert.ok(c.track.clipSlots[3].clip && c.track.clipSlots[3].clip.notes.notes.length > 0);
+  assert.match(mc.status(), /\(slot 4, new scene, 16 bars\)$/);
+  const d = liveSet({ trackName: 'Acid', detail: 'none', view: 'Arranger', start: 32 }), md = deviceModel(d, XP());
+  md.press('Write Clip');
+  assert.deepEqual(d.track.arr.map((x) => [x.props.start_time, x.props.length]), [[32, 64]]);
+  assert.match(md.status(), /^wrote \d+ notes into new arrangement clip "XenoPineal Acid[^"]*" at bar 9 \(insert marker\), 16 bars$/);
+  md.press('Revert'); assert.equal(d.track.arr.length, 0); assert.match(md.status(), /deleted 1 arrangement clip/);
+  const e = liveSet({ trackName: 'Acid', detail: 'none', view: 'Arranger', loop: [64, 32] }), me = deviceModel(e, XP());
+  me.press('Write Clip');
+  assert.deepEqual(e.track.arr.map((x) => [x.props.start_time, x.props.length]), [[64, 32]]);
+  assert.match(me.status(), /at bar 17 \(the loop\), 8 bars$/);
+});
+
+test('Write arrangement, Transform and Revert buttons, also from automation / Push', () => {
+  const set = liveSet({ trackName: 'Acid' }), m = deviceModel(set, XP());
+  m.press('Write Arrangement', ON_SCHEDULER);
+  assert.equal(set.track.arr.length, 6);
+  assert.match(m.status(), /^wrote 6 arrangement clips \(\d+ notes\) from bar 1 at the sections$/);
+  m.press('Revert', ON_SCHEDULER); assert.equal(set.track.arr.length, 0);
+  const before = JSON.stringify(set.full.notes.notes.map((n) => [n.pitch, n.start_time, n.velocity]));
+  set.log.length = 0; m.press('Transform', ON_SCHEDULER);
+  assert.ok(set.log.some((l) => l.fn === 'apply_note_modifications'));
+  assert.match(m.status(), /^transformed \d+ notes.* in "Old clip"$/);
+  m.press('Revert');
+  assert.equal(JSON.stringify(set.full.notes.notes.map((n) => [n.pitch, n.start_time, n.velocity])), before);
+  const none = liveSet({ detail: 'none' }), mn = deviceModel(none, XP());
+  mn.press('Transform'); assert.match(mn.status(), /^⚠ Transform: select a MIDI clip on this track first$/);
+});
+
+test('Fill and Mutate buttons work (a Button-mode live.text sends a bang), also from automation', () => {
+  const set = liveSet({ trackName: 'Acid' }), m = deviceModel(set, XP());
+  m.press('Fill', ON_SCHEDULER); assert.match(m.status(), /^fill at the end of bar 1$/);
+  const n0 = m.strip.ctx.CORE.state().pedals.mutate.tree.length;
+  m.press('Mutate'); assert.equal(m.strip.ctx.CORE.state().pedals.mutate.tree.length, n0 + 1);
+  assert.equal(m.runner.state.get(m.runner.byVar('Mutate On').id).v, 1, 'the Mutate pedal switches on (its Live parameter)');
+});
+
+test('errors are shown, not swallowed: the status line, the banner and the Max console', () => {
+  const set = liveSet({ trackName: 'Bass', detail: 'none' }), m = deviceModel(set, XP());
+  const call = set.LiveAPI.prototype.call;
+  set.LiveAPI.prototype.call = function (fn, ...a) { if (fn === 'create_clip') throw new Error('slot is frozen'); return call.call(this, fn, ...a); };
+  m.press('Write Clip');
+  assert.equal(m.status(), '⚠ Write clip failed: slot is frozen');
+  assert.match(banner(m), /^⚠ Write clip failed: slot is frozen/);
+  assert.ok(m.strip.posts.some((p) => /^Spektra XenoPineal: Write clip failed: slot is frozen/.test(p)));
+  // the same write sent straight to the script on the scheduler (no [deferlow]): the Live API refuses it
+  set.LiveAPI.prototype.call = call; set.thread = 'high'; m.strip.send('write', 'clip'); set.thread = 'main';
+  assert.match(m.strip.ctx.CORE.host.status().text, /high-priority thread/);
+});
+
+test('Play: the note table plays out of [midiout]; Thru passes incoming MIDI only when on', () => {
+  const set = liveSet({ trackName: 'Kick', instrument: 'drums' }), m = deviceModel(set, XP());
+  m.playSlots(0, 192); assert.equal(m.midi.length, 0, 'Play off: no notes');
+  m.param('Play', 1);
+  m.playSlots(0, 192 * 2);
+  const ons = []; for (let k = 0; k + 2 < m.midi.length; k += 3) if (m.midi[k] === 0x90 && m.midi[k + 2] > 0) ons.push(m.midi[k + 1]);
+  assert.ok(ons.length >= 8, `${ons.length} note-ons in 2 bars`); assert.ok(ons.every((p) => p === 36), 'the kick pad');
+  const mi = m.runner.byText('midiin'); m.midi.length = 0;
+  m.runner.emit(mi.id, 0, [0x90]); assert.deepEqual(m.midi, [0x90], 'Thru on: incoming MIDI passes');
+  m.param('Thru', 0); m.midi.length = 0; m.runner.emit(mi.id, 0, [0x90]); assert.deepEqual(m.midi, [], 'Thru off: blocked');
 });

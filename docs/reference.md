@@ -214,7 +214,7 @@ A Max for Live **MIDI effect** that generates patterns for the track it sits on.
 | Mode | What it does | Live Object Model calls |
 |---|---|---|
 | **Play** | While Live's transport runs, the device generates notes in time with the song. Footswitches, knobs, Trip, **Fill** and **Mutate** change the next notes at once. Play is off until you press it. | none (MIDI out only) |
-| **Write clip** | Writes the lane into the clip selected on this track, over its loop: **Replace** its notes or **Merge** with them. With an empty Session slot of this track selected instead, it makes a new clip of **Write Length** (1–64 bars, default 16) there. | `Song.View.detail_clip`, `Clip.get_all_notes_extended`, `Clip.remove_notes_extended` (Replace), `Clip.add_new_notes`; new clip: `Song.View.highlighted_clip_slot`, `ClipSlot.create_clip`, `Clip.add_new_notes`, `Clip.name` |
+| **Write clip** | Writes the lane, in this order of targets: (1) the clip selected on this track, over its loop: **Replace** its notes or **Merge** with them; (2) the highlighted empty Session slot of this track: a new clip of **Write Length** (1–64 bars, default 16); (3) with nothing selected on this track, in the Arrangement view: a new clip at the Arrangement loop when the loop is on, else a **Write Length** clip at the insert marker; (4) in the Session view: a new clip in the first empty slot of this track, or in a new scene at the end when every slot is full. The status line says what was written and where. | `Song.View.detail_clip`, `Clip.get_all_notes_extended`, `Clip.remove_notes_extended` (Replace), `Clip.add_new_notes`; new clip: `Song.View.highlighted_clip_slot`, `Track.clip_slots`, `ClipSlot.has_clip`, `ClipSlot.create_clip`, `ClipSlot.clip`, `Clip.name`, `Song.create_scene`; Arrangement: `Application.View.focused_document_view`, `Song.loop` / `loop_start` / `loop_length` / `start_time`, `Track.create_midi_clip`, `Track.arrangement_clips` |
 | **Write arrangement** | One clip per section on this track, each at its section's energy. **Arrange At** *Sections*: intro 16, build 16, drop 32, break 16, drop 2 32, outro 16 bars from the start. *Locators*: one clip from each locator to the next (names like *intro*, *build*, *drop*, *break*, *outro* set the energy). Live replaces what is already on the track in those ranges. | `Song.cue_points`, `CuePoint.time` / `name`, `Track.create_midi_clip`, `Track.arrangement_clips`, `Clip.add_new_notes`, `Clip.name` |
 | **Transform clip** | The pedals that are on change the notes of the clip selected on this track: Scale (pitch into the mode), Acid (accents, slides, octaves), Chance (Live's note *probability* and velocity range), Mutate (seeded pitch and accent changes, rhythm as muted notes), Phase (notes drift later per cycle), Fill (adds notes at the fill bars). | `Clip.get_all_notes_extended`, `Clip.apply_note_modifications`, `Clip.add_new_notes` (Fill only) |
 | **Revert last write** | Puts back the notes of the last clip written or transformed, deletes a clip it created, or deletes the arrangement clips it wrote. | `Clip.remove_notes_by_id`, `Clip.add_new_notes`, `ClipSlot.delete_clip`, `Track.delete_clip` |
@@ -223,7 +223,9 @@ A Max for Live **MIDI effect** that generates patterns for the track it sits on.
 
 **Undo.** The Live 12 reference has no call to group several API calls into one undo step (no `begin_undo_step` / `end_undo_step` on `Song`), so Live may list one write as two or three undo steps. **Revert last write** undoes the whole write in one press. Transform without Fill is a single `apply_note_modifications` call.
 
-References: [Clip](https://docs.cycling74.com/apiref/lom/clip/), [ClipSlot](https://docs.cycling74.com/apiref/lom/clipslot/), [Track](https://docs.cycling74.com/apiref/lom/track/), [Song](https://docs.cycling74.com/apiref/lom/song/), [Song.View](https://docs.cycling74.com/apiref/lom/song_view/), [CuePoint](https://docs.cycling74.com/apiref/lom/cuepoint/), [Device](https://docs.cycling74.com/apiref/lom/device/), [RackDevice](https://docs.cycling74.com/apiref/lom/rackdevice/), [DrumPad](https://docs.cycling74.com/apiref/lom/drumpad/).
+Every mode finds this device's track through `canonical_parent` (also from inside a rack) and checks that a selected clip or slot is on it. Errors show in the status line and the banner, and go to the Max Console as *Spektra XenoPineal: …*.
+
+References: [Application.View](https://docs.cycling74.com/apiref/lom/application_view/), [Clip](https://docs.cycling74.com/apiref/lom/clip/), [ClipSlot](https://docs.cycling74.com/apiref/lom/clipslot/), [Track](https://docs.cycling74.com/apiref/lom/track/), [Song](https://docs.cycling74.com/apiref/lom/song/), [Song.View](https://docs.cycling74.com/apiref/lom/song_view/), [CuePoint](https://docs.cycling74.com/apiref/lom/cuepoint/), [Device](https://docs.cycling74.com/apiref/lom/device/), [RackDevice](https://docs.cycling74.com/apiref/lom/rackdevice/), [DrumPad](https://docs.cycling74.com/apiref/lom/drumpad/).
 
 ### Instrument
 
@@ -231,7 +233,7 @@ XenoPineal looks at the first instrument after it on the track (`Track.devices`,
 
 - **Drum Rack:** the pads that hold something (`RackDevice.drum_pads`, `DrumPad.name` / `note` / `chains`) are matched by name: Kick to *kick* / *bd*, Hats to *closed* / *hh* / *hat* (open hats to *open* / *oh*), Stab to *stab* / *perc* / *clap* / *snare*. The **Pad** menu overrides the match for this device's lane. Pitched lanes play their notes as they are.
 - **Simpler or a synth:** pitched lanes play in the set key and mode. Kick and Hats play C3 (Simpler's root), so a one-shot plays at its own pitch.
-- The strip shows the instrument, the lane's mapping and the last write.
+- The strip shows the instrument, the lane's mapping and the last action's result. After each action a banner at the bottom of the pedalboard (and in the Big View) says for a few seconds what was written and where (*wrote 64 notes into new clip "XenoPineal Bass · Prog roll" (slot 3, 16 bars)*), or the error.
 
 ### Controls
 
@@ -253,6 +255,13 @@ Every pedal knob, footswitch, Trip, Play, Fill and Mutate is an automatable Live
 ### How XenoPineal plays in time
 
 The JavaScript never schedules notes. It computes the next bar into a table (48 slots per beat, two bars in a ring). A metro synced to Live's transport (every 10 ticks) reads the song position from `transport`, looks up the slot and plays it through `makenote`, which sends each note-off. When a bar starts, the patch tells the script, which writes the bar after it into the other half. `flush` sends note-offs when the transport stops or Play goes off.
+
+### Troubleshooting: nothing happens when I press Write
+
+- **Look at the banner and the third status line.** Every press of Write clip, Write arrangement, Transform, Revert, Fill or Mutate shows a line: what was written and where, or why not (*Transform: select a MIDI clip on this track first*, *Write clip needs a MIDI track*, *… failed: …*). The Max Console has the same errors, starting with *Spektra XenoPineal:*.
+- **No line at all:** you have 1.6.1 or older. In those versions the write buttons didn't reach the script, and the device started with Play on and Thru off. Put the 1.6.2 files over the old ones in the same folder (or drag the new device in). A Set whose Project folder holds its own copy of the device (after *Collect All and Save*) keeps using that copy until you replace it.
+- **Written, but not where you look:** with nothing selected on this track, Write clip goes to the first empty Session slot of this track (Session view) or to the loop / insert marker (Arrangement view). Select a clip on this track first to write into it.
+- **Play makes no sound:** press **Play** and start Live's transport; the track needs an instrument after XenoPineal, and the track must be monitored (armed, or Monitor set to In).
 
 ### Limits
 

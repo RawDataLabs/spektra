@@ -240,6 +240,8 @@ function spektraPatcher() {
   const td = p.obj('live.thisdevice', [560, 30, 95, 22], 1, 3, ['bang', 'int', 'int']);
   const trig = p.obj('t b b b b b b b', [560, 60, 160, 22], 1, 7, B(7));
   p.wire(td, 0, trig, 0);
+  // parameters report their values at load with "outputvalue" (a bang would toggle a live.text: Max reference, live.text)
+  const mOut = p.msg('outputvalue', [600, 90, 70, 22]); p.wire(trig, 1, mOut, 0);
   const mSize = p.msg('sizeinsamps 65536 3', [760, 90, 120, 22]);
   const mPub = p.msg(`sizeinsamps ${FRAMES} 1`, [890, 90, 120, 22]);
   p.wire(trig, 6, mSize, 0); p.wire(mSize, 0, bufRing, 0); p.wire(trig, 6, mPub, 0); p.wire(mPub, 0, bufPub, 0);
@@ -284,7 +286,7 @@ function spektraPatcher() {
   params.forEach(([name, id], i) => {
     const pre = p.obj(`prepend ${name}`, [1090, 300 + i * 28, 100, 22], 1, 1, ['']);
     p.wire(id, 0, pre, 0); p.wire(pre, 0, scfg, 0);
-    if (name !== 'freeze') p.wire(trig, 1, id, 0);
+    if (name !== 'freeze') p.wire(mOut, 0, id, 0);
   });
   const reset = liveParam(p, 'live.text', 1, 2, ['', ''], { long: 'Reset Peak', short: 'Reset', type: 2, enumv: ['val1', 'val2'], invisible: 2,
     buttonMode: 'Momentary', rect: [960, 490, 55, 16], prect: [411, 131, 55, 16],
@@ -330,7 +332,7 @@ function spektraPatcher() {
     enumv: ['\u2013', 'C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'], initial: 0,
     rect: [1320, 460, 64, 15], prect: [472, 105, 64, 15], annotation: 'Song key for the pitch check in the Group view (\u2013 = off).' });
   const pKey = p.obj('prepend key', [1320, 490, 80, 22], 1, 1, ['']);
-  p.wire(key, 0, pKey, 0); p.wire(pKey, 0, sgrp, 0); p.wire(trig, 1, key, 0);
+  p.wire(key, 0, pKey, 0); p.wire(pKey, 0, sgrp, 0); p.wire(mOut, 0, key, 0);
 
   const gBtn = liveParam(p, 'live.text', 1, 2, ['', ''], { long: 'Group Window', short: 'Groups', type: 2, enumv: ['val1', 'val2'], invisible: 2,
     buttonMode: 'Momentary', rect: [1320, 300, 64, 16], prect: [472, 131, 64, 16],
@@ -346,13 +348,13 @@ function spektraPatcher() {
     rect: [1420, 460, 64, 15], prect: [472, 71, 64, 15],
     annotation: 'Look of the display: Classic, or an animated skin (Dome, Terrain, Signal, Glyph, Bloom). The Group window and the Grp view follow it. Readings are the same in every skin.' });
   const pSkin = p.obj('prepend skin', [1420, 490, 80, 22], 1, 1, ['']);
-  p.wire(skin, 0, pSkin, 0); p.wire(pSkin, 0, scfg, 0); p.wire(pSkin, 0, sgrp, 0); p.wire(trig, 1, skin, 0);
+  p.wire(skin, 0, pSkin, 0); p.wire(pSkin, 0, scfg, 0); p.wire(pSkin, 0, sgrp, 0); p.wire(mOut, 0, skin, 0);
   const calm = liveParam(p, 'live.text', 1, 2, ['', ''], { long: 'Calm', short: 'Calm', type: 2, enumv: ['off', 'on'], initial: 0,
     rect: [1520, 460, 64, 15], prect: [472, 150, 64, 15],
     annotation: 'Calm: animated skins stop moving and redraw only when the spectrum changes, like Classic. Saves CPU, most of all while the transport is stopped.',
     extra: { mode: 1, text: 'Calm', texton: 'Calm' } });
   const pCalm = p.obj('prepend calm', [1520, 490, 80, 22], 1, 1, ['']);
-  p.wire(calm, 0, pCalm, 0); p.wire(pCalm, 0, scfg, 0); p.wire(trig, 1, calm, 0);
+  p.wire(calm, 0, pCalm, 0); p.wire(pCalm, 0, scfg, 0); p.wire(mOut, 0, calm, 0);
   label(p, 'Skin', [470, 55, 40, 16], [1380, 460, 40, 18]);
 
   label(p, 'FFT', [350, 22, 36, 18], [920, 330, 36, 18]);
@@ -440,7 +442,8 @@ function pumpPatcher() {
   const trig = p.obj('t b b', [800, 60, 40, 22], 1, 2, B(2));
   const mName = p.msg('trackname', [850, 90, 70, 22]);
   p.wire(td, 0, trig, 0); p.wire(trig, 1, mName, 0); p.wire(mName, 0, view, 0);
-  [on, mode, band, depth, mixd, grp, skin, calm].forEach((id) => p.wire(trig, 0, id, 0));
+  const mOut = p.msg('outputvalue', [800, 120, 70, 22]); p.wire(trig, 0, mOut, 0);   // not a bang: it would toggle Pump and Calm (live.text)
+  [on, mode, band, depth, mixd, grp, skin, calm].forEach((id) => p.wire(mOut, 0, id, 0));
 
   label(p, 'Preset', [312, 23, 40, 16], [360, 90, 40, 18]);
   label(p, 'Band', [312, 44, 40, 16], [480, 90, 40, 18]);
@@ -537,9 +540,23 @@ function pedalsPatcher() {
 
   // ---- parameters: pedal knobs, footswitches, Trip (automatable, Push banks), the rest Stored Only
   const routeNames = [], routeTargets = [], inits = [];
-  const bindParam = (id, long, x, y, toView = true) => {
+  const bindParam = (id, long, x, y, toView = true, init = true) => {
     if (toView) { const pre = p.obj(`prepend k ${long}`, [x, y + 24, 150, 22], 1, 1, ['']); p.wire(id, 0, pre, 0); p.wire(pre, 0, view, 0); }
-    routeNames.push(long.replace(/ /g, '_')); routeTargets.push(id); inits.push(id);
+    routeNames.push(long.replace(/ /g, '_')); routeTargets.push(id); if (init) inits.push(id);
+  };
+  // A press of a Button-mode live.text: it sends a bang (docs: live.text, "(mouse)" and "transition"); a control
+  // surface or a message may send a number instead. Bang or any non-zero number -> one bang; 0 (a release) -> nothing.
+  // Then [deferlow]: the press may arrive on Max's scheduler thread (automation, Push) and the actions use the
+  // Live API, which can't be used there (docs: LiveAPI).
+  const pressed = (src, x, y, msg) => {
+    const rb = p.obj('route bang', [x, y + 24, 70, 22], 2, 2, ['', '']);
+    const s0 = p.obj('sel 0', [x + 74, y + 48, 45, 22], 2, 2, ['bang', '']);
+    const tb = p.obj('t b', [x, y + 72, 30, 22], 1, 1, ['bang']);
+    const dl = p.obj('deferlow', [x, y + 96, 60, 22], 1, 1, ['']);
+    const m = p.msg(msg, [x, y + 120, 110, 22]);
+    p.wire(src, 0, rb, 0); p.wire(rb, 0, tb, 0); p.wire(rb, 1, s0, 0); p.wire(s0, 1, tb, 0);
+    p.wire(tb, 0, dl, 0); p.wire(dl, 0, m, 0); p.wire(m, 0, view, 0);
+    return m;
   };
   D.knobs.forEach((k, i) => {
     const d = k.def, x = 1000 + (i % 6) * 170, y = 30 + Math.floor(i / 6) * 70, o = { long: k.name, short: k.name.length <= 12 ? k.name : k.name.split(' ')[1], invisible: 0, rect: [x, y, 44, 22], prect: undefined,
@@ -593,15 +610,14 @@ function pedalsPatcher() {
   p.wire(thruP, 0, thru, 0); inits.push(thruP);
   const fillB = liveParam(p, 'live.text', 1, 2, ['', ''], { long: 'Fill', short: 'Fill', type: 2, enumv: ['val1', 'val2'], invisible: 0, buttonMode: 'Momentary',
     rect: [820, 230, 53, 16], prect: [colB, 148, 53, 16], annotation: 'Fill: a fill (Fill pedal type and length) at the end of the next bar.', extra: { mode: 0, text: 'Fill', texton: 'Fill' } });
-  bindParam(fillB, 'Fill', 820, 230);
+  bindParam(fillB, 'Fill', 820, 230, false, false); pressed(fillB, 820, 230, 'k Fill 1');
   const mutB = liveParam(p, 'live.text', 1, 2, ['', ''], { long: 'Mutate', short: 'Mutate', type: 2, enumv: ['val1', 'val2'], invisible: 0, buttonMode: 'Momentary',
     rect: [880, 230, 53, 16], prect: [colB + 57, 148, 53, 16], annotation: 'Mutate: a new seeded variation (Mutate pedal), kept in the mutation tree; the Mutate pedal switches on.', extra: { mode: 0, text: 'Mutate', texton: 'Mutate' } });
-  bindParam(mutB, 'Mutate', 880, 230);
+  bindParam(mutB, 'Mutate', 880, 230, false, false); pressed(mutB, 880, 230, 'k Mutate 1');
   // write buttons (Hidden: not automatable) -> messages to the core
   const btn = (long, short, text, prect, x, y, msg, annotation) => {
     const id = liveParam(p, 'live.text', 1, 2, ['', ''], { long, short, type: 2, enumv: ['val1', 'val2'], invisible: 2, buttonMode: 'Momentary', rect: [x, y, 110, 18], prect, annotation, extra: { mode: 0, text, texton: text } });
-    const sel = p.obj('select 1', [x, y + 24, 55, 22], 2, 2, ['bang', '']), m = p.msg(msg, [x, y + 50, 110, 22]);
-    p.wire(id, 0, sel, 0); p.wire(sel, 0, m, 0); p.wire(m, 0, view, 0);
+    pressed(id, x, y, msg);
   };
   btn('Write Clip', 'Write Clip', 'Write clip', [colB, 42, 110, 18], 960, 700, 'write clip', 'Write clip: the lane\'s pattern into the clip selected on this track (Replace or Merge), or a new clip of Write Length in the selected empty Session slot of this track.');
   btn('Write Arrangement', 'Write Arr', 'Write arrangement', [colB, 84, 110, 18], 1090, 700, 'write arrangement', 'Write arrangement: one clip per section on this track, each at its section\'s energy (Arrange At: XenoPineal\'s sections or the Set\'s locators). Live replaces what is already in those ranges.');
@@ -615,8 +631,9 @@ function pedalsPatcher() {
   const rInfo = p.obj('route 1 2 3', [440, 960, 90, 22], 2, 4, ['', '', '', '']);
   p.wire(rt, 2, rInfo, 0);
   [0, 1, 2].forEach((k) => {
-    const c = p.add({ maxclass: 'comment', text: '', numinlets: 1, numoutlets: 0, patching_rect: [440 + k * 170, 1000, 160, 50], presentation: 1,
-      presentation_rect: [colC, 4 + k * 54, 156, k === 2 ? 52 : 50], fontsize: 9.0, linecount: 3, textcolor: [0.85, 0.85, 0.85, 1] });
+    // live.comment: text in Live's theme colour (a fixed light grey was unreadable in the light themes)
+    const c = p.add({ maxclass: 'live.comment', text: '', numinlets: 1, numoutlets: 0, patching_rect: [440 + k * 170, 1000, 160, 50], presentation: 1,
+      presentation_rect: [colC, 4 + k * 54, 156, k === 2 ? 52 : 50], fontsize: 9.0, linecount: 3, textjustification: 0 });
     const ps2 = p.obj('prepend set', [440 + k * 170, 990, 70, 22], 1, 1, ['']); p.wire(rInfo, k, ps2, 0); p.wire(ps2, 0, c, 0);
   });
   // parameter writes from the display (canvas drags, kit load) -> the Live parameters
@@ -645,7 +662,8 @@ function pedalsPatcher() {
   const trig = p.obj('t b b b', [700, 330, 60, 22], 1, 3, B(3));
   p.wire(td, 0, trig, 0);
   const mDict = p.msg('dictname ---pedals_state', [780, 360, 150, 22]); p.wire(trig, 2, mDict, 0); p.wire(mDict, 0, view, 0); p.wire(mDict, 0, sCfg, 0);
-  inits.forEach((id) => p.wire(trig, 1, id, 0));
+  const mOut = p.msg('outputvalue', [740, 420, 70, 22]); p.wire(trig, 1, mOut, 0);   // not a bang: it toggles a live.text
+  inits.forEach((id) => p.wire(mOut, 0, id, 0));
   const mInit = p.msg('init', [700, 360, 35, 22]); p.wire(trig, 0, mInit, 0); p.wire(mInit, 0, view, 0);
   const mAct = p.msg('active 1', [740, 390, 55, 22]); p.wire(trig, 0, mAct, 0); p.wire(mAct, 0, view, 0);
 
