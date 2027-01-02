@@ -16,9 +16,20 @@
 - Parameter names, saved state and the data devices share with each other are the same as in the private 2.2.3, so Live Sets made with it should open as before.
 - [Spektra Alien](experiments/alien-skins/README.md) has its own version line. It wasn't renumbered.
 
+## 1.6.2
+
+XenoPineal's buttons write again. [Download](https://github.com/RawDataLabs/spektra/releases/tag/v1.6.2) · [guide for this version](https://rawdatalabs.github.io/spektra/v1.6.2/guide/) · [known issues](docs/reference.md#known-issues-in-162)
+
+- **Write clip, Write arrangement, Transform clip, Revert last write, Fill and Mutate** work: in 1.6.0 and 1.6.1 the buttons never reached the device's script. They also work from automation, a MIDI mapping or Push.
+- **Loading a device keeps its settings.** In 1.6.0 and 1.6.1 each load flipped XenoPineal's Play (on), Thru (off) and footswitches, Spektra's Calm and Pump's on/off switch. Now they load as saved (Play off, Thru on for a new device).
+- **Write clip with nothing selected** on the track writes a new clip: in the Session view into the first empty slot of the track (a new scene when every slot is full), in the Arrangement view over the loop, or at the insert marker.
+- **Every action says what it did**, in the status line and a banner on the pedalboard and the Big View: what was written and where, or the error (also in the Max Console). [Troubleshooting](docs/reference.md#troubleshooting-nothing-happens-when-i-press-write).
+- The validator rejects the two wiring mistakes behind this, and the tests press every button through the device's own patch, with a Live API mock that refuses calls from Max's scheduler thread.
+- Parameters and saved state are unchanged: Live Sets from 1.6.1 open as before.
+
 ## 1.6.1
 
-XenoPineal's Big View fixed. [Download](https://github.com/RawDataLabs/spektra/releases/tag/v1.6.1) · [guide for this version](https://rawdatalabs.github.io/spektra/v1.6.1/guide/) · [known issues](docs/reference.md#known-issues-in-161)
+XenoPineal's Big View fixed. [Download](https://github.com/RawDataLabs/spektra/releases/tag/v1.6.1) · [guide for this version](https://rawdatalabs.github.io/spektra/v1.6.1/guide/) · [known issues](https://rawdatalabs.github.io/spektra/releases/#v1.6.1-issues)
 
 - **XenoPineal's Big View** opens with the pedalboard and the lane stack drawn, on a fresh device and after reopening a Set, and follows the strip (kit changes, edits in either view). In 1.6.0 its views never drew (the scripts didn't initialise mgraphics) and read the device's state only once, so the window showed its patch objects. XenoPineal doesn't need Spektra on any track.
 - Every floating window (XenoPineal's Big View, Spektra's Big View and Group window) opens in presentation, with only its display in it. XenoPineal's window keeps its size.

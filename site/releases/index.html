@@ -19,10 +19,37 @@
 <p class="lead">Each release links to its download, its changes and the guide written for it.</p>
 <p>All of them need Live 12 Suite with Max 9.</p>
 
-<article class="release" id="v1.6.1">
-<h2>Spektra 1.6.1 <span class="tag ok">Latest</span></h2>
+<article class="release" id="v1.6.2">
+<h2>Spektra 1.6.2 <span class="tag ok">Latest</span></h2>
 <p>
-<a class="btn" href="https://github.com/RawDataLabs/spektra/releases/download/v1.6.1/Spektra-1.6.1.zip">Download zip</a>
+<a class="btn" href="https://github.com/RawDataLabs/spektra/releases/download/v1.6.2/Spektra-1.6.2.zip">Download zip</a>
+<a class="btn alt" href="../v1.6.2/guide/index.html">Guide for 1.6.2</a>
+<a class="btn alt" href="https://github.com/RawDataLabs/spektra/blob/main/CHANGELOG.md#162">Changes</a>
+</p>
+<p>Spektra, Spektra Pump and Spektra XenoPineal.</p>
+<ul>
+<li><strong>XenoPineal's buttons work:</strong> Write clip, Write arrangement, Transform clip, Revert last write, Fill and Mutate did nothing in 1.6.0 and 1.6.1. They also work from automation, a MIDI mapping or Push.</li>
+<li><strong>Loading keeps the settings:</strong> each load used to flip XenoPineal's Play (on), Thru (off) and footswitches, Spektra's Calm and Pump's on/off switch.</li>
+<li><strong>Write clip with nothing selected</strong> on the track writes a new clip: in the Session view into the first empty slot, in the Arrangement view over the loop or at the insert marker.</li>
+<li><strong>Every action says what it did</strong> (or why not) in the status line and a banner on the pedalboard (<a href="../guide/index.html#xenopineal">how XenoPineal writes</a>).</li>
+<li>Live Sets from 1.6.1 open as before.</li>
+</ul>
+<h3 id="v1.6.2-issues">Known issues</h3>
+<ol>
+<li><strong>Overlap is also measured for parts that play together</strong>, such as two leads or a bass and an acid line, and can show a long overlap there that isn't a fault. Read it for a kick into a bass.</li>
+<li><strong>For time shifts, use Align Delay placed before Spektra.</strong> Spektra may not see a Track Delay.</li>
+<li><strong>A device that adds latency before Spektra can shift that track's timing readings.</strong> Spektra shows the latency but doesn't correct the readings. Move the device after Spektra.</li>
+<li><strong>Pump's Band Sub and Low turn the bass's phase</strong> even with no ducking, because of the crossover. Insert Pump before you correct phase.</li>
+<li><strong>Spektra XenoPineal counts four beats per bar</strong>, and after a start at a new song position the first bar plays what was prepared for the old one.</li>
+<li><strong>A XenoPineal write can take two or three steps of Live's Undo</strong>: the Live 12 API has no call to group them. Revert last write undoes it in one press.</li>
+</ol>
+<p class="dim"><a href="https://github.com/RawDataLabs/spektra/releases/tag/v1.6.2">Release on GitHub</a></p>
+</article>
+
+<article class="release" id="v1.6.1">
+<h2>Spektra 1.6.1</h2>
+<p>
+<a class="btn alt" href="https://github.com/RawDataLabs/spektra/releases/download/v1.6.1/Spektra-1.6.1.zip">Download zip</a>
 <a class="btn alt" href="../v1.6.1/guide/index.html">Guide for 1.6.1</a>
 <a class="btn alt" href="https://github.com/RawDataLabs/spektra/blob/main/CHANGELOG.md#161">Changes</a>
 </p>

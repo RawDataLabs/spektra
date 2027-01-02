@@ -1,4 +1,4 @@
-var SPEKTRA_VERSION = "1.6.1";
+var SPEKTRA_VERSION = "1.6.2";
 /*
  * Spektra Groups: analysis core (portable: v8ui, Node, browser).
  *

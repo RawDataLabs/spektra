@@ -1,6 +1,6 @@
 {
   "name": "spektra",
-  "version": "1.6.1",
+  "version": "1.6.2",
   "private": true,
   "description": "Spektra: Max for Live spectrum analyzer and beat-synced ducker for Ableton Live 12 Suite",
   "license": "MIT",

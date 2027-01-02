@@ -133,7 +133,7 @@ a.cat .badge{align-self:flex-start;margin-top:3px}
 </style>
 <nav class="sitebar" aria-label="Site">
 <a href="../index.html"><b>Spektra</b></a>
-<span>Guide for <a href="../releases/index.html#v1.6.1">release 1.6.1</a></span>
+<span>Guide for <a href="../releases/index.html#v1.6.2">release 1.6.2</a></span>
 <a href="../releases/index.html">Releases</a>
 <a href="https://github.com/RawDataLabs/spektra">GitHub</a>
 </nav>
@@ -588,7 +588,7 @@ node tools/build-mockup.mjs &amp;&amp; node tools/shot.mjs screenshots   # brows
 <tr><td>Pump triggered by the followed track's audio (<code>live.routing</code>), optional lookahead</td><td><span class="badge b-plan">Not built</span></td></tr>
 <tr><td>Musical-time stamping, shared results</td><td>Built: each Spektra folds its own audio by <code>plugphasor~</code> beat phase and publishes into its own <code>---spektra_pub</code> buffer; members find each other through a shared <code>Dict spektra_groups</code>. The Dict is kept referenced, so Max's garbage collector can't free it.</td></tr>
 </tbody></table></div>
-<p>Still not built: dual curves on one spectrum, and LUFS <span class="badge b-plan">Not built</span>. Known issues: <a href="../releases/index.html#v1.6.1-issues">releases page</a>.</p>
+<p>Still not built: dual curves on one spectrum, and LUFS <span class="badge b-plan">Not built</span>. Known issues: <a href="../releases/index.html#v1.6.2-issues">releases page</a>.</p>
 <p>The design lesson still applies: Live processes tracks on parallel threads, so audio sent between devices arrives with varying delay. Spektra therefore compares tracks by <strong>musical time</strong> and shares only small, beat-folded summaries, never raw audio.</p>
 </details></section>
 
@@ -951,7 +951,7 @@ node tools/build-mockup.mjs &amp;&amp; node tools/shot.mjs screenshots   # brows
   <li><strong>Where it sits:</strong> first on a MIDI track, before the instrument. One device plays one lane: Kick, Bass, Acid, Lead, Lead 2, Hats or Stab (<em>Auto</em> takes it from the track name). On a Drum Rack it plays the pads whose names match (kick, hat, open hat, clap or perc); on Simpler or a synth it plays the pitched lanes in the key and mode on its Scale pedal.</li>
   <li><strong>The chain:</strong> Seed (morph toward another genre's pattern), Roll (K-B-B-B, gallop, off-beat), Acid (accents, slides, octaves, density), Scale (key and mode), Phase (a polymeter that drifts against the bar), Mutate (seeded variations you can keep), Fill, Chance (per-step probability) and Arc (which parts play as the energy rises over 8–64 bars). The <strong>Trip</strong> pedal sweeps all of them at once.</li>
   <li><strong>Play:</strong> generates while Live's transport runs, in time with the song, so you hear changes at the next bar.</li>
-  <li><strong>Write clip:</strong> writes the part into the selected clip on its track, or into a new clip in the selected empty slot. <strong>Write arrangement:</strong> one clip per section (intro, build, drop, break, drop 2, outro) or per locator, each at its section's energy. <strong>Transform clip:</strong> runs the pedals over a clip you played in: notes into the mode, accents and slides, Live's note probability, fills. <strong>Revert last write</strong> puts the clip back.</li>
+  <li><strong>Write clip:</strong> writes the part into the selected clip on its track, or into a new clip in the selected empty slot; with nothing selected on the track, into its first empty slot (Session view) or over the loop or at the insert marker (Arrangement view). A banner on the pedalboard says what was written and where. <strong>Write arrangement:</strong> one clip per section (intro, build, drop, break, drop 2, outro) or per locator, each at its section's energy. <strong>Transform clip:</strong> runs the pedals over a clip you played in: notes into the mode, accents and slides, Live's note probability, fills. <strong>Revert last write</strong> puts the clip back.</li>
 </ul>
 <p><strong>A way to work:</strong> put one XenoPineal on each part's track and keep Play off. Write the kick and bass sections first and listen to the handover with Spektra (<a href="#kick-bass">5.5</a>). Then write the acid, leads, hats and stab top-down, each against what is already there. Move to the clips for the details: the pedals give a starting point, not a finished part.</p>
 <p>It doesn't write automation envelopes: the Live 12 API reference has no call for them. Draw the long curves yourself (<a href="genres.html#automation">automation arcs</a>). Every control and limit is in the <a href="https://github.com/RawDataLabs/spektra/blob/main/docs/reference.md#spektra-xenopineal">reference</a>. <a href="mockup/xenopineal.html">Try the device's display in the browser</a> (no Live, no sound).</p>
